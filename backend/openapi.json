@@ -89,7 +89,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Member"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      ]
                     }
                   }
                 }
@@ -117,12 +122,15 @@
                           "type": "string",
                           "enum": [
                             "VALIDATION_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -155,12 +163,15 @@
                           "type": "string",
                           "enum": [
                             "ORIGIN_NOT_ALLOWED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -195,12 +206,15 @@
                             "EMAIL_IN_USE",
                             "NICKNAME_IN_USE",
                             "ALREADY_AUTHENTICATED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -233,12 +247,15 @@
                           "type": "string",
                           "enum": [
                             "UNSUPPORTED_MEDIA_TYPE"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -271,12 +288,15 @@
                           "type": "string",
                           "enum": [
                             "INTERNAL_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -338,7 +358,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Member"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      ]
                     }
                   }
                 }
@@ -366,12 +391,15 @@
                           "type": "string",
                           "enum": [
                             "VALIDATION_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -404,12 +432,15 @@
                           "type": "string",
                           "enum": [
                             "INVALID_CREDENTIALS"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -442,12 +473,15 @@
                           "type": "string",
                           "enum": [
                             "ORIGIN_NOT_ALLOWED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -480,12 +514,15 @@
                           "type": "string",
                           "enum": [
                             "ALREADY_AUTHENTICATED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -518,12 +555,15 @@
                           "type": "string",
                           "enum": [
                             "UNSUPPORTED_MEDIA_TYPE"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -556,12 +596,15 @@
                           "type": "string",
                           "enum": [
                             "INTERNAL_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -617,9 +660,11 @@
                           "type": "boolean",
                           "enum": [
                             true
-                          ]
+                          ],
+                          "description": "현재 세션의 로그아웃 처리가 완료되었음을 나타냅니다. 성공하면 true입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 성공했을 때 반환하는 결과입니다."
                     }
                   }
                 },
@@ -652,12 +697,15 @@
                           "type": "string",
                           "enum": [
                             "AUTH_REQUIRED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -690,12 +738,15 @@
                           "type": "string",
                           "enum": [
                             "ORIGIN_NOT_ALLOWED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -728,12 +779,15 @@
                           "type": "string",
                           "enum": [
                             "INTERNAL_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -772,7 +826,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Member"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Member"
+                        }
+                      ]
                     }
                   }
                 }
@@ -800,12 +859,15 @@
                           "type": "string",
                           "enum": [
                             "AUTH_REQUIRED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -838,12 +900,15 @@
                           "type": "string",
                           "enum": [
                             "INTERNAL_ERROR"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -899,12 +964,23 @@
                       ],
                       "properties": {
                         "card": {
-                          "$ref": "#/components/schemas/PhotoCard"
+                          "description": "이번 요청으로 새로 발행한 포토카드 정보입니다.",
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/PhotoCard"
+                            }
+                          ]
                         },
                         "inventory": {
-                          "$ref": "#/components/schemas/InventoryItem"
+                          "description": "발행 수량 전부가 반영된 발행 회원의 보유 항목입니다.",
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/InventoryItem"
+                            }
+                          ]
                         }
-                      }
+                      },
+                      "description": "요청이 성공했을 때 반환하는 결과입니다."
                     }
                   }
                 }
@@ -1013,7 +1089,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ListingPage"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ListingPage"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1072,7 +1153,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ListingDetail"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ListingDetail"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1109,12 +1195,15 @@
                           "type": "string",
                           "enum": [
                             "INVENTORY_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1142,12 +1231,15 @@
                           "type": "string",
                           "enum": [
                             "INSUFFICIENT_AVAILABLE_QUANTITY"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1187,7 +1279,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ListingDetail"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ListingDetail"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1218,12 +1315,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1274,7 +1374,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ListingDetail"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ListingDetail"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1309,12 +1414,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1342,12 +1450,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1375,12 +1486,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_UNAVAILABLE"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1426,7 +1540,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ListingDetail"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ListingDetail"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1458,12 +1577,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1491,12 +1613,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1524,12 +1649,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_UNAVAILABLE"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1586,7 +1714,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Purchase"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Purchase"
+                        }
+                      ]
                     }
                   }
                 },
@@ -1633,12 +1766,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1666,12 +1802,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1702,12 +1841,15 @@
                             "PRICE_CHANGED",
                             "INSUFFICIENT_STOCK",
                             "INSUFFICIENT_POINTS"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 },
@@ -1763,9 +1905,11 @@
                           "type": "array",
                           "items": {
                             "$ref": "#/components/schemas/ExchangeOffer"
-                          }
+                          },
+                          "description": "판매 등록자에게는 받은 제안, 다른 회원에게는 본인이 보낸 제안을 담습니다."
                         }
-                      }
+                      },
+                      "description": "요청이 성공했을 때 반환하는 결과입니다."
                     }
                   }
                 }
@@ -1796,12 +1940,15 @@
                           "type": "string",
                           "enum": [
                             "LISTING_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1850,7 +1997,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ExchangeOffer"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ExchangeOffer"
+                        }
+                      ]
                     }
                   }
                 }
@@ -1879,12 +2031,15 @@
                           "enum": [
                             "VALIDATION_ERROR",
                             "SAME_CARD_EXCHANGE_NOT_ALLOWED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1916,12 +2071,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1950,12 +2108,15 @@
                           "enum": [
                             "LISTING_NOT_FOUND",
                             "INVENTORY_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -1984,12 +2145,15 @@
                           "enum": [
                             "LISTING_UNAVAILABLE",
                             "INSUFFICIENT_AVAILABLE_QUANTITY"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2035,7 +2199,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ExchangeOffer"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ExchangeOffer"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2067,12 +2236,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2100,12 +2272,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_OFFER_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2133,12 +2308,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_ALREADY_RESOLVED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2181,7 +2359,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ExchangeOffer"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ExchangeOffer"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2213,12 +2396,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2246,12 +2432,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_OFFER_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2279,12 +2468,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_ALREADY_RESOLVED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2327,7 +2519,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ExchangeOffer"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ExchangeOffer"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2359,12 +2556,15 @@
                           "enum": [
                             "ORIGIN_NOT_ALLOWED",
                             "FORBIDDEN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2392,12 +2592,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_OFFER_NOT_FOUND"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2425,12 +2628,15 @@
                           "type": "string",
                           "enum": [
                             "EXCHANGE_ALREADY_RESOLVED"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2492,7 +2698,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/InventoryPage"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/InventoryPage"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2574,7 +2785,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/MySalesPage"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/MySalesPage"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2620,7 +2836,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/NotificationsPage"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/NotificationsPage"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2658,7 +2879,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/PointBoxStatus"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PointBoxStatus"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2698,7 +2924,12 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/PointBoxReward"
+                      "description": "요청이 성공했을 때 반환하는 결과입니다.",
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PointBoxReward"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2732,12 +2963,15 @@
                           "type": "string",
                           "enum": [
                             "POINT_BOX_COOLDOWN"
-                          ]
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                         },
                         "message": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                         }
-                      }
+                      },
+                      "description": "요청이 실패한 이유를 담는 객체입니다."
                     }
                   }
                 }
@@ -2880,12 +3114,15 @@
                       "type": "string",
                       "enum": [
                         "AUTH_REQUIRED"
-                      ]
+                      ],
+                      "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                     },
                     "message": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                     }
-                  }
+                  },
+                  "description": "요청이 실패한 이유를 담는 객체입니다."
                 }
               }
             }
@@ -2913,12 +3150,15 @@
                       "type": "string",
                       "enum": [
                         "ORIGIN_NOT_ALLOWED"
-                      ]
+                      ],
+                      "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                     },
                     "message": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                     }
-                  }
+                  },
+                  "description": "요청이 실패한 이유를 담는 객체입니다."
                 }
               }
             }
@@ -2946,12 +3186,15 @@
                       "type": "string",
                       "enum": [
                         "VALIDATION_ERROR"
-                      ]
+                      ],
+                      "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                     },
                     "message": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                     }
-                  }
+                  },
+                  "description": "요청이 실패한 이유를 담는 객체입니다."
                 }
               }
             }
@@ -2979,12 +3222,15 @@
                       "type": "string",
                       "enum": [
                         "UNSUPPORTED_MEDIA_TYPE"
-                      ]
+                      ],
+                      "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                     },
                     "message": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                     }
-                  }
+                  },
+                  "description": "요청이 실패한 이유를 담는 객체입니다."
                 }
               }
             }
@@ -3012,12 +3258,15 @@
                       "type": "string",
                       "enum": [
                         "INTERNAL_ERROR"
-                      ]
+                      ],
+                      "description": "실패 원인을 식별하는 코드입니다. 클라이언트는 이 값에 따라 오류 처리 흐름을 결정합니다."
                     },
                     "message": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "오류 원인을 설명하는 사람이 읽을 수 있는 문구입니다."
                     }
-                  }
+                  },
+                  "description": "요청이 실패한 이유를 담는 객체입니다."
                 }
               }
             }
@@ -3049,20 +3298,24 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "회원 계정을 식별하는 ID입니다."
           },
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "description": "회원이 로그인에 사용하는 이메일 주소입니다."
           },
           "nickname": {
             "type": "string",
             "minLength": 2,
-            "maxLength": 12
+            "maxLength": 12,
+            "description": "서비스 화면에 표시되는 회원 닉네임입니다."
           },
           "pointBalance": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "회원의 현재 포인트 잔액입니다."
           }
         }
       },
@@ -3080,31 +3333,46 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "포토카드 종류를 식별하는 ID입니다. 회원별 보유 기록은 inventoryId로 식별합니다."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "포토카드의 이름입니다."
           },
           "minimumPrice": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "이 카드의 판매 등록과 수정에 적용하는 장당 최저 판매가입니다. 단위는 포인트(P)입니다."
           },
           "grade": {
-            "$ref": "#/components/schemas/Grade"
+            "description": "포토카드 등급입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              }
+            ]
           },
           "issuedQuantity": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "처음 발행한 포토카드의 총 장수입니다."
           },
           "genre": {
-            "$ref": "#/components/schemas/Genre"
+            "description": "포토카드의 장르입니다. 허용 장르는 초기 시드 데이터 작성 때 확정합니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Genre"
+              }
+            ]
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "description": "발행자가 입력한 포토카드 설명입니다."
           },
           "imageUrl": {
             "type": "string",
-            "description": "업로드된 사진의 URL"
+            "description": "업로드한 카드 사진을 표시할 때 사용하는 URL입니다."
           }
         }
       },
@@ -3119,23 +3387,31 @@
         ],
         "properties": {
           "inventoryId": {
-            "type": "string"
+            "type": "string",
+            "description": "회원이 보유한 해당 카드 종류의 보유 기록 ID입니다. 판매 등록과 교환 제안에서 보유 카드를 선택할 때 사용합니다."
           },
           "card": {
-            "$ref": "#/components/schemas/PhotoCard"
+            "description": "이 보유 기록에 해당하는 포토카드 정보입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCard"
+              }
+            ]
           },
           "visibleQuantity": {
             "type": "integer",
             "minimum": 1,
-            "description": "판매 등록 수량을 제외하고 교환 대기 수량을 포함합니다."
+            "description": "마이 갤러리에 표시하는 장수입니다. 판매 등록 수량을 제외하고 교환 대기 수량을 포함합니다."
           },
           "pendingExchangeQuantity": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "보낸 교환 제안에서 결과를 기다리고 있는 카드 장수입니다."
           },
           "availableQuantity": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "새 판매나 교환 제안에 사용할 수 있는 장수입니다. 보유 장수에서 활성 판매의 잔여 수량과 교환 대기 수량을 뺀 값입니다."
           }
         }
       },
@@ -3152,33 +3428,43 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "판매글을 식별하는 ID입니다."
           },
           "card": {
-            "$ref": "#/components/schemas/PhotoCard"
+            "description": "이 판매글에서 판매하는 포토카드 정보입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCard"
+              }
+            ]
           },
           "sellerNickname": {
-            "type": "string"
+            "type": "string",
+            "description": "판매 등록자의 닉네임입니다."
           },
           "unitPrice": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "판매자가 정한 포토카드 한 장의 가격입니다. 단위는 포인트(P)입니다."
           },
           "remainingQuantity": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "판매글의 잔여 수량입니다. 구매 또는 교환 승인으로 감소합니다."
           },
           "status": {
             "type": "string",
             "enum": [
               "ACTIVE",
               "SOLD_OUT"
-            ]
+            ],
+            "description": "판매글의 현재 상태입니다. ACTIVE는 판매 중, SOLD_OUT은 품절입니다."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각"
+            "description": "판매글을 등록한 시각입니다. UTC ISO 8601 형식입니다."
           }
         }
       },
@@ -3200,21 +3486,30 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "판매글을 식별하는 ID입니다."
           },
           "card": {
-            "$ref": "#/components/schemas/PhotoCard"
+            "description": "이 판매글에서 판매하는 포토카드 정보입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCard"
+              }
+            ]
           },
           "sellerNickname": {
-            "type": "string"
+            "type": "string",
+            "description": "판매 등록자의 닉네임입니다."
           },
           "unitPrice": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "판매자가 정한 포토카드 한 장의 가격입니다. 단위는 포인트(P)입니다."
           },
           "remainingQuantity": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "판매글의 잔여 수량입니다. 구매 또는 교환 승인으로 감소합니다."
           },
           "status": {
             "type": "string",
@@ -3222,12 +3517,13 @@
               "ACTIVE",
               "SOLD_OUT",
               "CANCELED"
-            ]
+            ],
+            "description": "판매글의 현재 상태입니다. ACTIVE는 판매 중, SOLD_OUT은 품절, CANCELED는 취소입니다."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각"
+            "description": "판매글을 등록한 시각입니다. UTC ISO 8601 형식입니다."
           },
           "wantedGrade": {
             "type": "string",
@@ -3238,24 +3534,27 @@
               "LEGENDARY",
               null
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "판매자가 교환받기를 희망하는 카드 등급입니다. 미입력 시 null입니다."
           },
           "wantedGenre": {
             "type": "string",
-            "description": "허용 장르는 초기 시드 데이터 작성 때 확정합니다.",
+            "description": "판매자가 교환받기를 희망하는 카드 장르입니다. 미입력 시 null입니다. 허용 장르는 초기 시드 데이터 작성 때 확정합니다.",
             "nullable": true
           },
           "wantedDescription": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "판매자가 교환 제안자에게 전하는 희망 조건 설명입니다. 미입력 시 null입니다."
           },
           "isOwner": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "현재 요청한 회원이 이 판매글의 등록자이면 true입니다."
           },
           "canceledAt": {
             "type": "string",
             "format": "date-time",
-            "description": "취소되지 않은 판매는 null입니다.",
+            "description": "판매를 취소한 시각입니다. UTC ISO 8601 형식이며, 취소되지 않은 판매는 null입니다.",
             "nullable": true
           }
         }
@@ -3274,35 +3573,42 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "완료된 구매를 식별하는 영수증 ID입니다."
           },
           "listingId": {
-            "type": "string"
+            "type": "string",
+            "description": "구매한 카드가 등록되어 있던 판매글의 ID입니다."
           },
           "quantity": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "이번 구매에서 산 카드 장수입니다."
           },
           "unitPrice": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "구매에 적용한 카드 한 장의 가격입니다. 단위는 포인트(P)입니다."
           },
           "totalPrice": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "이번 구매에서 결제한 포인트입니다. unitPrice와 quantity를 곱한 값입니다."
           },
           "buyerPointBalance": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "이번 결제가 반영된 직후의 구매자 포인트 잔액입니다."
           },
           "listingRemainingQuantity": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "이번 구매로 차감한 뒤 해당 판매글에 남은 카드 장수입니다."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각"
+            "description": "구매가 기록된 시각입니다. UTC ISO 8601 형식입니다."
           }
         }
       },
@@ -3319,16 +3625,24 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "교환 제안의 ID입니다. 교환 승인·거절·취소 요청에 사용합니다."
           },
           "listingId": {
-            "type": "string"
+            "type": "string",
+            "description": "교환을 제안한 대상 판매글의 ID입니다."
           },
           "proposerNickname": {
-            "type": "string"
+            "type": "string",
+            "description": "교환을 제안한 회원의 닉네임입니다."
           },
           "offeredCard": {
-            "$ref": "#/components/schemas/PhotoCard"
+            "description": "제안자가 교환에 내놓은 포토카드 정보입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCard"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -3339,17 +3653,18 @@
               "CANCELED_BY_PROPOSER",
               "CLOSED_LISTING_CANCELED",
               "CLOSED_SOLD_OUT"
-            ]
+            ],
+            "description": "교환 제안의 처리 상태입니다. PENDING은 대기, APPROVED는 승인, REJECTED는 거절, CANCELED_BY_PROPOSER는 제안자 취소, CLOSED_LISTING_CANCELED는 판매 취소로 종료, CLOSED_SOLD_OUT은 판매 품절로 종료된 상태입니다."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각"
+            "description": "교환 제안을 등록한 시각입니다. UTC ISO 8601 형식입니다."
           },
           "resolvedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "대기 중에는 null입니다.",
+            "description": "교환이 승인·거절·취소되거나 자동 종료된 시각입니다. UTC ISO 8601 형식이며, 대기 중이면 null입니다.",
             "nullable": true
           }
         }
@@ -3371,7 +3686,8 @@
             "enum": [
               "SALE",
               "EXCHANGE"
-            ]
+            ],
+            "description": "항목 유형입니다. SALE은 본인이 등록한 판매, EXCHANGE는 본인이 보낸 교환 제안입니다."
           },
           "status": {
             "type": "string",
@@ -3380,28 +3696,35 @@
               "SOLD_OUT",
               "PENDING",
               "CANCELED"
-            ]
+            ],
+            "description": "항목의 현재 상태입니다. ACTIVE는 판매 중, SOLD_OUT은 품절, PENDING은 교환 대기, CANCELED는 판매 취소입니다."
           },
           "listingId": {
-            "type": "string"
+            "type": "string",
+            "description": "판매 항목의 판매글 ID입니다. 교환 대기 항목에서는 교환을 제안한 대상 판매글의 ID입니다."
           },
           "offerId": {
             "type": "string",
             "nullable": true,
-            "description": "판매 항목은 null입니다."
+            "description": "보낸 교환 제안의 ID입니다. 판매 항목에서는 null입니다."
           },
           "card": {
-            "$ref": "#/components/schemas/PhotoCard"
+            "description": "판매를 등록하거나 교환에 제안한 포토카드 정보입니다.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCard"
+              }
+            ]
           },
           "quantity": {
             "type": "integer",
             "minimum": 0,
-            "description": "교환 대기 제안은 건별 1장입니다. 취소 판매는 취소 당시 잔여 수량을 반환합니다."
+            "description": "항목의 카드 장수입니다. 교환 대기 제안은 건별 1장이고, 취소된 판매는 취소 당시의 잔여 수량입니다."
           },
           "canceledAt": {
             "type": "string",
             "format": "date-time",
-            "description": "취소 판매 이외의 상태에서는 null입니다.",
+            "description": "판매를 취소한 시각입니다. UTC ISO 8601 형식이며, 취소 판매 이외의 상태에서는 null입니다.",
             "nullable": true
           }
         }
@@ -3418,10 +3741,12 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "알림 한 건을 식별하는 ID입니다."
           },
           "listingId": {
-            "type": "string"
+            "type": "string",
+            "description": "알림과 관련된 판매글의 ID입니다."
           },
           "type": {
             "type": "string",
@@ -3434,20 +3759,21 @@
               "SOLD_OUT",
               "LISTING_CANCELED"
             ],
-            "description": "데이터 모델의 Notification.kind에 대응합니다."
+            "description": "알림을 발생시킨 이벤트 종류입니다. 데이터 모델의 Notification.kind에 대응합니다. 화면은 LISTING_CANCELED 알림에 판매 상세 링크를 표시하지 않습니다."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "알림 화면에 표시할 문구입니다."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각"
+            "description": "알림이 발생한 시각입니다. UTC ISO 8601 형식이며, 화면의 경과 시간 계산에 사용합니다."
           },
           "readAt": {
             "type": "string",
             "format": "date-time",
-            "description": "UTC ISO 8601 시각",
+            "description": "알림을 읽은 시각입니다. UTC ISO 8601 형식이며, 읽지 않았으면 null입니다.",
             "nullable": true
           }
         }
@@ -3460,12 +3786,13 @@
         ],
         "properties": {
           "eligible": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "회원이 지금 랜덤 상자를 열 수 있으면 true입니다."
           },
           "nextEligibleAt": {
             "type": "string",
             "format": "date-time",
-            "description": "현재 열 수 있으면 null입니다.",
+            "description": "다음에 랜덤 상자를 열 수 있는 시각입니다. UTC ISO 8601 형식이며, 지금 열 수 있으면 null입니다.",
             "nullable": true
           }
         }
@@ -3481,16 +3808,18 @@
           "awardedPoints": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 5
+            "maximum": 5,
+            "description": "이번 랜덤 상자에서 적립된 포인트입니다. 보상은 1P에서 5P 사이입니다."
           },
           "pointBalance": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "이번 보상이 적립된 직후의 회원 포인트 잔액입니다."
           },
           "nextEligibleAt": {
             "type": "string",
             "format": "date-time",
-            "description": "상자를 연 시각부터 한 시간 뒤입니다."
+            "description": "다음 상자를 열 수 있는 시각입니다. 상자를 연 시점부터 한 시간 뒤이며 UTC ISO 8601 형식입니다."
           }
         }
       },
@@ -3505,12 +3834,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ListingSummary"
-            }
+            },
+            "description": "검색·필터·정렬 조건을 적용한 현재 묶음의 판매 요약 목록입니다."
           },
           "nextCursor": {
             "type": "string",
             "nullable": true,
-            "description": "다음 묶음의 불투명한 커서. 마지막 묶음은 null입니다."
+            "description": "다음 묶음을 조회할 때 cursor 쿼리에 넣는 값입니다. 마지막 묶음이면 null입니다."
           }
         }
       },
@@ -3527,20 +3857,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InventoryItem"
-            }
+            },
+            "description": "현재 페이지에 표시할 보유 카드 목록입니다. visibleQuantity가 0보다 큰 항목만 포함합니다."
           },
           "page": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "응답에 포함된 페이지 번호입니다. 1부터 시작합니다."
           },
           "pageSize": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50
+            "maximum": 50,
+            "description": "한 페이지에 요청한 항목 수입니다."
           },
           "totalItems": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "페이지 나누기 전 조회 조건에 맞는 보유 항목 수입니다. visibleQuantity가 0보다 큰 항목만 셉니다."
           }
         }
       },
@@ -3557,20 +3891,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MySaleItem"
-            }
+            },
+            "description": "현재 페이지에 표시할 본인의 판매와 보낸 교환 대기 제안 목록입니다."
           },
           "page": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "응답에 포함된 페이지 번호입니다. 1부터 시작합니다."
           },
           "pageSize": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50
+            "maximum": 50,
+            "description": "한 페이지에 요청한 항목 수입니다."
           },
           "totalItems": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "페이지 나누기 전 조회 조건에 맞는 내 판매 항목과 교환 대기 제안의 합계입니다."
           }
         }
       },
@@ -3587,20 +3925,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Notification"
-            }
+            },
+            "description": "현재 페이지의 알림 목록입니다. 최근 알림부터 정렬합니다."
           },
           "page": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "응답에 포함된 페이지 번호입니다. 1부터 시작합니다."
           },
           "pageSize": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50
+            "maximum": 50,
+            "description": "한 페이지에 요청한 항목 수입니다."
           },
           "totalItems": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "페이지 나누기 전 회원이 받은 알림 수입니다."
           }
         }
       },
