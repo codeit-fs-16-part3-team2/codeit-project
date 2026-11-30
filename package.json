@@ -1,0 +1,8 @@
+{
+  "name": "codeit-project",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ]
+}
