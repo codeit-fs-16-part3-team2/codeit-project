@@ -97,8 +97,13 @@ Content-Type: application/json
 ### 추가 예시. 판매 목록 다음 묶음. 실제 nextCursor 값으로 교체한다.
 GET {{base}}/listings?sort=newest&filterBy=soldOut&filterValue=false&limit=20&cursor=REPLACE_WITH_NEXT_CURSOR
 
-### 구매자 알림
+### 구매자 알림. 200, 전체 안 읽은 수 포함
+# @name buyerNotifications
 GET {{base}}/me/notifications?page=1&pageSize=20
+
+### 알림 한 건 읽음 처리. 200, 동일 요청 반복도 200이며 안 읽은 개수는 중복 감소하지 않는다.
+PATCH {{base}}/me/notifications/{{buyerNotifications.response.body.$.data.items[0].id}}/read
+Origin: {{origin}}
 
 ### 랜덤 상자 상태
 GET {{base}}/me/point-box
