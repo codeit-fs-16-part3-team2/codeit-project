@@ -28,7 +28,10 @@ export const queryKeys = {
   exchangeOffers: (listingId) => [...member, 'exchangeOffers', listingId],
   notifications: {
     all: notifications,
-    list: (params = {}) => [...notifications, params],
+    list: ({ page = 1, pageSize = 20 } = {}) => [
+      ...notifications,
+      { page, pageSize },
+    ],
   },
   pointBox: [...member, 'pointBox'],
 }
