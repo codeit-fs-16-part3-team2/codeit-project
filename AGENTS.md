@@ -1,6 +1,6 @@
 ## AGENTS.md
 
-기술 스택과 프로젝트 구조는 `README.md`를 따른다. 주요 문서는 `docs/` 아래에 있다: `brief.md`(요구사항), `plan.md`(범위·화면), `ADR.md`(결정 기록), `issues.md`(이슈·완료 기준), `api.md`(API 계약), `ERD.md`·`DB.md`(데이터 모델), `api.http`(시연 요청). 스키마는 `backend/prisma/schema.prisma`, OpenAPI 문서는 `backend/openapi.json`이다. 브랜치·커밋·PR 규칙은 `CONTRIBUTING.md`를 따른다.
+기술 스택과 프로젝트 구조는 `README.md`를 따른다. 주요 문서는 `docs/` 아래에 있다: `brief.md`(요구사항), `plan.md`(범위·화면), `ADR.md`(결정 기록), `issues.md`(이슈·완료 기준), `api.md`(API 계약), `ERD.md`·`DB.md`(데이터 모델), `api.http`(시연 요청). 스키마는 `backend/prisma/schema.prisma`, OpenAPI 문서는 `backend/openapi.json`이다. 브랜치·커밋·PR 규칙은 `CONTRIBUTING.md`를 따른다. 프론트엔드 캐시 갱신 문서는 `frontend/docs/cache-policy-draft.md`
 
 **코드 작성 전에 관련 명세를 반드시 읽는다.** 이슈 번호가 주어지면 `issues.md`에서 완료 기준을 확인한다.
 
