@@ -1,5 +1,9 @@
 // 최애의 포토 테이블 초안. docs/ERD.md와 docs/api.md를 기준으로 한다.
-// PostgreSQL 연결 URL과 Prisma Client 생성 설정은 API 구현 단계에서 정한다.
+// PostgreSQL 연결 URL은 prisma.config.ts에서 설정한다.
+
+generator client {
+  provider = "prisma-client-js"
+}
 
 datasource db {
   provider = "postgresql"
@@ -41,6 +45,7 @@ model User {
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   sessions      Session[]
+  createdCards  PhotoCard[]
   inventory     Inventory[]
   purchases     Purchase[]
   pointEntries  PointEntry[]
@@ -62,6 +67,7 @@ model Session {
 
 model PhotoCard {
   id             String   @id @default(uuid()) @db.Uuid
+  createdByUserId String?  @db.Uuid
   name           String
   minimumPrice   Int
   // 등급과 장르는 API 계약의 허용 목록을 따른다.
@@ -72,6 +78,7 @@ model PhotoCard {
   issuedQuantity Int
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
 
+  createdBy User?       @relation(fields: [createdByUserId], references: [id])
   inventory Inventory[]
 }
 

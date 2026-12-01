@@ -23,6 +23,28 @@
 - Docker
 - Render
 
+# 실행
+
+```sh
+cp .env.example .env
+docker compose build backend
+docker compose up -d db
+docker compose run --rm backend npm run db:deploy
+docker compose run --rm backend npm run db:seed
+docker compose up -d backend
+# docker compose down
+```
+
+# 환경 변수
+
+```dotenv
+POSTGRES_DB=codeit
+POSTGRES_USER=codeit
+POSTGRES_PASSWORD=local_dev_password
+DATABASE_URL=postgresql://codeit:local_dev_password@db:5432/codeit?schema=public
+PORT=10000
+```
+
 ## 폴더 구조 (임시)
 
 아래는 프론트엔드 기능별 구조와 백엔드 Layered Architecture를 적용한 제안 구조입니다.
