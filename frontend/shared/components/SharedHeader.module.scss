@@ -1,0 +1,37 @@
+@use '../styles/tokens';
+
+.header {
+  background-color: tokens.$color-black;
+  color: tokens.$color-white;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  box-sizing: border-box;
+  width: calc(100% - 2 * #{tokens.$list-gutter-mobile});
+  max-width: tokens.$list-max-width;
+  min-height: 80px;
+  margin-inline: auto;
+  padding-block: 12px;
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    width: calc(100% - 2 * #{tokens.$list-gutter-tablet});
+  }
+}
+
+.brand {
+  font-family: tokens.$font-family-heading;
+  font-size: 28px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.brandAccent {
+  color: tokens.$color-main;
+}
