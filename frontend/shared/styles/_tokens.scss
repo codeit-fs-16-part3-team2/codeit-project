@@ -1,0 +1,40 @@
+$color-black: #0f0f0f;
+$color-white: #ffffff;
+$color-gray-100: #eeeeee;
+$color-gray-200: #dddddd;
+$color-gray-300: #a4a4a4;
+$color-gray-400: #5a5a5a;
+$color-gray-500: #161616;
+$color-main: #efff04;
+$color-red: #ff483d;
+$color-blue: #29c9f9;
+$color-purple: #a77eff;
+$color-pink: #ff2a6a;
+
+$font-family-body: 'Noto Sans KR', sans-serif;
+$font-family-heading: 'BR B', $font-family-body;
+$font-weight-light: 300;
+$font-weight-regular: 400;
+$font-weight-bold: 700;
+$font-sizes: 10px, 12px, 14px, 16px, 18px, 20px, 22px, 24px, 28px, 32px, 40px;
+$letter-spacing-body: 0;
+$letter-spacing-heading: -0.03em;
+
+// 태블릿은 768px 이상, 데스크톱은 1024px 이상이다.
+$breakpoint-tablet: 768px;
+$breakpoint-desktop: 1024px;
+
+$list-max-width: 1480px;
+$list-gutter-mobile: 15px;
+$list-gutter-tablet: 20px;
+$list-gap-mobile: 5px;
+$list-gap-tablet: 20px;
+$list-gap-desktop: 80px;
+
+$auth-form-width-tablet: 440px;
+$auth-form-width-desktop: 520px;
+$auth-form-gutter-mobile: 15px;
+$auth-label-gap: 10px;
+$auth-field-gap: 34px;
+$auth-submit-gap: 44px;
+$auth-footer-gap: 40px;

@@ -1,3 +1,10 @@
+@use 'tokens';
+
 body {
   margin: 0;
+  background-color: tokens.$color-black;
+  color: tokens.$color-white;
+  font-family: tokens.$font-family-body;
+  font-weight: tokens.$font-weight-regular;
+  letter-spacing: tokens.$letter-spacing-body;
 }
