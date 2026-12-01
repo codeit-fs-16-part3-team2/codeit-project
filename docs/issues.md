@@ -101,42 +101,42 @@ MoSCoW는 이번 프로젝트에서 제공할 기능의 범위를, P0·P1·P2는
 
 FE 이슈의 백엔드 의존성은 **실제 API 연결** 열에서 확인한다. 화면 연결과 정책 반영 조건은 이슈 상세에 적었다.
 
-| 이슈 | 영역 | 작업 | 목표 | 우선순위 | 착수 선행 | 실제 API 연결 | 상태 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [ISS-COMMON-01](#issue-iss-common-01) | - | 배포 전에 필요한 입력 정책 확정 | 12월 4일 배포 | P0 | — | — | 정책 확정 |
-| [ISS-BE-01](#issue-iss-be-01) | BE | Express·PostgreSQL 기반과 시드 준비 | 12월 4일 배포 | P0 | [ISS-COMMON-01](#issue-iss-common-01) | — | 검증 기록 없음 |
-| [ISS-BE-02](#issue-iss-be-02) | BE | 가입·로그인·로그아웃과 세션 API | 12월 4일 배포 | P0 | [ISS-COMMON-01](#issue-iss-common-01), [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
-| [ISS-BE-03](#issue-iss-be-03) | BE | 판매 목록·상세·등록과 갤러리 기본 API | 12월 4일 배포 | P0 | [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
-| [ISS-BE-04](#issue-iss-be-04) | BE | 여러 장 구매와 포인트·재고 처리 | 12월 4일 배포 | P0 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
-| [ISS-BE-16](#issue-iss-be-16) | BE | Swagger UI와 OpenAPI 문서 제공 | 12월 4일 배포 | P0 | [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
-| [ISS-FE-01](#issue-iss-fe-01) | FE | Next.js 랜딩·인증 화면과 접근 제어 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-02](#issue-iss-be-02) | 검증 기록 없음 |
-| [ISS-FE-02](#issue-iss-fe-02) | FE | 마켓플레이스·판매 등록·마이 갤러리 기본 화면 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-03](#issue-iss-be-03) | 검증 기록 없음 |
-| [ISS-FE-03](#issue-iss-fe-03) | FE | 판매 상세의 구매와 결과 표시 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-04](#issue-iss-be-04) | 검증 기록 없음 |
-| [ISS-COMMON-02](#issue-iss-common-02) | FS | Vercel·Render 요청 전달과 배포 인증 확인 | 12월 4일 배포 | P0 | [ISS-BE-02](#issue-iss-be-02), [ISS-FE-01](#issue-iss-fe-01) | — | 검증 기록 없음 |
-| [ISS-COMMON-03](#issue-iss-common-03) | FS | 12월 4일 배포 시연 검증 | 12월 4일 배포 | P0 | [ISS-COMMON-02](#issue-iss-common-02), [ISS-FE-03](#issue-iss-fe-03) | — | 검증 기록 없음 |
-| [ISS-COMMON-04](#issue-iss-common-04) | - | 목록 정렬과 알림 문구 정책 확정 | 12월 15일 최종 제출 | P1 | — | — | 정책 확정 |
-| [ISS-BE-05](#issue-iss-be-05) | BE | 판매 수정·취소와 재고 복구 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
-| [ISS-BE-06](#issue-iss-be-06) | BE | 교환 제안·응답과 거래 처리 API | 12월 15일 최종 제출 | P1 | [ISS-BE-04](#issue-iss-be-04), [ISS-BE-05](#issue-iss-be-05) | — | 검증 기록 없음 |
-| [ISS-BE-07](#issue-iss-be-07) | BE | 마켓플레이스 검색·필터·정렬·커서 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
-| [ISS-BE-08](#issue-iss-be-08) | BE | 마이 갤러리 검색·필터·정렬·페이지 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
-| [ISS-BE-09](#issue-iss-be-09) | BE | 나의 판매 포토카드 목록 API | 12월 15일 최종 제출 | P1 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
-| [ISS-BE-10](#issue-iss-be-10) | BE | 브리프의 거래 알림 생성·조회 API | 12월 15일 최종 제출 | P1 | [ISS-BE-04](#issue-iss-be-04), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
-| [ISS-BE-11](#issue-iss-be-11) | BE | 랜덤 상자 상태와 적립 API | 12월 15일 최종 제출 | P1 | [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
-| [ISS-BE-15](#issue-iss-be-15) | BE | 회원 포토카드 발행 API | 12월 15일 최종 제출 | P1 | [ISS-BE-01](#issue-iss-be-01), [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
-| [ISS-BE-13](#issue-iss-be-13) | BE | 알림 읽음 처리와 안 읽은 개수 API | 12월 15일 최종 제출 | P1 | [ISS-BE-10](#issue-iss-be-10) | — | 검증 기록 없음 |
-| [ISS-COMMON-06](#issue-iss-common-06) | FS | Docker 실행 환경 구성 | 12월 15일 최종 제출 | P1 | [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
-| [ISS-FE-04](#issue-iss-fe-04) | FE | 판매 관리와 교환 제안 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06) | 검증 기록 없음 |
-| [ISS-FE-05](#issue-iss-fe-05) | FE | 마켓플레이스 검색·필터·정렬·무한 스크롤 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-07](#issue-iss-be-07) | 검증 기록 없음 |
-| [ISS-FE-06](#issue-iss-fe-06) | FE | 마이 갤러리 검색·필터·정렬·페이지 이동 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-08](#issue-iss-be-08) | 검증 기록 없음 |
-| [ISS-FE-07](#issue-iss-fe-07) | FE | 나의 판매 포토카드 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-09](#issue-iss-be-09) | 검증 기록 없음 |
-| [ISS-FE-08](#issue-iss-fe-08) | FE | 거래 알림 표시와 상대 시간 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-10](#issue-iss-be-10) | 검증 기록 없음 |
-| [ISS-FE-09](#issue-iss-fe-09) | FE | 랜덤 상자와 포인트 잔액 표시 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-11](#issue-iss-be-11) | 검증 기록 없음 |
-| [ISS-FE-12](#issue-iss-fe-12) | FE | 포토카드 발행 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-15](#issue-iss-be-15) | 검증 기록 없음 |
-| [ISS-FE-11](#issue-iss-fe-11) | FE | 알림 읽음과 안 읽은 개수 표시 | 12월 15일 최종 제출 | P1 | [ISS-FE-08](#issue-iss-fe-08) | [ISS-BE-13](#issue-iss-be-13) | 검증 기록 없음 |
-| [ISS-COMMON-05](#issue-iss-common-05) | FS | 최종 제출 통합 검증 | 12월 15일 최종 제출 | P1 | [ISS-COMMON-03](#issue-iss-common-03), [ISS-FE-04](#issue-iss-fe-04), [ISS-FE-05](#issue-iss-fe-05), [ISS-FE-06](#issue-iss-fe-06), [ISS-FE-07](#issue-iss-fe-07), [ISS-FE-08](#issue-iss-fe-08), [ISS-FE-09](#issue-iss-fe-09), [ISS-FE-11](#issue-iss-fe-11), [ISS-FE-12](#issue-iss-fe-12), [ISS-COMMON-06](#issue-iss-common-06) | — | 검증 기록 없음 |
-| [ISS-BE-12](#issue-iss-be-12) | BE | 나의 판매 포토카드 키워드 검색 API | 선택 기능 | P2 | [ISS-BE-09](#issue-iss-be-09) | — | 검증 기록 없음 |
-| [ISS-BE-14](#issue-iss-be-14) | BE | 교환 대기자 대상 조건 변경·품절 알림 | 선택 기능 | P2 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06), [ISS-BE-10](#issue-iss-be-10) | — | 검증 기록 없음 |
-| [ISS-FE-10](#issue-iss-fe-10) | FE | 나의 판매 포토카드 검색 화면 | 선택 기능 | P2 | Mock으로 착수 | [ISS-BE-12](#issue-iss-be-12) | 검증 기록 없음 |
+| 이슈 | 영역 | 담당자 | 작업 | 목표 | 우선순위 | 착수 선행 | 실제 API 연결 | 상태 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ISS-COMMON-01](#issue-iss-common-01) | - | — | 배포 전에 필요한 입력 정책 확정 | 12월 4일 배포 | P0 | — | — | 정책 확정 |
+| [ISS-BE-01](#issue-iss-be-01) | BE | — | Express·PostgreSQL 기반과 시드 준비 | 12월 4일 배포 | P0 | [ISS-COMMON-01](#issue-iss-common-01) | — | 검증 기록 없음 |
+| [ISS-BE-02](#issue-iss-be-02) | BE | — | 가입·로그인·로그아웃과 세션 API | 12월 4일 배포 | P0 | [ISS-COMMON-01](#issue-iss-common-01), [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
+| [ISS-BE-03](#issue-iss-be-03) | BE | — | 판매 목록·상세·등록과 갤러리 기본 API | 12월 4일 배포 | P0 | [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
+| [ISS-BE-04](#issue-iss-be-04) | BE | — | 여러 장 구매와 포인트·재고 처리 | 12월 4일 배포 | P0 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
+| [ISS-BE-16](#issue-iss-be-16) | BE | — | Swagger UI와 OpenAPI 문서 제공 | 12월 4일 배포 | P0 | [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
+| [ISS-FE-01](#issue-iss-fe-01) | FE | 유신 | Next.js 랜딩·인증 화면과 접근 제어 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-02](#issue-iss-be-02) | 검증 기록 없음 |
+| [ISS-FE-02](#issue-iss-fe-02) | FE | 현주 | 마켓플레이스·판매 등록·마이 갤러리 기본 화면 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-03](#issue-iss-be-03) | 검증 기록 없음 |
+| [ISS-FE-03](#issue-iss-fe-03) | FE | 재성 | 판매 상세의 구매와 결과 표시 | 12월 4일 배포 | P0 | Mock으로 착수 | [ISS-BE-04](#issue-iss-be-04) | 검증 기록 없음 |
+| [ISS-COMMON-02](#issue-iss-common-02) | FS | — | Vercel·Render 요청 전달과 배포 인증 확인 | 12월 4일 배포 | P0 | [ISS-BE-02](#issue-iss-be-02), [ISS-FE-01](#issue-iss-fe-01) | — | 검증 기록 없음 |
+| [ISS-COMMON-03](#issue-iss-common-03) | FS | — | 12월 4일 배포 시연 검증 | 12월 4일 배포 | P0 | [ISS-COMMON-02](#issue-iss-common-02), [ISS-FE-03](#issue-iss-fe-03) | — | 검증 기록 없음 |
+| [ISS-COMMON-04](#issue-iss-common-04) | - | — | 목록 정렬과 알림 문구 정책 확정 | 12월 15일 최종 제출 | P1 | — | — | 정책 확정 |
+| [ISS-BE-05](#issue-iss-be-05) | BE | — | 판매 수정·취소와 재고 복구 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
+| [ISS-BE-06](#issue-iss-be-06) | BE | — | 교환 제안·응답과 거래 처리 API | 12월 15일 최종 제출 | P1 | [ISS-BE-04](#issue-iss-be-04), [ISS-BE-05](#issue-iss-be-05) | — | 검증 기록 없음 |
+| [ISS-BE-07](#issue-iss-be-07) | BE | — | 마켓플레이스 검색·필터·정렬·커서 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03) | — | 검증 기록 없음 |
+| [ISS-BE-08](#issue-iss-be-08) | BE | — | 마이 갤러리 검색·필터·정렬·페이지 API | 12월 15일 최종 제출 | P1 | [ISS-BE-03](#issue-iss-be-03), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
+| [ISS-BE-09](#issue-iss-be-09) | BE | — | 나의 판매 포토카드 목록 API | 12월 15일 최종 제출 | P1 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
+| [ISS-BE-10](#issue-iss-be-10) | BE | — | 브리프의 거래 알림 생성·조회 API | 12월 15일 최종 제출 | P1 | [ISS-BE-04](#issue-iss-be-04), [ISS-BE-06](#issue-iss-be-06) | — | 검증 기록 없음 |
+| [ISS-BE-11](#issue-iss-be-11) | BE | — | 랜덤 상자 상태와 적립 API | 12월 15일 최종 제출 | P1 | [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
+| [ISS-BE-15](#issue-iss-be-15) | BE | — | 회원 포토카드 발행 API | 12월 15일 최종 제출 | P1 | [ISS-BE-01](#issue-iss-be-01), [ISS-BE-02](#issue-iss-be-02) | — | 검증 기록 없음 |
+| [ISS-BE-13](#issue-iss-be-13) | BE | — | 알림 읽음 처리와 안 읽은 개수 API | 12월 15일 최종 제출 | P1 | [ISS-BE-10](#issue-iss-be-10) | — | 검증 기록 없음 |
+| [ISS-COMMON-06](#issue-iss-common-06) | FS | — | Docker 실행 환경 구성 | 12월 15일 최종 제출 | P1 | [ISS-BE-01](#issue-iss-be-01) | — | 검증 기록 없음 |
+| [ISS-FE-04](#issue-iss-fe-04) | FE | 재성 | 판매 관리와 교환 제안 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06) | 검증 기록 없음 |
+| [ISS-FE-05](#issue-iss-fe-05) | FE | 현주 | 마켓플레이스 검색·필터·정렬·무한 스크롤 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-07](#issue-iss-be-07) | 검증 기록 없음 |
+| [ISS-FE-06](#issue-iss-fe-06) | FE | 현주 | 마이 갤러리 검색·필터·정렬·페이지 이동 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-08](#issue-iss-be-08) | 검증 기록 없음 |
+| [ISS-FE-07](#issue-iss-fe-07) | FE | 유신 | 나의 판매 포토카드 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-09](#issue-iss-be-09) | 검증 기록 없음 |
+| [ISS-FE-08](#issue-iss-fe-08) | FE | 현주 | 거래 알림 표시와 상대 시간 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-10](#issue-iss-be-10) | 검증 기록 없음 |
+| [ISS-FE-09](#issue-iss-fe-09) | FE | 재성 | 랜덤 상자와 포인트 잔액 표시 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-11](#issue-iss-be-11) | 검증 기록 없음 |
+| [ISS-FE-12](#issue-iss-fe-12) | FE | 유신 | 포토카드 발행 화면 | 12월 15일 최종 제출 | P1 | Mock으로 착수 | [ISS-BE-15](#issue-iss-be-15) | 검증 기록 없음 |
+| [ISS-FE-11](#issue-iss-fe-11) | FE | 현주 | 알림 읽음과 안 읽은 개수 표시 | 12월 15일 최종 제출 | P1 | [ISS-FE-08](#issue-iss-fe-08) | [ISS-BE-13](#issue-iss-be-13) | 검증 기록 없음 |
+| [ISS-COMMON-05](#issue-iss-common-05) | FS | — | 최종 제출 통합 검증 | 12월 15일 최종 제출 | P1 | [ISS-COMMON-03](#issue-iss-common-03), [ISS-FE-04](#issue-iss-fe-04), [ISS-FE-05](#issue-iss-fe-05), [ISS-FE-06](#issue-iss-fe-06), [ISS-FE-07](#issue-iss-fe-07), [ISS-FE-08](#issue-iss-fe-08), [ISS-FE-09](#issue-iss-fe-09), [ISS-FE-11](#issue-iss-fe-11), [ISS-FE-12](#issue-iss-fe-12), [ISS-COMMON-06](#issue-iss-common-06) | — | 검증 기록 없음 |
+| [ISS-BE-12](#issue-iss-be-12) | BE | — | 나의 판매 포토카드 키워드 검색 API | 선택 기능 | P2 | [ISS-BE-09](#issue-iss-be-09) | — | 검증 기록 없음 |
+| [ISS-BE-14](#issue-iss-be-14) | BE | — | 교환 대기자 대상 조건 변경·품절 알림 | 선택 기능 | P2 | [ISS-BE-05](#issue-iss-be-05), [ISS-BE-06](#issue-iss-be-06), [ISS-BE-10](#issue-iss-be-10) | — | 검증 기록 없음 |
+| [ISS-FE-10](#issue-iss-fe-10) | FE | 유신 | 나의 판매 포토카드 검색 화면 | 선택 기능 | P2 | Mock으로 착수 | [ISS-BE-12](#issue-iss-be-12) | 검증 기록 없음 |
 
 ## 이슈별 완료·검증 기준
 
