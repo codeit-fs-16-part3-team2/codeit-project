@@ -7,7 +7,11 @@ ENV PORT=10000
 COPY package.json package-lock.json ./
 COPY frontend/package.json ./frontend/package.json
 COPY backend/package.json ./backend/package.json
-RUN npm ci --omit=dev --workspace=backend
+COPY backend/prisma.config.ts ./backend/prisma.config.ts
+COPY backend/prisma/ ./backend/prisma/
+RUN npm ci --workspace=backend
+RUN cd backend && npx prisma generate
+RUN npm prune --omit=dev --workspace=backend
 
 COPY backend/openapi.json ./backend/openapi.json
 COPY backend/src/ ./backend/src/
