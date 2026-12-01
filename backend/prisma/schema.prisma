@@ -1,5 +1,9 @@
 // 최애의 포토 테이블 초안. docs/ERD.md와 docs/api.md를 기준으로 한다.
-// PostgreSQL 연결 URL과 Prisma Client 생성 설정은 API 구현 단계에서 정한다.
+// PostgreSQL 연결 URL은 prisma.config.ts에서 설정한다.
+
+generator client {
+  provider = "prisma-client-js"
+}
 
 datasource db {
   provider = "postgresql"

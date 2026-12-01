@@ -4,5 +4,13 @@
   "workspaces": [
     "frontend",
     "backend"
-  ]
+  ],
+  "scripts": {
+    "backend:start": "npm run start --workspace=backend",
+    "backend:build": "npm run build --workspace=backend",
+    "backend:db:generate": "npm run db:generate --workspace=backend",
+    "backend:db:migrate": "npm run db:migrate --workspace=backend",
+    "backend:db:deploy": "npm run db:deploy --workspace=backend",
+    "backend:db:seed": "npm run db:seed --workspace=backend"
+  }
 }
