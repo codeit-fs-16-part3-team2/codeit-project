@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
-import { mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
+import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
 import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
 import styles from './page.module.scss'
@@ -18,12 +18,14 @@ function CardTags({ grade, genre }) {
   )
 }
 
-function ListingAction({ listing, buyerPointBalance, onPurchaseResult }) {
+const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
+
+function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, onPurchaseResult }) {
   if (listing.isOwner) {
     return <p className={styles.owner}>내 판매글</p>
   }
 
-  if (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1) {
+  if (!refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
     return <p>현재 구매할 수 없어요.</p>
   }
 
@@ -31,6 +33,8 @@ function ListingAction({ listing, buyerPointBalance, onPurchaseResult }) {
     <PurchaseQuantity
       listing={listing}
       buyerPointBalance={buyerPointBalance}
+      refreshNotice={refreshNotice}
+      onPurchase={onPurchase}
       onPurchaseResult={onPurchaseResult}
     />
   )
@@ -55,17 +59,34 @@ function ExchangeInfo({ listing }) {
 }
 
 export default function ListingPurchaseDetail({ initialListing }) {
+  const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
+  const [listing, setListing] = useState(initialListing)
   const [result, setResult] = useState(null)
   const [lastPurchase, setLastPurchase] = useState(null)
-  const remainingQuantity = lastPurchase?.listingRemainingQuantity ?? initialListing.remainingQuantity
+  const [refreshNotice, setRefreshNotice] = useState(null)
   const buyerPointBalance = lastPurchase?.buyerPointBalance ?? mockBuyerStartingBalance
-  const listing = { ...initialListing, remainingQuantity }
   const { card } = listing
 
-  function handlePurchaseResult(response) {
-    if (response.data) setLastPurchase(response.data)
-
+  async function handlePurchaseResult(response) {
     setResult(response)
+
+    if (response.data) {
+      const remainingQuantity = response.data.listingRemainingQuantity
+      setLastPurchase(response.data)
+      setListing((current) => ({
+        ...current,
+        remainingQuantity,
+        status: remainingQuantity === 0 ? 'SOLD_OUT' : current.status,
+      }))
+      setRefreshNotice(null)
+      return
+    }
+
+    if (!refreshListingCodes.includes(response.error.code)) return
+
+    const refreshed = await purchaseApi.getListing()
+    setListing(refreshed.data)
+    setRefreshNotice(response.error.message)
   }
 
   function returnToDetail() {
@@ -118,6 +139,8 @@ export default function ListingPurchaseDetail({ initialListing }) {
               key={lastPurchase?.id ?? listing.id}
               listing={listing}
               buyerPointBalance={buyerPointBalance}
+              refreshNotice={refreshNotice}
+              onPurchase={purchaseApi.purchase}
               onPurchaseResult={handlePurchaseResult}
             />
           </div>

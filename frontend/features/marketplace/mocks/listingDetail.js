@@ -26,6 +26,8 @@ const buyerListing = {
 
 const listings = [
   buyerListing,
+  { ...buyerListing, id: 'mock-price-change' },
+  { ...buyerListing, id: 'mock-stock-change' },
   { ...buyerListing, id: 'mock-owner', sellerNickname: '유디', isOwner: true },
 ]
 

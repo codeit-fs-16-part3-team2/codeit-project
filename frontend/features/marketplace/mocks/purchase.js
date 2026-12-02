@@ -1,8 +1,44 @@
 export const mockBuyerStartingBalance = 10
 
-export async function submitMockPurchase(listing, { quantity, expectedUnitPrice }, buyerPointBalance) {
-  await new Promise((resolve) => setTimeout(resolve, 350))
+const changesByListingId = {
+  'mock-price-change': { unitPrice: 5 },
+  'mock-stock-change': { remainingQuantity: 1 },
+}
 
+export function createMockPurchaseApi(initialListing) {
+  let listing = { ...initialListing }
+  let buyerPointBalance = mockBuyerStartingBalance
+  let pendingChange = changesByListingId[initialListing.id]
+
+  return {
+    async getListing() {
+      return { data: { ...listing } }
+    },
+
+    async purchase(order) {
+      await new Promise((resolve) => setTimeout(resolve, 350))
+
+      if (pendingChange) {
+        listing = { ...listing, ...pendingChange }
+        pendingChange = null
+      }
+
+      const response = getPurchaseResponse(listing, order, buyerPointBalance)
+      if (response.error) return response
+
+      const { buyerPointBalance: balance, listingRemainingQuantity: remainingQuantity } = response.data
+      buyerPointBalance = balance
+      listing = {
+        ...listing,
+        remainingQuantity,
+        status: remainingQuantity === 0 ? 'SOLD_OUT' : listing.status,
+      }
+      return response
+    },
+  }
+}
+
+function getPurchaseResponse(listing, { quantity, expectedUnitPrice }, buyerPointBalance) {
   if (!Number.isInteger(quantity) || quantity < 1) {
     return { error: { code: 'VALIDATION_ERROR', message: '구매 수량을 확인해 주세요.' } }
   }
