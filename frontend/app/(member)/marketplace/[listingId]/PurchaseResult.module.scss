@@ -32,6 +32,11 @@
   background: transparent;
   cursor: pointer;
 
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   picture,
   img {
     display: block;
@@ -116,8 +121,11 @@
   padding: 8px;
   border: 1px solid tokens.$color-gray-200;
   border-radius: 2px;
+  background: transparent;
   color: tokens.$color-white;
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
 
   @media (min-width: tokens.$breakpoint-desktop) {
     width: min(100%, 440px);

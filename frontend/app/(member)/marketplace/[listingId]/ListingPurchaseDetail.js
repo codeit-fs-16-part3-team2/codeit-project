@@ -61,18 +61,49 @@ function ExchangeInfo({ listing }) {
 export default function ListingPurchaseDetail({ initialListing }) {
   const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
   const [listing, setListing] = useState(initialListing)
+  const [buyerPointBalance, setBuyerPointBalance] = useState(mockBuyerStartingBalance)
   const [result, setResult] = useState(null)
-  const [lastPurchase, setLastPurchase] = useState(null)
+  const [lastPurchaseId, setLastPurchaseId] = useState(null)
   const [refreshNotice, setRefreshNotice] = useState(null)
-  const buyerPointBalance = lastPurchase?.buyerPointBalance ?? mockBuyerStartingBalance
   const { card } = listing
+
+  async function refreshPurchaseStatus() {
+    setResult((current) => ({ ...current, recovery: null }))
+
+    try {
+      const [member, inventory, latestListing] = await Promise.all([
+        purchaseApi.getMe(),
+        purchaseApi.getInventory(),
+        purchaseApi.getListing(),
+      ])
+      const inventoryItem = inventory.data.items.find((item) => item.card.id === latestListing.data.card.id)
+      const recovery = {
+        pointBalance: member.data.pointBalance,
+        visibleQuantity: inventoryItem?.visibleQuantity ?? 0,
+        remainingQuantity: latestListing.data.remainingQuantity,
+      }
+
+      setBuyerPointBalance(recovery.pointBalance)
+      setListing(latestListing.data)
+      setRefreshNotice('다시 구매하기 전에 방금 확인한 잔액과 보유 수량을 확인해 주세요.')
+      setResult((current) => ({ ...current, recovery }))
+    } catch {
+      setResult((current) => ({ ...current, recovery: { error: '현재 잔액과 수량을 불러오지 못했어요.' } }))
+    }
+  }
 
   async function handlePurchaseResult(response) {
     setResult(response)
 
+    if (response.outcome === 'unknown') {
+      await refreshPurchaseStatus()
+      return
+    }
+
     if (response.data) {
       const remainingQuantity = response.data.listingRemainingQuantity
-      setLastPurchase(response.data)
+      setLastPurchaseId(response.data.id)
+      setBuyerPointBalance(response.data.buyerPointBalance)
       setListing((current) => ({
         ...current,
         remainingQuantity,
@@ -95,7 +126,14 @@ export default function ListingPurchaseDetail({ initialListing }) {
 
   return (
     <>
-      {result && <PurchaseResult card={card} result={result} onClose={returnToDetail} />}
+      {result && (
+        <PurchaseResult
+          card={card}
+          result={result}
+          onClose={returnToDetail}
+          onRefresh={refreshPurchaseStatus}
+        />
+      )}
       <main className={styles.page} hidden={Boolean(result)}>
         <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
           <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
@@ -136,7 +174,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
               </div>
             </dl>
             <ListingAction
-              key={lastPurchase?.id ?? listing.id}
+              key={lastPurchaseId ?? listing.id}
               listing={listing}
               buyerPointBalance={buyerPointBalance}
               refreshNotice={refreshNotice}

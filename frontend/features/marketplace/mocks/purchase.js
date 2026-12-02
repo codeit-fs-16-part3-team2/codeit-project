@@ -8,15 +8,45 @@ const changesByListingId = {
 export function createMockPurchaseApi(initialListing) {
   let listing = { ...initialListing }
   let buyerPointBalance = mockBuyerStartingBalance
+  let acquiredQuantity = 0
   let pendingChange = changesByListingId[initialListing.id]
+  let disconnectBeforePurchase = initialListing.id === 'mock-disconnected'
+  let disconnectAfterPurchase = initialListing.id === 'mock-lost-response'
 
   return {
     async getListing() {
       return { data: { ...listing } }
     },
 
+    async getMe() {
+      return {
+        data: {
+          id: 'mock-buyer',
+          email: 'buyer@example.com',
+          nickname: '유디',
+          pointBalance: buyerPointBalance,
+        },
+      }
+    },
+
+    async getInventory() {
+      const items = acquiredQuantity > 0 ? [{
+        inventoryId: `mock-inventory-${listing.card.id}`,
+        card: listing.card,
+        visibleQuantity: acquiredQuantity,
+        pendingExchangeQuantity: 0,
+        availableQuantity: acquiredQuantity,
+      }] : []
+      return { data: { items, page: 1, pageSize: 20, totalItems: items.length } }
+    },
+
     async purchase(order) {
       await new Promise((resolve) => setTimeout(resolve, 350))
+
+      if (disconnectBeforePurchase) {
+        disconnectBeforePurchase = false
+        throw new Error('Mock: 연결이 끊겨 구매 요청이 전달되지 않았어요.')
+      }
 
       if (pendingChange) {
         listing = { ...listing, ...pendingChange }
@@ -28,11 +58,18 @@ export function createMockPurchaseApi(initialListing) {
 
       const { buyerPointBalance: balance, listingRemainingQuantity: remainingQuantity } = response.data
       buyerPointBalance = balance
+      acquiredQuantity += response.data.quantity
       listing = {
         ...listing,
         remainingQuantity,
         status: remainingQuantity === 0 ? 'SOLD_OUT' : listing.status,
       }
+
+      if (disconnectAfterPurchase) {
+        disconnectAfterPurchase = false
+        throw new Error('Mock: 구매는 처리됐지만 응답을 받지 못했어요.')
+      }
+
       return response
     },
   }

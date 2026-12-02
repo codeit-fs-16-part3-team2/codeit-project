@@ -64,7 +64,7 @@ export default function PurchaseQuantity({ listing, buyerPointBalance, refreshNo
     try {
       response = await onPurchase({ quantity, expectedUnitPrice: unitPrice })
     } catch {
-      response = { error: { code: 'INTERNAL_ERROR', message: '구매를 처리하는 중 오류가 발생했어요.' } }
+      response = { outcome: 'unknown' }
     } finally {
       submittingRef.current = false
       setIsSubmitting(false)
