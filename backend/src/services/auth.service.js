@@ -5,46 +5,7 @@ const {
   createSessionToken,
   hashSessionToken,
 } = require('../utils/session-cookie');
-
-function createError(code, message, status) {
-  const error = new Error(message);
-  error.code = code;
-  error.status = status;
-  return error;
-}
-
-function validateSignup(input) {
-  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
-  const nickname = typeof input.nickname === 'string' ? input.nickname : '';
-  const password = typeof input.password === 'string' ? input.password : '';
-  const passwordConfirmation =
-    typeof input.passwordConfirmation === 'string' ? input.passwordConfirmation : '';
-
-  if (
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    nickname.length < 2 ||
-    nickname.length > 12 ||
-    password.length < 8 ||
-    password.length > 32 ||
-    /\s/.test(password) ||
-    password !== passwordConfirmation
-  ) {
-    throw createError('VALIDATION_ERROR', '가입 입력값을 확인해 주세요.', 400);
-  }
-
-  return { email, nickname, password };
-}
-
-function validateLogin(input) {
-  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
-  const password = typeof input.password === 'string' ? input.password : '';
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
-    throw createError('VALIDATION_ERROR', '로그인 입력값을 확인해 주세요.', 400);
-  }
-
-  return { email, password };
-}
+const { UnauthorizedError } = require('../errors/app-error');
 
 function toMember(user) {
   return {
@@ -56,14 +17,13 @@ function toMember(user) {
 }
 
 async function signup(input) {
-  const validated = validateSignup(input);
-  const passwordHash = await bcrypt.hash(validated.password, 12);
+  const passwordHash = await bcrypt.hash(input.password, 12);
   const token = createSessionToken();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
   const user = await authRepository.signup({
-    email: validated.email,
-    nickname: validated.nickname,
+    email: input.email,
+    nickname: input.nickname,
     passwordHash,
     tokenHash: hashSessionToken(token),
     expiresAt,
@@ -73,11 +33,13 @@ async function signup(input) {
 }
 
 async function login(input) {
-  const validated = validateLogin(input);
-  const user = await authRepository.findUserByEmail(validated.email);
+  const user = await authRepository.findUserByEmail(input.email);
 
-  if (!user || !(await bcrypt.compare(validated.password, user.passwordHash))) {
-    throw createError('INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.', 401);
+  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+    throw new UnauthorizedError(
+      '이메일 또는 비밀번호가 올바르지 않습니다.',
+      'INVALID_CREDENTIALS',
+    );
   }
 
   const token = createSessionToken();
@@ -93,7 +55,7 @@ async function login(input) {
 
 async function logout(token) {
   if (!token) {
-    throw createError('AUTH_REQUIRED', '로그인이 필요합니다.', 401);
+    throw new UnauthorizedError('로그인이 필요합니다.');
   }
 
   await authRepository.deleteSessionByTokenHash(hashSessionToken(token));

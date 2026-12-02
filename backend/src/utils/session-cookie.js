@@ -11,20 +11,8 @@ function hashSessionToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function getCookieValue(req, name) {
-  const cookieHeader = req.headers.cookie;
-  if (!cookieHeader) return null;
-
-  const cookie = cookieHeader
-    .split(';')
-    .map((item) => item.trim())
-    .find((item) => item.startsWith(`${name}=`));
-
-  return cookie ? decodeURIComponent(cookie.slice(name.length + 1)) : null;
-}
-
 function getSessionToken(req) {
-  return getCookieValue(req, SESSION_COOKIE_NAME);
+  return req.cookies?.[SESSION_COOKIE_NAME] || null;
 }
 
 function getSessionCookie(token) {

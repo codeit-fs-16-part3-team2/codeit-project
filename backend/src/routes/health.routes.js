@@ -1,8 +1,7 @@
-const express = require('express');
 const { getHealth } = require('../controllers/health.controller');
 
-const router = express.Router();
+function registerHealthRoutes(apiRouter) {
+  apiRouter.get('/health', getHealth);
+}
 
-router.get('/health', getHealth);
-
-module.exports = router;
+module.exports = registerHealthRoutes;
