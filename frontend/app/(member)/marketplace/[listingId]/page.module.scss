@@ -313,6 +313,7 @@ $detail-tablet: 744px;
 .purchaseButton {
   min-height: 75px;
   margin-top: 44px;
+  cursor: pointer;
 
   @media (min-width: tokens.$breakpoint-desktop) {
     min-height: 80px;

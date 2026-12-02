@@ -27,6 +27,8 @@ function ListingAction({ listing }) {
   return (
     <PurchaseQuantity
       key={listing.id}
+      cardName={listing.card.name}
+      cardGrade={listing.card.grade}
       unitPrice={listing.unitPrice}
       remainingQuantity={listing.remainingQuantity}
     />
