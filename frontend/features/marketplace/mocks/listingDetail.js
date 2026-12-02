@@ -26,6 +26,13 @@ const buyerListing = {
 
 const listings = [
   buyerListing,
+  {
+    ...buyerListing,
+    id: 'mock-free-purchase',
+    card: { ...card, id: 'mock-card-yard-free', minimumPrice: 0 },
+    unitPrice: 0,
+    remainingQuantity: 1,
+  },
   { ...buyerListing, id: 'mock-price-change' },
   { ...buyerListing, id: 'mock-stock-change' },
   { ...buyerListing, id: 'mock-lost-response' },

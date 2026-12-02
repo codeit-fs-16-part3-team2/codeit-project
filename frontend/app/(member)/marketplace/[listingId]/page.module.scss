@@ -243,6 +243,11 @@ $detail-tablet: 744px;
   color: tokens.$color-main;
 }
 
+.unavailable {
+  margin: 30px 0 0;
+  color: tokens.$color-gray-300;
+}
+
 .purchase {
   display: grid;
   gap: 20px;

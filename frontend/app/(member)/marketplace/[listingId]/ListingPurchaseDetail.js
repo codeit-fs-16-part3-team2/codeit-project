@@ -26,7 +26,11 @@ function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, 
   }
 
   if (!refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
-    return <p>현재 구매할 수 없어요.</p>
+    return (
+      <p className={styles.unavailable}>
+        {listing.status === 'SOLD_OUT' ? '품절된 포토카드예요.' : '현재 구매할 수 없어요.'}
+      </p>
+    )
   }
 
   return (
