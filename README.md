@@ -46,8 +46,6 @@ PORT=10000
 WEB_ORIGIN=http://localhost:3000
 ```
 
-`WEB_ORIGIN`은 `POST`·`PATCH` 요청에서 허용할 프런트엔드 출처를 지정한다. 백엔드는 요청의 `Origin`이 이 값과 일치하는지 검사하며, 다르면 `403 ORIGIN_NOT_ALLOWED`를 반환한다. 이 설정은 CORS 구성이 아니다. 로컬 개발에서는 `http://localhost:3000`을 사용하고, 배포 환경에서는 실제 프런트엔드 주소를 설정한다. Render에 배포할 때는 백엔드 서비스의 환경 변수에도 같은 프런트엔드 주소를 등록해야 한다.
-
 ## 폴더 구조 (임시)
 
 아래는 프론트엔드 기능별 구조와 백엔드 Layered Architecture를 적용한 제안 구조입니다.
