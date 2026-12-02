@@ -2,11 +2,13 @@
 
 루트 `AGENTS.md`와 `docs/api.md`를 기본으로 따르며, 아래는 `backend/` 전용 추가 규칙이다.
 
+- `frontend/` 내 파일은 건드리지 않는다.
+
 ---
 
 ## 1. 폴더 구조
 
-Node.js(`>=18`), JavaScript(CommonJS), Express 5, Prisma 7 기준. 계층 책임은 루트 `AGENTS.md`를 따른다.
+Node.js(`>=18`), JavaScript(CommonJS), Express 5, Prisma 7 기준. Router → Controller → Service → Repository 계층 책임을 지키며, 거래·포인트 등 비즈니스 규칙은 Service에 둔다.
 
 ```text
 backend/src/
@@ -95,58 +97,4 @@ throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FO
 
 ## 7. 부하 테스트 (`k6`)
 
-루트 `AGENTS.md`에 따라 저장소에 테스트 코드를 커밋하지 않으며, 검증 시 로컬/스테이징 환경에서 임시 스크립트로 실행한다.
-
-### 예시 스크립트 (`load-test.js`)
-
-```javascript
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  stages: [
-    { duration: '10s', target: 10 },
-    { duration: '30s', target: 30 },
-    { duration: '10s', target: 0 },
-  ],
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    http_req_duration: ['p(95)<500'],
-  },
-};
-
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3001';
-const WEB_ORIGIN = __ENV.WEB_ORIGIN || 'http://localhost:3000';
-const TEST_EMAIL = __ENV.TEST_EMAIL || 'buyer@example.com';
-const TEST_PASSWORD = __ENV.TEST_PASSWORD || 'password1234';
-
-export default function () {
-  const healthRes = http.get(`${BASE_URL}/api/health`);
-  check(healthRes, { 'health 200': (r) => r.status === 200 });
-
-  const loginRes = http.post(
-    `${BASE_URL}/api/auth/login`,
-    JSON.stringify({ email: TEST_EMAIL, password: TEST_PASSWORD }),
-    { headers: { 'Content-Type': 'application/json', Origin: WEB_ORIGIN } },
-  );
-  check(loginRes, { 'login 200': (r) => r.status === 200 });
-
-  if (loginRes.status === 200) {
-    const meRes = http.get(`${BASE_URL}/api/me`);
-    check(meRes, { 'me 200': (r) => r.status === 200 });
-  }
-
-  sleep(1);
-}
-```
-
-### 실행 가이드라인
-
-1. 로컬/스테이징 DB와 시드 데이터가 준비된 서버를 실행한다(운영 DB 금지).
-2. `POST`/`PATCH` 요청은 `WEB_ORIGIN`과 일치하는 `Origin` 헤더를 포함한다.
-3. Smoke(VU 1~2) → Load(20~50) 순으로 점진 실행하며 `morgan` 로그, 경고 로그, DB 커넥션 풀 상태를 확인한다.
-
-```bash
-k6 run -e BASE_URL=http://localhost:3001 -e WEB_ORIGIN=http://localhost:3000 \
-  -e TEST_EMAIL=<이메일> -e TEST_PASSWORD=<비밀번호> load-test.js
-```
+루트 `AGENTS.md`에 따라 저장소에 테스트 코드를 작성·커밋하지 않으며, 부하 검증 가이드와 예시 스크립트는 [docs/load-test.md](../docs/load-test.md)를 따른다. 실행이 필요하면 사용자에게 임시 스크립트 실행 절차만 안내한다.
