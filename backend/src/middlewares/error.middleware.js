@@ -9,6 +9,10 @@ function errorHandler(error, req, res, next) {
     return next(error);
   }
 
+  if (error instanceof SyntaxError && error.status >= 400 && error.status < 500) {
+    return failure(res, 'VALIDATION_ERROR', '요청 본문이 올바른 JSON 형식이 아닙니다.', 400);
+  }
+
   const status = error.status || 500;
   const code = error.code || 'INTERNAL_ERROR';
   const message = status === 500
