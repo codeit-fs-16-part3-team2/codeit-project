@@ -1,12 +1,16 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { submitMockPurchase } from '../../../../features/marketplace/mocks/purchase'
 import styles from './page.module.scss'
 import modalStyles from './PurchaseConfirmation.module.scss'
 
-export default function PurchaseQuantity({ cardName, cardGrade, unitPrice, remainingQuantity }) {
+export default function PurchaseQuantity({ listing, buyerPointBalance, onPurchaseResult }) {
+  const { card, unitPrice, remainingQuantity } = listing
   const dialogRef = useRef(null)
+  const submittingRef = useRef(false)
   const [quantity, setQuantity] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const totalPrice = unitPrice * quantity
 
   function decreaseQuantity() {
@@ -31,6 +35,8 @@ export default function PurchaseQuantity({ cardName, cardGrade, unitPrice, remai
   }
 
   function closeConfirmation() {
+    if (submittingRef.current) return
+
     dialogRef.current?.close()
   }
 
@@ -38,6 +44,30 @@ export default function PurchaseQuantity({ cardName, cardGrade, unitPrice, remai
     if (event.target !== event.currentTarget) return
 
     closeConfirmation()
+  }
+
+  function handleCancel(event) {
+    if (submittingRef.current) event.preventDefault()
+  }
+
+  async function handlePurchase() {
+    if (submittingRef.current || !dialogRef.current?.open) return
+
+    submittingRef.current = true
+    setIsSubmitting(true)
+    let response
+
+    try {
+      response = await submitMockPurchase(listing, { quantity, expectedUnitPrice: unitPrice }, buyerPointBalance)
+    } catch {
+      response = { error: { code: 'INTERNAL_ERROR', message: '구매를 처리하는 중 오류가 발생했어요.' } }
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
+    }
+
+    closeConfirmation()
+    onPurchaseResult({ ...response, quantity })
   }
 
   return (
@@ -85,9 +115,10 @@ export default function PurchaseQuantity({ cardName, cardGrade, unitPrice, remai
         aria-labelledby="purchase-confirmation-title"
         aria-describedby="purchase-confirmation-description"
         onClick={handleBackdropClick}
+        onCancel={handleCancel}
       >
         <div className={modalStyles.panel}>
-          <button className={modalStyles.close} type="button" aria-label="구매 확인 닫기" onClick={closeConfirmation}>
+          <button className={modalStyles.close} type="button" aria-label="구매 확인 닫기" disabled={isSubmitting} onClick={closeConfirmation}>
             <picture>
               <source media="(min-width: 1024px)" srcSet="/marketplace/purchase-close-large.svg" />
               <img src="/marketplace/purchase-close.svg" alt="" />
@@ -95,10 +126,12 @@ export default function PurchaseQuantity({ cardName, cardGrade, unitPrice, remai
           </button>
           <h2 id="purchase-confirmation-title">포토카드 구매</h2>
           <p className={modalStyles.description} id="purchase-confirmation-description">
-            <span>[{cardGrade} | {cardName}]</span>{' '}
+            <span>[{card.grade} | {card.name}]</span>{' '}
             <span>{quantity}장을 구매하시겠습니까?</span>
           </p>
-          <button className={modalStyles.confirm} type="button" disabled>구매하기</button>
+          <button className={modalStyles.confirm} type="button" disabled={isSubmitting} onClick={handlePurchase}>
+            {isSubmitting ? '구매 처리 중…' : '구매하기'}
+          </button>
         </div>
       </dialog>
     </div>

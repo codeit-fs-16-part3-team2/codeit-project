@@ -102,7 +102,11 @@
   font-size: 16px;
   font-weight: tokens.$font-weight-bold;
   line-height: 1.4;
-  cursor: not-allowed;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
 
   @media (min-width: tokens.$breakpoint-desktop) {
     width: 170px;
