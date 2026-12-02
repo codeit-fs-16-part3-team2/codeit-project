@@ -4,7 +4,7 @@ import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
   return (
-    <SharedHeader>
+    <SharedHeader className="member-header">
       <div className={styles.account}>
         <span className={styles.points}>1,540 P</span>
         <button type="button" className={styles.notification} aria-label="알림" disabled>

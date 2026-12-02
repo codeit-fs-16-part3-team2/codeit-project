@@ -1,11 +1,18 @@
+import Image from 'next/image'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getMockListingDetail } from '../../../../features/marketplace/mocks/listingDetail'
+import PurchaseQuantity from './PurchaseQuantity'
 import styles from './page.module.scss'
 
-const statusLabels = {
-  ACTIVE: '판매 중',
-  SOLD_OUT: '품절',
-  CANCELED: '판매 취소',
+function CardTags({ grade, genre }) {
+  return (
+    <div className={styles.tags}>
+      {grade && <span className={styles.grade} data-grade={grade}>{grade}</span>}
+      {grade && genre && <span className={styles.tagDivider} aria-hidden="true">|</span>}
+      {genre && <span>{genre}</span>}
+    </div>
+  )
 }
 
 function ListingAction({ listing }) {
@@ -13,11 +20,35 @@ function ListingAction({ listing }) {
     return <p className={styles.owner}>내 판매글</p>
   }
 
-  if (listing.status !== 'ACTIVE') {
+  if (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1) {
     return <p>현재 구매할 수 없어요.</p>
   }
 
-  return <button className={styles.purchaseButton} type="button" disabled>구매하기</button>
+  return (
+    <PurchaseQuantity
+      key={listing.id}
+      unitPrice={listing.unitPrice}
+      remainingQuantity={listing.remainingQuantity}
+    />
+  )
+}
+
+function ExchangeInfo({ listing }) {
+  const { wantedDescription, wantedGrade, wantedGenre } = listing
+  if (!wantedDescription && !wantedGrade && !wantedGenre) return null
+
+  return (
+    <section className={styles.exchange} aria-labelledby="exchange-title">
+      <h2 id="exchange-title">교환 희망 정보</h2>
+      <div className={styles.exchangeDetails}>
+        {wantedDescription && <p>{wantedDescription}</p>}
+        <CardTags grade={wantedGrade} genre={wantedGenre} />
+      </div>
+      {!listing.isOwner && (
+        <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
+      )}
+    </section>
+  )
 }
 
 export default async function ListingDetailPage({ params }) {
@@ -34,31 +65,48 @@ export default async function ListingDetailPage({ params }) {
 
   return (
     <main className={styles.page}>
-      <h1>판매 상세</h1>
-      <article className={styles.detail}>
-        <h2>{card.name}</h2>
-        <p>{card.grade} · {card.genre}</p>
-        <p>{card.description}</p>
-        <dl>
-          <div>
-            <dt>판매자</dt>
-            <dd>{listing.sellerNickname}</dd>
+      <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
+        <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
+          <img src="/marketplace/detail-back.svg" alt="" />
+        </Link>
+        <span>마켓플레이스</span>
+      </nav>
+      <Link className={styles.breadcrumb} href="/marketplace">마켓플레이스</Link>
+      <h1 className={styles.title}>{card.name}</h1>
+      <article className={styles.layout}>
+        <div className={styles.photo}>
+          <Image
+            src={card.imageUrl}
+            alt={card.name}
+            fill
+            loading="eager"
+            sizes="(min-width: 1520px) 960px, (min-width: 1024px) 65vw, (min-width: 744px) 50vw, 100vw"
+          />
+        </div>
+        <div className={styles.detail}>
+          <div className={styles.metadata}>
+            <CardTags grade={card.grade} genre={card.genre} />
+            <span className={styles.seller}>{listing.sellerNickname}</span>
           </div>
-          <div>
-            <dt>판매 상태</dt>
-            <dd>{statusLabels[listing.status]}</dd>
-          </div>
-          <div>
-            <dt>장당 가격</dt>
-            <dd>{listing.unitPrice.toLocaleString('ko-KR')}P</dd>
-          </div>
-          <div>
-            <dt>판매 잔여</dt>
-            <dd>{listing.remainingQuantity}장</dd>
-          </div>
-        </dl>
-        <ListingAction listing={listing} />
+          <p className={styles.description}>{card.description}</p>
+          <dl className={styles.metrics}>
+            <div>
+              <dt>가격</dt>
+              <dd><strong>{listing.unitPrice.toLocaleString('ko-KR')} P</strong></dd>
+            </div>
+            <div>
+              <dt>잔여</dt>
+              <dd>
+                <strong aria-label={`판매 잔여 ${listing.remainingQuantity}장`}>{listing.remainingQuantity}</strong>
+                {' / '}
+                <span aria-label={`전체 발행 ${card.issuedQuantity}장`}>{card.issuedQuantity}</span>
+              </dd>
+            </div>
+          </dl>
+          <ListingAction listing={listing} />
+        </div>
       </article>
+      <ExchangeInfo listing={listing} />
     </main>
   )
 }

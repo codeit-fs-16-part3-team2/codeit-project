@@ -1,39 +1,240 @@
 @use '../../../../shared/styles/tokens';
 
+$detail-tablet: 744px;
+
 .page {
-  max-width: 680px;
+  width: calc(100% - 2 * #{tokens.$list-gutter-mobile});
+  max-width: tokens.$list-max-width;
   margin-inline: auto;
-  padding: 32px 20px;
+  padding-bottom: 40px;
+
+  @media (min-width: $detail-tablet) {
+    width: calc(100% - 2 * #{tokens.$list-gutter-tablet});
+    padding-block: 40px 60px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    padding-block: 60px 180px;
+  }
+}
+
+@media (max-width: $detail-tablet - 1px) {
+  :global(body):has(.page) :global(.member-header) {
+    display: none;
+  }
+}
+
+@media (min-width: $detail-tablet) and (max-width: tokens.$breakpoint-desktop - 1px) {
+  :global(body):has(.page) :global(.member-header) > div {
+    width: calc(100% - 4 * #{tokens.$list-gutter-tablet});
+    min-height: 70px;
+  }
+}
+
+.mobileNav {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  min-height: 60px;
+  margin-bottom: 20px;
+  font-family: tokens.$font-family-heading;
+  font-size: 20px;
+  font-weight: tokens.$font-weight-bold;
+  text-align: center;
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  @media (min-width: $detail-tablet) {
+    display: none;
+  }
+}
+
+.breadcrumb {
+  display: none;
+  color: tokens.$color-gray-300;
+  font-family: tokens.$font-family-heading;
+  font-weight: tokens.$font-weight-bold;
+  text-decoration: none;
+
+  @media (min-width: $detail-tablet) {
+    display: inline-block;
+    margin-bottom: 40px;
+    line-height: 16px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    margin-bottom: 60px;
+    font-size: 24px;
+    line-height: 25px;
+  }
+}
+
+.title,
+.exchange h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+
+  @media (min-width: $detail-tablet) {
+    font-size: 32px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 40px;
+  }
+}
+
+.title {
+  margin-bottom: 25px;
+  padding-bottom: 9px;
+  border-bottom: 2px solid tokens.$color-gray-200;
+
+  @media (min-width: $detail-tablet) {
+    margin-bottom: 47px;
+    padding-bottom: 18px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    margin-bottom: 69px;
+  }
+}
+
+.layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+
+  @media (min-width: $detail-tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    grid-template-columns: minmax(0, 24fr) minmax(0, 11fr);
+    gap: clamp(32px, 5.4vw, 80px);
+  }
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+
+  img {
+    object-fit: cover;
+    object-position: center 77.78%;
+  }
 }
 
 .detail {
-  padding: 24px;
-  border: 1px solid tokens.$color-gray-400;
-  background-color: tokens.$color-gray-500;
+  min-width: 0;
+}
 
-  h2 {
-    margin-top: 0;
+.metadata,
+.metrics div,
+.purchaseRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.metadata,
+.description,
+.metrics {
+  border-bottom: 2px solid #353535;
+}
+
+.metadata {
+  padding-bottom: 30px;
+  font-size: 18px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 26px;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 24px;
+    line-height: 35px;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  color: tokens.$color-gray-300;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    gap: 0 15px;
+  }
+}
+
+.grade {
+  color: tokens.$color-main;
+
+  &[data-grade='RARE'] {
+    color: tokens.$color-blue;
   }
 
-  dl {
-    display: grid;
-    gap: 10px;
-    margin-block: 24px;
+  &[data-grade='SUPER RARE'] {
+    color: tokens.$color-purple;
   }
 
-  dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
+  &[data-grade='LEGENDARY'] {
+    color: tokens.$color-pink;
   }
+}
 
-  dt {
-    color: tokens.$color-gray-300;
+.tagDivider {
+  color: tokens.$color-gray-400;
+}
+
+.seller {
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.description {
+  margin: 0;
+  padding-block: 29px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 18px;
+  }
+}
+
+.metrics {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-block: 27px;
+  color: tokens.$color-gray-300;
+  font-size: 18px;
+  line-height: 26px;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    gap: 4px;
+    font-size: 20px;
+    line-height: 35px;
   }
 
   dd {
     margin: 0;
     text-align: right;
+    font-size: 20px;
+
+    @media (min-width: tokens.$breakpoint-desktop) {
+      font-size: 24px;
+    }
+  }
+
+  strong {
+    color: tokens.$color-white;
   }
 }
 
@@ -42,11 +243,156 @@
   color: tokens.$color-main;
 }
 
+.purchase {
+  display: grid;
+  gap: 20px;
+  padding-top: 30px;
+  font-size: 18px;
+  line-height: 26px;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 20px;
+    line-height: 35px;
+  }
+}
+
+.quantityControls {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 144px;
+  height: 45px;
+  padding-inline: 4px;
+  border: 1px solid tokens.$color-gray-200;
+  border-radius: 2px;
+  background-color: tokens.$color-black;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    width: 176px;
+    height: 50px;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.purchaseTotal {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-align: right;
+
+  strong {
+    font-size: 20px;
+    font-weight: tokens.$font-weight-bold;
+
+    @media (min-width: tokens.$breakpoint-desktop) {
+      font-size: 24px;
+    }
+  }
+
+  span {
+    color: tokens.$color-gray-300;
+  }
+}
+
 .purchaseButton {
+  min-height: 75px;
+  margin-top: 44px;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    min-height: 80px;
+    margin-top: 84px;
+  }
+}
+
+.purchaseButton,
+.exchangeButton {
   width: 100%;
   padding: 12px;
-  border: 1px solid tokens.$color-gray-400;
-  background-color: tokens.$color-black;
-  color: tokens.$color-gray-300;
+  border: 0;
+  border-radius: 2px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
   font: inherit;
+  font-weight: tokens.$font-weight-bold;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 120px;
+
+  h2 {
+    align-self: center;
+  }
+
+  @media (min-width: $detail-tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    grid-template-columns: minmax(0, 24fr) minmax(0, 11fr);
+    column-gap: clamp(32px, 5.4vw, 80px);
+  }
+}
+
+.exchangeDetails {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-top: 46px;
+  border-top: 2px solid tokens.$color-gray-200;
+  font-size: 18px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1.45;
+
+  p {
+    margin: 0 0 18px;
+  }
+
+  @media (min-width: $detail-tablet) {
+    grid-row: 2;
+    margin-top: 19px;
+    padding-top: 39px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    padding-top: 58px;
+    font-size: 24px;
+  }
+}
+
+.exchangeButton {
+  min-height: 55px;
+  margin-top: 40px;
+
+  @media (min-width: $detail-tablet) {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 60px;
+    margin-top: 0;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 18px;
+  }
 }
