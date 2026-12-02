@@ -67,7 +67,7 @@ async function signup({ email, nickname, passwordHash, tokenHash, expiresAt }) {
       const targets = error.meta?.target || [];
       const targetText = Array.isArray(targets) ? targets.join(',') : String(targets);
       const nicknameConflict =
-        targetText.includes('nickname') || targetText.includes('User_nickname_key');
+        targetText.includes('nickname') || targetText.includes('user_nickname_key');
       const conflictError = new Error(
         nicknameConflict ? '이미 사용 중인 닉네임입니다.' : '이미 사용 중인 이메일입니다.',
       );
