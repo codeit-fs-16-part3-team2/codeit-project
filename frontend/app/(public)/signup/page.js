@@ -4,9 +4,12 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signup } from '@/features/auth/api/authApi'
 import Link from 'next/link'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/shared/queryKeys'
 
 export default function SignupPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   // 입력 칸 4개를 각각 하나의 상태로 둡니다.
   const [email, setEmail] = useState('')
@@ -27,7 +30,7 @@ export default function SignupPage() {
 
     try {
       const member = await signup({ email, nickname, password, passwordConfirmation })
-      QueryClient.setQueryData(queryKeys.me, member)
+      queryClient.setQueryData(queryKeys.me, member)
       router.push('/marketplace')
     } catch (error) {
       setErrorMessage(error.message)
