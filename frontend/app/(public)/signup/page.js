@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signup } from '@/features/auth/api/authApi'
+import Link from 'next/link'
 
 export default function SignupPage() {
   const router = useRouter()
@@ -86,6 +87,9 @@ export default function SignupPage() {
           {isLoading ? '가입 중...' : '가입하기'}
         </button>
       </form>
+      <p>
+        이미 계정이 있으세요? <Link href="/login">로그인</Link>
+      </p>
     </main>
   )
 }
