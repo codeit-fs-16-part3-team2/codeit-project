@@ -8,6 +8,7 @@ import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
 import styles from './page.module.scss'
 
+// 카드의 등급과 장르를 표시하고, 둘 다 있을 때 구분선을 넣는다.
 function CardTags({ grade, genre }) {
   return (
     <div className={styles.tags}>
@@ -20,6 +21,7 @@ function CardTags({ grade, genre }) {
 
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
+// 판매자 여부와 판매 상태에 따라 내 판매글 안내, 구매 불가 안내, 구매 폼을 보여준다.
 function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, onPurchaseResult }) {
   if (listing.isOwner) {
     return <p className={styles.owner}>내 판매글</p>
@@ -44,6 +46,7 @@ function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, 
   )
 }
 
+// 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
 function ExchangeInfo({ listing }) {
   const { wantedDescription, wantedGrade, wantedGenre } = listing
   if (!wantedDescription && !wantedGrade && !wantedGenre) return null
@@ -62,6 +65,7 @@ function ExchangeInfo({ listing }) {
   )
 }
 
+// 판매 상세와 구매 결과를 같은 주소에서 보여주고, 응답에 따라 판매 정보와 잔액을 갱신한다.
 export default function ListingPurchaseDetail({ initialListing }) {
   const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
   const [listing, setListing] = useState(initialListing)
@@ -71,6 +75,8 @@ export default function ListingPurchaseDetail({ initialListing }) {
   const [refreshNotice, setRefreshNotice] = useState(null)
   const { card } = listing
 
+  // 구매 응답이 끊기면 현재 잔액, 보유 수량, 판매 상태를 다시 조회한다.
+  // 조회 값은 다른 거래로도 바뀔 수 있으므로 이번 구매의 성공 여부는 확정하지 않는다.
   async function refreshPurchaseStatus() {
     setResult((current) => ({ ...current, recovery: null }))
 
@@ -96,6 +102,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
     }
   }
 
+  // 구매 결과를 먼저 표시하고, 성공이면 잔액과 재고를 반영한다. 가격이나 재고가 바뀌었으면 판매 정보를 다시 읽는다.
   async function handlePurchaseResult(response) {
     setResult(response)
 
@@ -106,6 +113,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
 
     if (response.data) {
       const remainingQuantity = response.data.listingRemainingQuantity
+      // 성공한 주문 ID로 구매 폼의 key를 바꿔 다음 구매 수량을 기본값 1장으로 되돌린다.
       setLastPurchaseId(response.data.id)
       setBuyerPointBalance(response.data.buyerPointBalance)
       setListing((current) => ({
@@ -124,6 +132,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
     setRefreshNotice(response.error.message)
   }
 
+  // 결과를 닫고 상세 화면으로 돌아간다. 상세 화면을 숨겨 두는 동안에도 실패 전 선택한 수량은 유지된다.
   function returnToDetail() {
     setResult(null)
   }

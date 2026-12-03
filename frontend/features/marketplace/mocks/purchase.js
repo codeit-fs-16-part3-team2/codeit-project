@@ -5,6 +5,7 @@ const changesByListingId = {
   'mock-stock-change': { remainingQuantity: 1 },
 }
 
+// 개발용 구매 API를 만든다. 이 API에서 구매할 때마다 잔액, 보유 수량, 판매 재고를 메모리에 갱신한다.
 export function createMockPurchaseApi(initialListing) {
   let listing = { ...initialListing }
   let buyerPointBalance = mockBuyerStartingBalance
@@ -14,10 +15,12 @@ export function createMockPurchaseApi(initialListing) {
   let disconnectAfterPurchase = initialListing.id === 'mock-lost-response'
 
   return {
+    // 구매나 가격 변경이 반영된 현재 판매 정보를 복사해서 반환한다.
     async getListing() {
       return { data: { ...listing } }
     },
 
+    // 구매로 바뀐 현재 포인트 잔액을 Mock 회원 정보에 담아 반환한다.
     async getMe() {
       return {
         data: {
@@ -29,6 +32,7 @@ export function createMockPurchaseApi(initialListing) {
       }
     },
 
+    // 이 Mock에서 구매한 카드와 수량을 보유 목록으로 반환한다.
     async getInventory() {
       const items = acquiredQuantity > 0 ? [{
         inventoryId: `mock-inventory-${listing.card.id}`,
@@ -40,6 +44,7 @@ export function createMockPurchaseApi(initialListing) {
       return { data: { items, page: 1, pageSize: 20, totalItems: items.length } }
     },
 
+    // 구매를 검증한 뒤 잔액과 수량을 갱신하고, 시나리오에 따라 요청 전 연결 끊김과 응답 유실을 재현한다.
     async purchase(order) {
       await new Promise((resolve) => setTimeout(resolve, 350))
 
@@ -75,6 +80,7 @@ export function createMockPurchaseApi(initialListing) {
   }
 }
 
+// 수량, 판매 상태, 확인한 가격과 잔액을 검사하고, 통과하면 구매 이후의 잔액과 재고를 계산해 반환한다.
 function getPurchaseResponse(listing, { quantity, expectedUnitPrice }, buyerPointBalance) {
   if (!Number.isInteger(quantity) || quantity < 1) {
     return { error: { code: 'VALIDATION_ERROR', message: '구매 수량을 확인해 주세요.' } }

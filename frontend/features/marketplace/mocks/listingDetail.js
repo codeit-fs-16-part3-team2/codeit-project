@@ -40,6 +40,7 @@ const listings = [
   { ...buyerListing, id: 'mock-owner', sellerNickname: '유디', isOwner: true },
 ]
 
+// 판매 ID에 맞는 개발용 매물을 반환하고, 없으면 상세 조회 오류를 돌려준다.
 export function getMockListingDetail(listingId) {
   const listing = listings.find((item) => item.id === listingId)
 
