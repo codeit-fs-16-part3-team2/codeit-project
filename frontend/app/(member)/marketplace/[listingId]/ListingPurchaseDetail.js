@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
+import { updateMockListing } from '../../../../features/marketplace/mocks/listingDetail'
+import ListingEditDialog from './ListingEditDialog'
 import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
 import styles from './page.module.scss'
@@ -22,13 +24,14 @@ function CardTags({ grade, genre }) {
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
 // 판매 중인 내 카드에 관리 버튼을 배치하고, 판매가 끝났으면 현재 상태를 보여준다.
-function SellerActions({ status }) {
+function SellerActions({ listing, onSave }) {
+  const { status } = listing
   if (status === 'CANCELED') return <p className={styles.unavailable}>취소된 판매글이에요.</p>
   if (status === 'SOLD_OUT') return <p className={styles.unavailable}>품절된 포토카드예요.</p>
 
   return (
     <div className={styles.sellerActions}>
-      <button type="button" disabled>수정하기</button>
+      <ListingEditDialog listing={listing} onSave={onSave} />
       <button type="button" className={styles.takeDownButton} disabled>판매 내리기</button>
     </div>
   )
@@ -94,6 +97,14 @@ export default function ListingPurchaseDetail({ initialListing }) {
   const [lastPurchaseId, setLastPurchaseId] = useState(null)
   const [refreshNotice, setRefreshNotice] = useState(null)
   const { card } = listing
+
+  // 수정 응답의 판매 정보를 상세에 반영하고, 모달에도 성공 또는 실패 결과를 전달한다.
+  function handleSaveListing(changes) {
+    const response = updateMockListing(listing, changes)
+    if (response.data) setListing(response.data)
+
+    return response
+  }
 
   // 구매 응답이 끊기면 현재 잔액, 보유 수량, 판매 상태를 다시 조회한다.
   // 조회 값은 다른 거래로도 바뀔 수 있으므로 이번 구매의 성공 여부는 확정하지 않는다.
@@ -209,7 +220,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
             {listing.isOwner ? (
               <>
                 <ExchangeInfo listing={listing} />
-                <SellerActions status={listing.status} />
+                <SellerActions listing={listing} onSave={handleSaveListing} />
               </>
             ) : (
               <ListingAction
