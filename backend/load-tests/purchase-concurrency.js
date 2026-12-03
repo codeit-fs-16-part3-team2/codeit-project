@@ -2,7 +2,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Counter, Rate } from 'k6/metrics';
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3001';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:10000';
 const WEB_ORIGIN = __ENV.WEB_ORIGIN || 'http://localhost:3000';
 const SELLER_EMAIL = 'seed-seller@example.com';
 const SELLER_PASSWORD =
@@ -41,6 +41,7 @@ function cookieHeaders(sessionToken, includeOrigin = false) {
 }
 
 function login(email, password) {
+  const loginJar = new http.CookieJar();
   const response = http.post(
     `${BASE_URL}/api/auth/login`,
     JSON.stringify({ email, password }),
@@ -49,6 +50,7 @@ function login(email, password) {
         'Content-Type': 'application/json',
         Origin: WEB_ORIGIN,
       },
+      jar: loginJar,
     },
   );
 
