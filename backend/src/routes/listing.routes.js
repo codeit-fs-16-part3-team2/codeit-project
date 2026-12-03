@@ -7,6 +7,7 @@ const {
 } = require('../middlewares/validate-request.middleware');
 const {
   createListingSchema,
+  purchaseListingSchema,
   listListingsQuerySchema,
 } = require('../validators/listing.validator');
 
@@ -25,6 +26,14 @@ function registerListingRoutes(apiRouter) {
     requireJson,
     validateBody(createListingSchema),
     listingController.createListing,
+  );
+  apiRouter.post(
+    '/listings/:listingId/purchases',
+    requireAllowedOrigin,
+    requireAuth,
+    requireJson,
+    validateBody(purchaseListingSchema),
+    listingController.purchaseListing,
   );
 }
 
