@@ -23,27 +23,17 @@
 - Docker
 - Render
 
-# 실행
+## 실행
 
 ```sh
-cp .env.example .env
+cp db/.env.example db/.env
+cp backend/.env.example backend/.env
 docker compose build backend
 docker compose up -d db
 docker compose run --rm backend npm run db:deploy
 docker compose run --rm backend npm run db:seed
 docker compose up -d backend
 # docker compose down
-```
-
-# 환경 변수
-
-```dotenv
-POSTGRES_DB=codeit
-POSTGRES_USER=codeit
-POSTGRES_PASSWORD=local_dev_password
-DATABASE_URL=postgresql://codeit:local_dev_password@db:5432/codeit?schema=public
-PORT=10000
-WEB_ORIGIN=http://localhost:3000
 ```
 
 ## 폴더 구조 (임시)

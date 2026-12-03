@@ -9,6 +9,9 @@ const apiRouter = require('./routes');
 const { errorHandler } = require('./middlewares/error.middleware');
 
 const app = express();
+if (process.env.NODE_ENV === 'production' && !process.env.WEB_ORIGIN) {
+  throw new Error('WEB_ORIGIN must be set in production.');
+}
 const allowedOrigin = process.env.WEB_ORIGIN || 'http://localhost:3000';
 
 morgan.token('path', (req) => req.path);
