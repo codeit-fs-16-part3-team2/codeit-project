@@ -20,7 +20,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3001';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:10000';
 const WEB_ORIGIN = __ENV.WEB_ORIGIN || 'http://localhost:3000';
 const TEST_EMAIL = __ENV.TEST_EMAIL || 'buyer@example.com';
 const TEST_PASSWORD = __ENV.TEST_PASSWORD || 'password1234';
@@ -52,6 +52,6 @@ export default function () {
 3. Smoke(VU 1~2) → Load(20~50) 순으로 점진 실행하며 `morgan` 로그, 경고 로그, DB 커넥션 풀 상태를 확인한다.
 
 ```bash
-k6 run -e BASE_URL=http://localhost:3001 -e WEB_ORIGIN=http://localhost:3000 \
+k6 run -e BASE_URL=http://localhost:10000 -e WEB_ORIGIN=http://localhost:3000 \
   -e TEST_EMAIL=<이메일> -e TEST_PASSWORD=<비밀번호> load-test.js
 ```
