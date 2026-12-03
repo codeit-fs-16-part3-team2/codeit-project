@@ -31,8 +31,22 @@ async function createListing(req, res, next) {
   }
 }
 
+async function purchaseListing(req, res, next) {
+  try {
+    const result = await listingService.purchaseListing(
+      req.params.listingId,
+      req.user.id,
+      req.body,
+    );
+    success(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   listListings,
   getListingDetail,
   createListing,
+  purchaseListing,
 };

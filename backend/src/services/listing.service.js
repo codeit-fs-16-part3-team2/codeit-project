@@ -8,6 +8,7 @@ const {
   BadRequestError,
   NotFoundError,
   ConflictError,
+  ForbiddenError,
 } = require('../errors/app-error');
 
 function encodeListingCursor(listing) {
@@ -141,8 +142,64 @@ async function createListing(userId, input) {
   return toListingDetailDto(listing, userId);
 }
 
+async function purchaseListing(listingId, buyerId, input) {
+  if (!UUID_REGEX.test(listingId)) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  const purchase = await listingRepository.purchaseListingWithLocks({
+    listingId,
+    buyerId,
+    quantity: input.quantity,
+    preparePurchase: (listing, buyerPointBalance) => {
+      if (!listing) {
+        throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+      }
+
+      if (listing.inventory.userId === buyerId) {
+        throw new ForbiddenError('자신의 판매글은 구매할 수 없습니다.');
+      }
+
+      if (listing.canceledAt || listing.remainingQuantity === 0) {
+        throw new ConflictError('판매할 수 없는 판매글입니다.', 'LISTING_UNAVAILABLE');
+      }
+
+      if (listing.unitPrice !== input.expectedUnitPrice) {
+        throw new ConflictError(
+          '판매 가격이 변경되었습니다. 최신 가격을 확인해 주세요.',
+          'PRICE_CHANGED',
+        );
+      }
+
+      if (input.quantity > listing.remainingQuantity) {
+        throw new ConflictError(
+          '판매 잔여 수량이 부족합니다.',
+          'INSUFFICIENT_STOCK',
+        );
+      }
+
+      const totalPrice = listing.unitPrice * input.quantity;
+      if (buyerPointBalance < totalPrice) {
+        throw new ConflictError(
+          '구매에 필요한 포인트가 부족합니다.',
+          'INSUFFICIENT_POINTS',
+        );
+      }
+
+      return totalPrice;
+    },
+  });
+
+  if (!purchase) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  return purchase;
+}
+
 module.exports = {
   listListings,
   getListingDetail,
   createListing,
+  purchaseListing,
 };
