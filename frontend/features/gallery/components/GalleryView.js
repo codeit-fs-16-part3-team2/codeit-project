@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import SearchBar from '../../../shared/components/SearchBar'
 import { useInventory } from '../hooks/useInventory'
 import GalleryCard from './GalleryCard'
 import styles from './GalleryView.module.scss'
@@ -24,11 +25,11 @@ export default function GalleryView() {
         </ul>
       </section>
       <div className={styles.toolbar} aria-label="보유 목록 탐색 (준비 중)">
-        <label className={styles.search}>
-          <span className={styles.srOnly}>보유 포토카드 검색 (준비 중)</span>
-          <input type="search" placeholder="검색" disabled />
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
-        </label>
+        <SearchBar
+          label="보유 포토카드 검색 (준비 중)"
+          className={styles.search}
+          disabled
+        />
         <div className={styles.filters}>
           {['등급', '장르'].map((label) => (
             <button key={label} type="button" disabled>{label}<span className={styles.chevron} aria-hidden="true" /></button>

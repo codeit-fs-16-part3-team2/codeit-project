@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import SearchBar from '../../../shared/components/SearchBar'
 import { useListings } from '../hooks/useListings'
 import ListingCard from './ListingCard'
 import styles from './MarketplaceView.module.scss'
@@ -15,11 +16,12 @@ export default function MarketplaceView() {
         <Link href="/marketplace/sell" className={styles.primaryAction}>나의 포토카드 판매하기</Link>
       </div>
       <div className={styles.toolbar} aria-label="판매 목록 탐색 (준비 중)">
-        <label className={styles.search}>
-          <span className={styles.srOnly}>포토카드 검색 (준비 중)</span>
-          <input type="search" placeholder="검색" disabled />
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
-        </label>
+        <SearchBar
+          label="포토카드 검색 (준비 중)"
+          size="large"
+          className={styles.search}
+          disabled
+        />
         <div className={styles.filters}>
           {['등급', '장르', '매진 여부'].map((label) => (
             <button key={label} type="button" disabled>{label}<span className={styles.chevron} aria-hidden="true" /></button>
