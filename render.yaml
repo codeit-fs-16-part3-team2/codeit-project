@@ -13,6 +13,8 @@ services:
         fromDatabase:
           name: codeit-project-part3-db
           property: connectionString
+      - key: WEB_ORIGIN
+        sync: false
 
 databases:
   - name: codeit-project-part3-db

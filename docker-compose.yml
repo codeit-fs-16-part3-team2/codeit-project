@@ -2,10 +2,8 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    env_file:
+      - db/.env
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,12 +17,10 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     restart: unless-stopped
-    environment:
-      DATABASE_URL: ${DATABASE_URL}
-      PORT: ${PORT}
-      WEB_ORIGIN: ${WEB_ORIGIN}
+    env_file:
+      - backend/.env
     ports:
-      - "${PORT}:${PORT}"
+      - "10000:10000"
     depends_on:
       db:
         condition: service_healthy
