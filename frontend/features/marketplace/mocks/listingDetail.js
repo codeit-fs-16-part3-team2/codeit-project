@@ -39,6 +39,12 @@ const listings = [
   { ...buyerListing, id: 'mock-disconnected' },
   {
     ...buyerListing,
+    id: 'mock-canceled-visitor',
+    status: 'CANCELED',
+    canceledAt: '2026-12-03T00:00:00Z',
+  },
+  {
+    ...buyerListing,
     id: 'mock-owner',
     sellerNickname: '유디',
     totalSaleQuantity: 2,
@@ -48,11 +54,11 @@ const listings = [
   },
 ]
 
-// 판매 ID에 맞는 개발용 매물을 반환하고, 없으면 상세 조회 오류를 돌려준다.
+// 판매 ID에 맞는 개발용 매물을 반환한다. 다른 회원에게는 취소된 판매글을 숨긴다.
 export function getMockListingDetail(listingId) {
   const listing = listings.find((item) => item.id === listingId)
 
-  if (!listing) {
+  if (!listing || (listing.status === 'CANCELED' && !listing.isOwner)) {
     return { error: { code: 'LISTING_NOT_FOUND', message: '판매글을 찾을 수 없어요.' } }
   }
 
@@ -93,4 +99,17 @@ export function updateMockListing(listing, changes) {
 
   const status = remainingQuantity === 0 ? 'SOLD_OUT' : listing.status
   return { data: { ...listing, ...changes, remainingQuantity, status } }
+}
+
+// 판매 중인 자기 판매글에 취소 상태와 시각을 기록하고, 취소 당시 잔여 수량을 보존한다.
+export function cancelMockListing(listing) {
+  if (!listing.isOwner) {
+    return { error: { code: 'FORBIDDEN', message: '판매자만 판매를 취소할 수 있어요.' } }
+  }
+
+  if (listing.status !== 'ACTIVE') {
+    return { error: { code: 'LISTING_UNAVAILABLE', message: '이미 종료된 판매예요.' } }
+  }
+
+  return { data: { ...listing, status: 'CANCELED', canceledAt: new Date().toISOString() } }
 }

@@ -41,7 +41,7 @@ export function getMockReceivedOffers(listing) {
     status: 'PENDING',
     resolvedAt: null,
   }))
-  return { data: { items } }
+  return { data: { items: closeMockPendingOffers(items, listing) } }
 }
 
 // 판매가 끝났을 때 아직 결정되지 않은 제안에만 종료 상태와 시각을 기록한다.

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
-import { updateMockListing } from '../../../../features/marketplace/mocks/listingDetail'
+import { cancelMockListing, updateMockListing } from '../../../../features/marketplace/mocks/listingDetail'
 import {
   closeMockPendingOffers,
   getMockReceivedOffers,
@@ -12,6 +12,7 @@ import {
 } from '../../../../features/marketplace/mocks/receivedOffers'
 import CardTags from './CardTags'
 import ListingEditDialog from './ListingEditDialog'
+import ListingTakeDownDialog from './ListingTakeDownDialog'
 import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
 import ReceivedOffers from './ReceivedOffers'
@@ -20,15 +21,15 @@ import styles from './page.module.scss'
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
 // 판매 중인 내 카드에 관리 버튼을 배치하고, 판매가 끝났으면 현재 상태를 보여준다.
-function SellerActions({ listing, onSave }) {
+function SellerActions({ listing, onSave, onTakeDown }) {
   const { status } = listing
-  if (status === 'CANCELED') return <p className={styles.unavailable}>취소된 판매글이에요.</p>
+  if (status === 'CANCELED') return <p className={styles.unavailable} role="status">취소된 판매글이에요.</p>
   if (status === 'SOLD_OUT') return <p className={styles.unavailable}>품절된 포토카드예요.</p>
 
   return (
     <div className={styles.sellerActions}>
       <ListingEditDialog listing={listing} onSave={onSave} />
-      <button type="button" className={styles.takeDownButton} disabled>판매 내리기</button>
+      <ListingTakeDownDialog onTakeDown={onTakeDown} />
     </div>
   )
 }
@@ -104,6 +105,16 @@ export default function ListingPurchaseDetail({ initialListing }) {
     if (response.data.status !== 'ACTIVE') {
       setOffers(closeMockPendingOffers(offers, response.data))
     }
+    return response
+  }
+
+  // 판매 취소 응답을 상세에 반영하고 아직 대기 중인 교환 제안도 함께 종료한다.
+  function handleTakeDownListing() {
+    const response = cancelMockListing(listing)
+    if (response.error) return response
+
+    setListing(response.data)
+    setOffers(closeMockPendingOffers(offers, response.data))
     return response
   }
 
@@ -231,7 +242,11 @@ export default function ListingPurchaseDetail({ initialListing }) {
             {listing.isOwner ? (
               <>
                 <ExchangeInfo listing={listing} />
-                <SellerActions listing={listing} onSave={handleSaveListing} />
+                <SellerActions
+                  listing={listing}
+                  onSave={handleSaveListing}
+                  onTakeDown={handleTakeDownListing}
+                />
               </>
             ) : (
               <ListingAction
