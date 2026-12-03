@@ -1,17 +1,35 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
+import { useQueryClient } from '@tanstack/react-query'
 import SharedHeader from '../../shared/components/SharedHeader'
 import { useMe } from '@/features/auth/hooks/useMe'
+import { logout } from '@/features/auth/api/authApi'
+import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
   const { me } = useMe()
+  const queryClient = useQueryClient()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  async function handleLogout() {
+    setIsLoggingOut(true)
+
+    try {
+      await logout()
+    } finally {
+      // 회원 데이터 캐시를 전부 비웁니다.
+      queryClient.removeQueries({ queryKey: queryKeys.member })
+    }
+  }
+
   return (
     <SharedHeader className="member-header">
       <div className={styles.account}>
         <span className={styles.points}>
-          {me ? `${me.pointBalance.toLocaleString()} P` : '-P'}
+          {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
         </span>
         <button type="button" className={styles.notification} aria-label="알림" disabled>
           <span className={styles.bell} aria-hidden="true" />
@@ -27,7 +45,14 @@ export default function MemberHeader() {
           </nav>
         </details>
         <span className={styles.divider} aria-hidden="true" />
-        <button type="button" className={styles.logout} disabled>로그아웃</button>
+        <button
+          type="button"
+          className={styles.logout}
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+        >
+          {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
+        </button>
       </div>
     </SharedHeader>
   )

@@ -133,8 +133,3 @@ export async function getMe() {
   return toMember(currentUser)
 }
 
-// 세션 만료를 시험해 보려고 만든 함수입니다.
-// 실제 API로 바꿀 때 지웁니다.
-export async function expireSession() {
-  currentUser = null
-}
