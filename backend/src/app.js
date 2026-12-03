@@ -18,6 +18,10 @@ morgan.token('path', (req) => req.path);
 app.use(morgan(':remote-addr :method :path :status :response-time ms ":user-agent"'));
 app.use(helmet());
 app.use(cors({ origin: allowedOrigin, credentials: true }));
+app.use(['/api/auth', '/api/me'], (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json());
 app.use(cookieParser());
 
