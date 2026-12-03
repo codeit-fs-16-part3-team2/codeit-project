@@ -4,8 +4,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
-    "build": "prisma validate",
-    "test": "node -e \"console.log('No test suite configured')\"",
+    "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
