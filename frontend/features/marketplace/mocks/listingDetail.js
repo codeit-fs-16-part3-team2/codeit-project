@@ -37,6 +37,7 @@ const listings = [
   { ...buyerListing, id: 'mock-stock-change' },
   { ...buyerListing, id: 'mock-lost-response' },
   { ...buyerListing, id: 'mock-disconnected' },
+  { ...buyerListing, id: 'mock-exchange-failure' },
   {
     ...buyerListing,
     id: 'mock-canceled-visitor',

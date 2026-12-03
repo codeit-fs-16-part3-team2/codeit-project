@@ -1,0 +1,182 @@
+@use '../../../../shared/styles/tokens';
+
+.propose,
+.primary,
+.secondary {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 2px;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  font-weight: tokens.$font-weight-bold;
+  cursor: pointer;
+}
+
+.propose,
+.primary {
+  border-color: tokens.$color-main;
+  background: tokens.$color-main;
+  color: tokens.$color-black;
+}
+
+.propose {
+  width: 100%;
+  margin-top: 24px;
+
+  @media (min-width: 744px) {
+    grid-area: 1 / 2;
+    margin-top: 0;
+  }
+}
+
+.picker {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-white;
+  overscroll-behavior: contain;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    width: min(100%, 760px);
+    margin-inline: auto;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    inset: 0;
+    width: min(920px, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+  }
+}
+
+.panel {
+  position: relative;
+  padding: 24px 15px 32px;
+
+  h2 {
+    margin: 12px 0 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid tokens.$color-gray-200;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    padding: 32px 40px 46px;
+
+    h2 {
+      font-size: 28px;
+    }
+  }
+}
+
+.context {
+  margin: 0 48px 0 0;
+  color: tokens.$color-gray-300;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+
+  input,
+  select {
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1px solid tokens.$color-gray-400;
+    border-radius: 2px;
+    background: tokens.$color-gray-500;
+    color: tokens.$color-white;
+    font: inherit;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    grid-template-columns: minmax(0, 250px) auto auto;
+    justify-content: start;
+    gap: 14px;
+  }
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    gap: 20px;
+    margin-top: 24px;
+  }
+}
+
+.cardChoice {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid tokens.$color-gray-400;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: tokens.$color-main;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    padding: 18px;
+  }
+}
+
+.cardName {
+  overflow-wrap: anywhere;
+}
+
+.cardCount {
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+}
+
+.review {
+  display: grid;
+  gap: 24px;
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.reviewActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: start;
+  gap: 12px;
+}
+
+.resultLink {
+  margin-top: 24px;
+}

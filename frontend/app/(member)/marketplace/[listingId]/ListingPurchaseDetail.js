@@ -10,12 +10,15 @@ import {
   getMockReceivedOffers,
   resolveMockReceivedOffer,
 } from '../../../../features/marketplace/mocks/receivedOffers'
+import { cancelMockSentOffer, createMockSentOffer } from '../../../../features/marketplace/mocks/sentOffers'
 import CardTags from './CardTags'
+import ExchangeOfferResult from './ExchangeOfferResult'
 import ListingEditDialog from './ListingEditDialog'
 import ListingTakeDownDialog from './ListingTakeDownDialog'
 import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
 import ReceivedOffers from './ReceivedOffers'
+import SentOffers from './SentOffers'
 import styles from './page.module.scss'
 
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
@@ -56,31 +59,16 @@ function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, 
   )
 }
 
-// 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
-function ExchangeInfo({ listing }) {
-  const { isOwner, wantedDescription, wantedGrade, wantedGenre } = listing
+// 판매자의 상세에서 자신이 작성한 교환 희망 조건만 보여준다.
+function SellerExchangeInfo({ listing }) {
+  const { wantedDescription, wantedGrade, wantedGenre } = listing
   if (!wantedDescription && !wantedGrade && !wantedGenre) return null
 
-  const tags = <CardTags grade={wantedGrade} genre={wantedGenre} />
-
-  if (isOwner) {
-    return (
-      <section className={styles.sellerExchange} aria-labelledby="exchange-title">
-        <h2 id="exchange-title">교환 희망 정보</h2>
-        {(wantedGrade || wantedGenre) && tags}
-        {wantedDescription && <p>{wantedDescription}</p>}
-      </section>
-    )
-  }
-
   return (
-    <section className={styles.exchange} aria-labelledby="exchange-title">
+    <section className={styles.sellerExchange} aria-labelledby="exchange-title">
       <h2 id="exchange-title">교환 희망 정보</h2>
-      <div className={styles.exchangeDetails}>
-        {wantedDescription && <p>{wantedDescription}</p>}
-        {tags}
-      </div>
-      <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
+      {(wantedGrade || wantedGenre) && <CardTags grade={wantedGrade} genre={wantedGenre} />}
+      {wantedDescription && <p>{wantedDescription}</p>}
     </section>
   )
 }
@@ -92,6 +80,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
   const [offers, setOffers] = useState(() => getMockReceivedOffers(initialListing).data.items)
   const [buyerPointBalance, setBuyerPointBalance] = useState(mockBuyerStartingBalance)
   const [result, setResult] = useState(null)
+  const [exchangeResult, setExchangeResult] = useState(null)
   const [lastPurchaseId, setLastPurchaseId] = useState(null)
   const [refreshNotice, setRefreshNotice] = useState(null)
   const { card } = listing
@@ -128,6 +117,32 @@ export default function ListingPurchaseDetail({ initialListing }) {
     return response
   }
 
+  // 제안 생성 응답을 받은 뒤 내 제안 목록 맨 앞에 추가한다.
+  function handleProposeOffer(input) {
+    const response = createMockSentOffer(listing, offers, input)
+    if (response.error) return response
+
+    setOffers([response.data, ...offers])
+    return response
+  }
+
+  // 서버가 돌려준 취소 상태로 목록의 해당 제안을 바꾼다.
+  function handleCancelSentOffer(offerId) {
+    const response = cancelMockSentOffer(listing, offers, offerId)
+    if (response.error) return response
+
+    setOffers(offers.map((offer) => offer.id === offerId ? response.data : offer))
+    return response
+  }
+
+  // 구매 결과나 재조회에서 품절이 확인되면 대기 제안도 종료한다.
+  function refreshBuyerListing(latestListing) {
+    setListing(latestListing)
+    if (latestListing.status !== 'ACTIVE') {
+      setOffers((current) => closeMockPendingOffers(current, latestListing))
+    }
+  }
+
   // 구매 응답이 끊기면 현재 잔액, 보유 수량, 판매 상태를 다시 조회한다.
   // 조회 값은 다른 거래로도 바뀔 수 있으므로 이번 구매의 성공 여부는 확정하지 않는다.
   async function refreshPurchaseStatus() {
@@ -147,7 +162,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
       }
 
       setBuyerPointBalance(recovery.pointBalance)
-      setListing(latestListing.data)
+      refreshBuyerListing(latestListing.data)
       setRefreshNotice('다시 구매하기 전에 방금 확인한 잔액과 보유 수량을 확인해 주세요.')
       setResult((current) => ({ ...current, recovery }))
     } catch {
@@ -169,11 +184,11 @@ export default function ListingPurchaseDetail({ initialListing }) {
       // 성공한 주문 ID로 구매 폼의 key를 바꿔 다음 구매 수량을 기본값 1장으로 되돌린다.
       setLastPurchaseId(response.data.id)
       setBuyerPointBalance(response.data.buyerPointBalance)
-      setListing((current) => ({
-        ...current,
+      refreshBuyerListing({
+        ...listing,
         remainingQuantity,
-        status: remainingQuantity === 0 ? 'SOLD_OUT' : current.status,
-      }))
+        status: remainingQuantity === 0 ? 'SOLD_OUT' : listing.status,
+      })
       setRefreshNotice(null)
       return
     }
@@ -181,8 +196,13 @@ export default function ListingPurchaseDetail({ initialListing }) {
     if (!refreshListingCodes.includes(response.error.code)) return
 
     const refreshed = await purchaseApi.getListing()
-    setListing(refreshed.data)
+    refreshBuyerListing(refreshed.data)
     setRefreshNotice(response.error.message)
+  }
+
+  // 교환 결과 화면을 닫고 보낸 제안을 확인할 수 있는 상세로 돌아간다.
+  function closeExchangeResult() {
+    setExchangeResult(null)
   }
 
   // 결과를 닫고 상세 화면으로 돌아간다. 상세 화면을 숨겨 두는 동안에도 실패 전 선택한 수량은 유지된다.
@@ -200,7 +220,8 @@ export default function ListingPurchaseDetail({ initialListing }) {
           onRefresh={refreshPurchaseStatus}
         />
       )}
-      <main className={styles.page} hidden={Boolean(result)}>
+      {exchangeResult && <ExchangeOfferResult result={exchangeResult} onClose={closeExchangeResult} />}
+      <main className={styles.page} hidden={Boolean(result || exchangeResult)}>
         <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
           <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
             <img src="/marketplace/detail-back.svg" alt="" />
@@ -241,7 +262,7 @@ export default function ListingPurchaseDetail({ initialListing }) {
             </dl>
             {listing.isOwner ? (
               <>
-                <ExchangeInfo listing={listing} />
+                <SellerExchangeInfo listing={listing} />
                 <SellerActions
                   listing={listing}
                   onSave={handleSaveListing}
@@ -262,7 +283,15 @@ export default function ListingPurchaseDetail({ initialListing }) {
         </article>
         {listing.isOwner
           ? <ReceivedOffers offers={offers} onResolve={handleResolveOffer} />
-          : <ExchangeInfo listing={listing} />}
+          : (
+            <SentOffers
+              listing={listing}
+              offers={offers}
+              onPropose={handleProposeOffer}
+              onCancel={handleCancelSentOffer}
+              onResult={setExchangeResult}
+            />
+          )}
       </main>
     </>
   )
