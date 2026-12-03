@@ -1,0 +1,170 @@
+@use '../../../shared/styles/tokens';
+
+.card {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(tokens.$color-gray-400, 0.35);
+  background-color: tokens.$color-gray-500;
+}
+
+.imageContainer {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: tokens.$color-black;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imageFallback {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px;
+  color: tokens.$color-gray-300;
+  font-size: 10px;
+  text-align: center;
+}
+
+.name {
+  margin: 10px 0 5px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: tokens.$font-weight-bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attributes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.genre {
+  padding-left: 4px;
+  border-left: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-300;
+}
+
+.common {
+  color: tokens.$color-main;
+}
+
+.rare {
+  color: tokens.$color-blue;
+}
+
+.superRare {
+  color: tokens.$color-purple;
+}
+
+.legendary {
+  color: tokens.$color-pink;
+}
+
+.details {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid tokens.$color-gray-400;
+  font-size: 10px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  dt {
+    color: tokens.$color-gray-300;
+  }
+
+  dd {
+    margin: 0;
+    color: tokens.$color-gray-200;
+    white-space: nowrap;
+  }
+}
+
+.brand {
+  margin: 24px 0 4px;
+  font-family: tokens.$font-family-heading;
+  font-size: 12px;
+  font-weight: tokens.$font-weight-bold;
+  letter-spacing: -0.06em;
+  text-align: center;
+
+  span {
+    color: tokens.$color-main;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .card {
+    padding: 20px;
+  }
+
+  .name {
+    margin-top: 16px;
+    font-size: 18px;
+  }
+
+  .attributes {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .genre {
+    padding-left: 6px;
+  }
+
+  .details {
+    margin-top: 15px;
+    padding-top: 15px;
+    font-size: 14px;
+  }
+
+  .brand {
+    margin-top: 40px;
+    font-size: 16px;
+  }
+
+  .imageFallback {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .card {
+    padding: clamp(20px, 2.7vw, 40px);
+  }
+
+  .name {
+    margin-top: 20px;
+    font-size: 22px;
+  }
+
+  .brand {
+    margin-top: 50px;
+  }
+
+  .attributes {
+    font-size: clamp(10px, 0.95vw, 14px);
+  }
+
+  .details {
+    font-size: clamp(12px, 1.1vw, 16px);
+  }
+}
