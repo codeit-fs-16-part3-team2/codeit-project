@@ -5,21 +5,17 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
 import { updateMockListing } from '../../../../features/marketplace/mocks/listingDetail'
+import {
+  closeMockPendingOffers,
+  getMockReceivedOffers,
+  resolveMockReceivedOffer,
+} from '../../../../features/marketplace/mocks/receivedOffers'
+import CardTags from './CardTags'
 import ListingEditDialog from './ListingEditDialog'
 import PurchaseQuantity from './PurchaseQuantity'
 import PurchaseResult from './PurchaseResult'
+import ReceivedOffers from './ReceivedOffers'
 import styles from './page.module.scss'
-
-// 카드의 등급과 장르를 표시하고, 둘 다 있을 때 구분선을 넣는다.
-function CardTags({ grade, genre }) {
-  return (
-    <div className={styles.tags}>
-      {grade && <span className={styles.grade} data-grade={grade}>{grade}</span>}
-      {grade && genre && <span className={styles.tagDivider} aria-hidden="true">|</span>}
-      {genre && <span>{genre}</span>}
-    </div>
-  )
-}
 
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
@@ -92,6 +88,7 @@ function ExchangeInfo({ listing }) {
 export default function ListingPurchaseDetail({ initialListing }) {
   const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
   const [listing, setListing] = useState(initialListing)
+  const [offers, setOffers] = useState(() => getMockReceivedOffers(initialListing).data.items)
   const [buyerPointBalance, setBuyerPointBalance] = useState(mockBuyerStartingBalance)
   const [result, setResult] = useState(null)
   const [lastPurchaseId, setLastPurchaseId] = useState(null)
@@ -101,8 +98,22 @@ export default function ListingPurchaseDetail({ initialListing }) {
   // 수정 응답의 판매 정보를 상세에 반영하고, 모달에도 성공 또는 실패 결과를 전달한다.
   function handleSaveListing(changes) {
     const response = updateMockListing(listing, changes)
-    if (response.data) setListing(response.data)
+    if (!response.data) return response
 
+    setListing(response.data)
+    if (response.data.status !== 'ACTIVE') {
+      setOffers(closeMockPendingOffers(offers, response.data))
+    }
+    return response
+  }
+
+  // 판매자 확인창에서 승인·거절한 결과와 판매 잔여 수량을 상세에 반영한다.
+  function handleResolveOffer(offerId, action) {
+    const response = resolveMockReceivedOffer(listing, offers, offerId, action)
+    if (response.error) return response
+
+    setListing(response.data.listing)
+    setOffers(response.data.items)
     return response
   }
 
@@ -234,7 +245,9 @@ export default function ListingPurchaseDetail({ initialListing }) {
             )}
           </div>
         </article>
-        {!listing.isOwner && <ExchangeInfo listing={listing} />}
+        {listing.isOwner
+          ? <ReceivedOffers offers={offers} onResolve={handleResolveOffer} />
+          : <ExchangeInfo listing={listing} />}
       </main>
     </>
   )
