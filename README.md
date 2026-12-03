@@ -43,6 +43,7 @@ POSTGRES_USER=codeit
 POSTGRES_PASSWORD=local_dev_password
 DATABASE_URL=postgresql://codeit:local_dev_password@db:5432/codeit?schema=public
 PORT=10000
+WEB_ORIGIN=http://localhost:3000
 ```
 
 ## 폴더 구조 (임시)

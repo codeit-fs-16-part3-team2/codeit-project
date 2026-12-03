@@ -16,6 +16,8 @@ enum ExchangeOfferStatus {
   CANCELED_BY_PROPOSER
   CLOSED_LISTING_CANCELED
   CLOSED_SOLD_OUT
+
+  @@map("exchange_offer_status")
 }
 
 enum PointEntryKind {
@@ -23,6 +25,8 @@ enum PointEntryKind {
   POINT_BOX_REWARD
   PURCHASE_DEBIT
   SALE_CREDIT
+
+  @@map("point_entry_kind")
 }
 
 enum NotificationKind {
@@ -33,16 +37,18 @@ enum NotificationKind {
   SALE_COMPLETED
   SOLD_OUT
   LISTING_CANCELED
+
+  @@map("notification_kind")
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String   @id(map: "user_pkey") @default(uuid()) @db.Uuid
   // 가입·로그인 서비스는 대소문자를 무시해 비교하고 소문자로 저장한다.
-  email        String   @unique
-  nickname     String   @unique
-  passwordHash String
-  pointBalance Int      @default(0)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  email        String   @unique(map: "user_email_key")
+  nickname     String   @unique(map: "user_nickname_key")
+  passwordHash String   @map("password_hash")
+  pointBalance Int      @default(0) @map("point_balance")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
 
   sessions      Session[]
   createdCards  PhotoCard[]
@@ -50,144 +56,155 @@ model User {
   purchases     Purchase[]
   pointEntries  PointEntry[]
   notifications Notification[]
+
+  @@map("users")
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  tokenHash String   @unique
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  id        String   @id(map: "session_pkey") @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid @map("user_id")
+  tokenHash String   @unique(map: "session_token_hash_key") @map("token_hash")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
   // 발급 시점부터 24시간 뒤의 시각을 세션 생성 서비스에서 설정한다.
-  expiresAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], map: "session_user_id_fkey")
 
-  @@index([userId])
+  @@index([userId], map: "session_user_id_idx")
+  @@map("sessions")
 }
 
 model PhotoCard {
-  id             String   @id @default(uuid()) @db.Uuid
-  createdByUserId String?  @db.Uuid
+  id             String   @id(map: "photo_card_pkey") @default(uuid()) @db.Uuid
+  createdByUserId String?  @db.Uuid @map("created_by_user_id")
   name           String
-  minimumPrice   Int
+  minimumPrice   Int      @map("minimum_price")
   // 등급과 장르는 API 계약의 허용 목록을 따른다.
   grade          String
   genre          String
   description    String
-  imageUrl       String
-  issuedQuantity Int
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  imageUrl       String   @map("image_url")
+  issuedQuantity Int      @map("issued_quantity")
+  createdAt      DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
 
-  createdBy User?       @relation(fields: [createdByUserId], references: [id])
+  createdBy User?       @relation(fields: [createdByUserId], references: [id], map: "photo_card_created_by_user_id_fkey")
   inventory Inventory[]
+
+  @@map("photo_cards")
 }
 
 model Inventory {
-  id             String   @id @default(uuid()) @db.Uuid
-  userId         String   @db.Uuid
-  photoCardId    String   @db.Uuid
+  id             String   @id(map: "inventory_pkey") @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid @map("user_id")
+  photoCardId    String   @db.Uuid @map("photo_card_id")
   // 판매 중이거나 교환 대기 중인 카드도 소유권이 이전되기 전에는 포함한다.
-  ownedQuantity  Int
+  ownedQuantity  Int      @map("owned_quantity")
   // 시드 지급, 구매 또는 교환으로 카드를 받을 때 설정한다.
-  lastAcquiredAt DateTime @db.Timestamptz(3)
+  lastAcquiredAt DateTime @db.Timestamptz(3) @map("last_acquired_at")
 
-  user           User            @relation(fields: [userId], references: [id])
-  photoCard      PhotoCard       @relation(fields: [photoCardId], references: [id])
+  user           User            @relation(fields: [userId], references: [id], map: "inventory_user_id_fkey")
+  photoCard      PhotoCard       @relation(fields: [photoCardId], references: [id], map: "inventory_photo_card_id_fkey")
   listings       Listing[]
   exchangeOffers ExchangeOffer[]
 
-  @@unique([userId, photoCardId])
-  @@index([userId, lastAcquiredAt, id])
-  @@index([photoCardId])
+  @@unique([userId, photoCardId], map: "inventory_user_id_photo_card_id_key")
+  @@index([userId, lastAcquiredAt, id], map: "inventory_user_id_last_acquired_at_id_idx")
+  @@index([photoCardId], map: "inventory_photo_card_id_idx")
+  @@map("inventories")
 }
 
 model Listing {
-  id                String    @id @default(uuid()) @db.Uuid
-  inventoryId       String    @db.Uuid
-  unitPrice         Int
-  remainingQuantity Int
+  id                String    @id(map: "listing_pkey") @default(uuid()) @db.Uuid
+  inventoryId       String    @db.Uuid @map("inventory_id")
+  unitPrice         Int       @map("unit_price")
+  remainingQuantity Int       @map("remaining_quantity")
   // 미입력한 교환 희망 조건은 null로 저장한다.
-  wantedGrade       String?
-  wantedGenre       String?
-  wantedDescription String?   @db.VarChar(200)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  wantedGrade       String?   @map("wanted_grade")
+  wantedGenre       String?   @map("wanted_genre")
+  wantedDescription String?   @db.VarChar(200) @map("wanted_description")
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
   // 취소 시각이 있으면 취소, 없고 남은 수량이 0이면 품절, 그 외에는 판매 중으로 표시한다.
-  canceledAt        DateTime? @db.Timestamptz(3)
+  canceledAt        DateTime? @db.Timestamptz(3) @map("canceled_at")
 
-  inventory      Inventory       @relation(fields: [inventoryId], references: [id])
+  inventory      Inventory       @relation(fields: [inventoryId], references: [id], map: "listing_inventory_id_fkey")
   purchases      Purchase[]
   exchangeOffers ExchangeOffer[]
   notifications  Notification[]
 
-  @@index([inventoryId])
-  @@index([createdAt, id])
-  @@index([unitPrice, id])
+  @@index([inventoryId], map: "listing_inventory_id_idx")
+  @@index([createdAt, id], map: "listing_created_at_id_idx")
+  @@index([unitPrice, id], map: "listing_unit_price_id_idx")
+  @@map("listings")
 }
 
 model Purchase {
-  id        String   @id @default(uuid()) @db.Uuid
-  listingId String   @db.Uuid
-  buyerId   String   @db.Uuid
+  id        String   @id(map: "purchase_pkey") @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid @map("listing_id")
+  buyerId   String   @db.Uuid @map("buyer_id")
   quantity  Int
   // 판매글의 가격이 나중에 바뀌어도 구매 당시의 장당 가격을 유지한다.
-  unitPrice Int
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  unitPrice Int      @map("unit_price")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
 
-  listing      Listing      @relation(fields: [listingId], references: [id])
-  buyer        User         @relation(fields: [buyerId], references: [id])
+  listing      Listing      @relation(fields: [listingId], references: [id], map: "purchase_listing_id_fkey")
+  buyer        User         @relation(fields: [buyerId], references: [id], map: "purchase_buyer_id_fkey")
   pointEntries PointEntry[]
 
-  @@index([listingId])
-  @@index([buyerId])
+  @@index([listingId], map: "purchase_listing_id_idx")
+  @@index([buyerId], map: "purchase_buyer_id_idx")
+  @@map("purchases")
 }
 
 model ExchangeOffer {
-  id                 String              @id @default(uuid()) @db.Uuid
-  listingId          String              @db.Uuid
-  offeredInventoryId String              @db.Uuid
+  id                 String              @id(map: "exchange_offer_pkey") @default(uuid()) @db.Uuid
+  listingId          String              @db.Uuid @map("listing_id")
+  offeredInventoryId String              @db.Uuid @map("offered_inventory_id")
   status             ExchangeOfferStatus @default(PENDING)
-  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
-  resolvedAt         DateTime?           @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3) @map("created_at")
+  resolvedAt         DateTime?           @db.Timestamptz(3) @map("resolved_at")
 
-  listing          Listing   @relation(fields: [listingId], references: [id])
-  offeredInventory Inventory @relation(fields: [offeredInventoryId], references: [id])
+  listing          Listing   @relation(fields: [listingId], references: [id], map: "exchange_offer_listing_id_fkey")
+  offeredInventory Inventory @relation(fields: [offeredInventoryId], references: [id], map: "exchange_offer_offered_inventory_id_fkey")
 
-  @@index([listingId, status])
-  @@index([offeredInventoryId, status])
+  @@index([listingId, status], map: "exchange_offer_listing_id_status_idx")
+  @@index([offeredInventoryId, status], map: "exchange_offer_offered_inventory_id_status_idx")
+  @@map("exchange_offers")
 }
 
 model PointEntry {
-  id         String         @id @default(uuid()) @db.Uuid
-  userId     String         @db.Uuid
-  purchaseId String?        @db.Uuid
+  id         String         @id(map: "point_entry_pkey") @default(uuid()) @db.Uuid
+  userId     String         @db.Uuid @map("user_id")
+  purchaseId String?        @db.Uuid @map("purchase_id")
   kind       PointEntryKind
   // 구매 차감은 음수, 적립은 양수다. 0P 구매는 구매 기록만 남긴다.
   amount     Int
-  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3) @map("created_at")
 
-  user     User      @relation(fields: [userId], references: [id])
-  purchase Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  user     User      @relation(fields: [userId], references: [id], map: "point_entry_user_id_fkey")
+  purchase Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict, map: "point_entry_purchase_id_fkey")
 
-  @@index([purchaseId])
-  @@index([userId, kind, createdAt])
+  @@index([purchaseId], map: "point_entry_purchase_id_idx")
+  @@index([userId, kind, createdAt], map: "point_entry_user_id_kind_created_at_idx")
+  @@map("point_entries")
 }
 
 model Notification {
-  id          String           @id @default(uuid()) @db.Uuid
-  recipientId String           @db.Uuid
-  listingId   String           @db.Uuid
+  id          String           @id(map: "notification_pkey") @default(uuid()) @db.Uuid
+  recipientId String           @db.Uuid @map("recipient_id")
+  listingId   String           @db.Uuid @map("listing_id")
   kind        NotificationKind
   message     String
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
-  readAt      DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3) @map("created_at")
+  readAt      DateTime?        @db.Timestamptz(3) @map("read_at")
 
-  recipient User    @relation(fields: [recipientId], references: [id])
-  listing   Listing @relation(fields: [listingId], references: [id])
+  recipient User    @relation(fields: [recipientId], references: [id], map: "notification_recipient_id_fkey")
+  listing   Listing @relation(fields: [listingId], references: [id], map: "notification_listing_id_fkey")
 
-  @@index([recipientId, createdAt, id])
-  @@index([recipientId, readAt])
-  @@index([listingId])
+  @@index([recipientId, createdAt, id], map: "notification_recipient_id_created_at_id_idx")
+  @@index([recipientId, readAt], map: "notification_recipient_id_read_at_idx")
+  @@index([listingId], map: "notification_listing_id_idx")
+  @@map("notifications")
 }
 
 // 마이그레이션에서 수량과 잔액은 0 이상, 구매 수량과 발행량은 양수,
