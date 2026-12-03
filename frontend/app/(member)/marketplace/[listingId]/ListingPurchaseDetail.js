@@ -21,11 +21,21 @@ function CardTags({ grade, genre }) {
 
 const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
-// 판매자 여부와 판매 상태에 따라 내 판매글 안내, 구매 불가 안내, 구매 폼을 보여준다.
+// 판매 중인 내 카드에 관리 버튼을 배치하고, 판매가 끝났으면 현재 상태를 보여준다.
+function SellerActions({ status }) {
+  if (status === 'CANCELED') return <p className={styles.unavailable}>취소된 판매글이에요.</p>
+  if (status === 'SOLD_OUT') return <p className={styles.unavailable}>품절된 포토카드예요.</p>
+
+  return (
+    <div className={styles.sellerActions}>
+      <button type="button" disabled>수정하기</button>
+      <button type="button" className={styles.takeDownButton} disabled>판매 내리기</button>
+    </div>
+  )
+}
+
+// 구매자에게 현재 판매 상태에 맞춰 구매 폼이나 구매 불가 안내를 보여준다.
 function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, onPurchaseResult }) {
-  if (listing.isOwner) {
-    return <p className={styles.owner}>내 판매글</p>
-  }
 
   if (!refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
     return (
@@ -48,19 +58,29 @@ function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, 
 
 // 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
 function ExchangeInfo({ listing }) {
-  const { wantedDescription, wantedGrade, wantedGenre } = listing
+  const { isOwner, wantedDescription, wantedGrade, wantedGenre } = listing
   if (!wantedDescription && !wantedGrade && !wantedGenre) return null
+
+  const tags = <CardTags grade={wantedGrade} genre={wantedGenre} />
+
+  if (isOwner) {
+    return (
+      <section className={styles.sellerExchange} aria-labelledby="exchange-title">
+        <h2 id="exchange-title">교환 희망 정보</h2>
+        {(wantedGrade || wantedGenre) && tags}
+        {wantedDescription && <p>{wantedDescription}</p>}
+      </section>
+    )
+  }
 
   return (
     <section className={styles.exchange} aria-labelledby="exchange-title">
       <h2 id="exchange-title">교환 희망 정보</h2>
       <div className={styles.exchangeDetails}>
         {wantedDescription && <p>{wantedDescription}</p>}
-        <CardTags grade={wantedGrade} genre={wantedGenre} />
+        {tags}
       </div>
-      {!listing.isOwner && (
-        <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
-      )}
+      <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
     </section>
   )
 }
@@ -186,17 +206,24 @@ export default function ListingPurchaseDetail({ initialListing }) {
                 </dd>
               </div>
             </dl>
-            <ListingAction
-              key={lastPurchaseId ?? listing.id}
-              listing={listing}
-              buyerPointBalance={buyerPointBalance}
-              refreshNotice={refreshNotice}
-              onPurchase={purchaseApi.purchase}
-              onPurchaseResult={handlePurchaseResult}
-            />
+            {listing.isOwner ? (
+              <>
+                <ExchangeInfo listing={listing} />
+                <SellerActions status={listing.status} />
+              </>
+            ) : (
+              <ListingAction
+                key={lastPurchaseId ?? listing.id}
+                listing={listing}
+                buyerPointBalance={buyerPointBalance}
+                refreshNotice={refreshNotice}
+                onPurchase={purchaseApi.purchase}
+                onPurchaseResult={handlePurchaseResult}
+              />
+            )}
           </div>
         </article>
-        <ExchangeInfo listing={listing} />
+        {!listing.isOwner && <ExchangeInfo listing={listing} />}
       </main>
     </>
   )
