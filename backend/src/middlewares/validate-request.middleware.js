@@ -9,4 +9,15 @@ function validateBody(schema) {
   };
 }
 
-module.exports = { validateBody };
+function validateQuery(schema) {
+  return function validateRequestQuery(req, res, next) {
+    try {
+      req.validatedQuery = schema.parse(req.query || {});
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
+}
+
+module.exports = { validateBody, validateQuery };

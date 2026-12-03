@@ -1,0 +1,137 @@
+# ISS-BE-03 확인용 HTTP 요청 가이드 (VS Code REST Client)
+#
+# 사전 조건:
+# 1. 루트 .env 설정(WEB_ORIGIN=http://localhost:3000, PORT=10000)
+# 2. Docker 실행 및 시드 완료:
+#    docker compose build backend
+#    docker compose up -d db
+#    docker compose run --rm backend npm run db:deploy
+#    docker compose run --rm backend npm run db:seed
+#    docker compose up -d backend
+#
+# 참고: Docker 컨테이너는 NODE_ENV=production이라 Set-Cookie에 Secure 속성이 포함됩니다.
+# http://localhost 환경에서도 이어서 요청할 수 있도록 각 요청에 로그인/가입 응답의 Set-Cookie를 직접 참조합니다.
+# 위에서부터 Send Request를 순서대로 실행해 주세요.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:10000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@buyerEmail = iss-be-03-buyer-{{$timestamp}}@example.com
+@buyerNickname = 구매확인{{$randomInt 10 99}}
+@buyerPassword = ExamplePassword1!
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 판매 등록 전 마이 갤러리 조회 (기대: 200)
+# 첫 번째 보유 카드(items[0])의 inventoryId, availableQuantity, minimumPrice를 다음 요청에서 자동 참조합니다.
+# @name sellerInventoryBefore
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. [예외] 카드 최소 가격 미만 등록 (기대: 400 VALIDATION_ERROR)
+# 시드 카드의 minimumPrice는 모두 1P 이상이므로 0P 등록은 거절됩니다.
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 0
+}
+
+### 04. [예외] 장당 가격 상한(10,000P) 초과 등록 (기대: 400 VALIDATION_ERROR)
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 10001
+}
+
+### 05. [예외] 교환 희망 설명 200자 초과 등록 (기대: 400 VALIDATION_ERROR)
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": {{sellerInventoryBefore.response.body.$.data.items[0].card.minimumPrice}},
+  "wantedDescription": "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901"
+}
+
+### 06. [예외] 거래 가능 수량 초과 등록 (기대: 409 INSUFFICIENT_AVAILABLE_QUANTITY)
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 999,
+  "unitPrice": {{sellerInventoryBefore.response.body.$.data.items[0].card.minimumPrice}}
+}
+
+### 07. 보유 카드 전량 판매 등록 - 최소 가격 적용, 희망 장르 생략 (기대: 201)
+# @name createListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": {{sellerInventoryBefore.response.body.$.data.items[0].availableQuantity}},
+  "unitPrice": {{sellerInventoryBefore.response.body.$.data.items[0].card.minimumPrice}},
+  "wantedGrade": "COMMON",
+  "wantedDescription": "희망 장르는 비워두고 등록합니다."
+}
+
+### 08. 전량 등록 후 마이 갤러리 재조회 (기대: 200)
+# 02번에서 조회했던 items[0].inventoryId가 목록에서 제외되고 totalItems가 1 감소했는지 확인합니다.
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 09. 마켓플레이스 판매 목록 조회 (기대: 200)
+# 07번에서 등록한 판매글의 unitPrice, remainingQuantity가 목록에 일치하게 표시되는지 확인합니다.
+GET {{base}}/listings?sort=newest&filterBy=soldOut&filterValue=false&limit=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 10. 판매 상세 조회 - 판매자 본인 (기대: 200)
+# isOwner: true, wantedGenre: null, 09번 목록과 동일한 unitPrice 및 remainingQuantity를 확인합니다.
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 11. 새 구매자 회원가입 (기대: 201)
+# @name buyerSignup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "nickname": "{{buyerNickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 12. 판매 상세 조회 - 다른 회원(구매자) (기대: 200)
+# isOwner: false 확인
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
