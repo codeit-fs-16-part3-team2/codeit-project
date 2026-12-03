@@ -14,7 +14,9 @@ const listingDetailInclude = {
   },
 };
 
-async function findListings({ soldOut, cursor, limit }) {
+// ISS-BE-03(P0) 범위에서는 canceledAt IS NULL, soldOut 필터, newest 커서 조건만 구성한다.
+// ISS-BE-07(P1)에서 q, grade·genre·description 필터, oldest·priceAsc·priceDesc 정렬을 추가할 때 함께 확장한다.
+function buildListingsWhere({ soldOut, cursor }) {
   const conditions = [{ canceledAt: null }];
 
   if (soldOut === true) {
@@ -32,10 +34,18 @@ async function findListings({ soldOut, cursor, limit }) {
     });
   }
 
+  return { AND: conditions };
+}
+
+function getListingsOrderBy() {
+  return [{ createdAt: 'desc' }, { id: 'desc' }];
+}
+
+async function findListings({ soldOut, cursor, limit }) {
   return prisma.listing.findMany({
-    where: { AND: conditions },
+    where: buildListingsWhere({ soldOut, cursor }),
     include: listingDetailInclude,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    orderBy: getListingsOrderBy(),
     take: limit + 1,
   });
 }
