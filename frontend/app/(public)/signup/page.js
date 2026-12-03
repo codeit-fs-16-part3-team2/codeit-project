@@ -26,7 +26,8 @@ export default function SignupPage() {
     setIsLoading(true)
 
     try {
-      await signup({ email, nickname, password, passwordConfirmation })
+      const member = await signup({ email, nickname, password, passwordConfirmation })
+      QueryClient.setQueryData(queryKeys.me, member)
       router.push('/marketplace')
     } catch (error) {
       setErrorMessage(error.message)

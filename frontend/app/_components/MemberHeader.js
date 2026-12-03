@@ -1,17 +1,23 @@
+'use client'
+
 import Link from 'next/link'
 import SharedHeader from '../../shared/components/SharedHeader'
+import { useMe } from '@/features/auth/hooks/useMe'
 import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
+  const { me } = useMe()
   return (
     <SharedHeader className="member-header">
       <div className={styles.account}>
-        <span className={styles.points}>1,540 P</span>
+        <span className={styles.points}>
+          {me ? `${me.pointBalance.toLocaleString()} P` : '-P'}
+        </span>
         <button type="button" className={styles.notification} aria-label="알림" disabled>
           <span className={styles.bell} aria-hidden="true" />
         </button>
         <details className={styles.profile}>
-          <summary className={styles.nickname}>유디</summary>
+          <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">
             <ul>
               <li><Link href="/marketplace">마켓플레이스</Link></li>

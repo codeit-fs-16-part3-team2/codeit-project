@@ -4,9 +4,12 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { login } from '@/features/auth/api/authApi'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/shared/queryKeys'
 
 export default function LoginPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,7 +24,8 @@ export default function LoginPage() {
     setIsLoading(true)
 
     try {
-      await login({ email, password })
+      const member = await login({ email, password })
+      queryClient.setQueryData(queryKeys.me, member)
       router.push('/marketplace')
     } catch (error) {
       setErrorMessage(error.message)
