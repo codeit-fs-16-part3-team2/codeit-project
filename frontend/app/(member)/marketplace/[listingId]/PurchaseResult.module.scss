@@ -1,0 +1,134 @@
+@use '../../../../shared/styles/tokens';
+
+.result {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 64px 20px 96px;
+
+  @media (min-width: 744px) {
+    min-height: calc(100svh - 70px);
+    padding-bottom: 134px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    min-height: calc(100svh - 80px);
+    padding-bottom: 144px;
+  }
+}
+
+.back {
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  picture,
+  img {
+    display: block;
+  }
+
+  @media (min-width: 744px) {
+    top: max(8px, calc(50% - 264px));
+    right: max(24px, calc(50% - 296px));
+    left: auto;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    top: max(8px, calc(50% - 294px));
+    right: max(24px, calc(50% - 464px));
+  }
+}
+
+.content {
+  width: min(100%, 560px);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-family: tokens.$font-family-heading;
+    font-size: 28px;
+    line-height: 1.2;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  @media (min-width: 744px) {
+    h1 {
+      font-size: 32px;
+    }
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    h1 {
+      font-size: 40px;
+    }
+  }
+}
+
+.success {
+  color: tokens.$color-main;
+}
+
+.failure,
+.summary {
+  color: tokens.$color-gray-300;
+}
+
+.message {
+  max-width: 250px;
+  margin: 30px auto 0;
+  font-weight: tokens.$font-weight-bold;
+  overflow-wrap: anywhere;
+
+  @media (min-width: 744px) {
+    max-width: none;
+    margin-top: 40px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 20px;
+  }
+}
+
+.summary {
+  margin: 10px 0 24px;
+  font-size: 14px;
+}
+
+.link {
+  box-sizing: border-box;
+  display: inline-grid;
+  width: min(100%, 226px);
+  min-height: 55px;
+  place-items: center;
+  padding: 8px;
+  border: 1px solid tokens.$color-gray-200;
+  border-radius: 2px;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    width: min(100%, 440px);
+    min-height: 60px;
+  }
+}

@@ -1,0 +1,203 @@
+'use client'
+
+import Image from 'next/image'
+import Link from 'next/link'
+import { useState } from 'react'
+import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
+import PurchaseQuantity from './PurchaseQuantity'
+import PurchaseResult from './PurchaseResult'
+import styles from './page.module.scss'
+
+// 카드의 등급과 장르를 표시하고, 둘 다 있을 때 구분선을 넣는다.
+function CardTags({ grade, genre }) {
+  return (
+    <div className={styles.tags}>
+      {grade && <span className={styles.grade} data-grade={grade}>{grade}</span>}
+      {grade && genre && <span className={styles.tagDivider} aria-hidden="true">|</span>}
+      {genre && <span>{genre}</span>}
+    </div>
+  )
+}
+
+const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
+
+// 판매자 여부와 판매 상태에 따라 내 판매글 안내, 구매 불가 안내, 구매 폼을 보여준다.
+function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, onPurchaseResult }) {
+  if (listing.isOwner) {
+    return <p className={styles.owner}>내 판매글</p>
+  }
+
+  if (!refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
+    return (
+      <p className={styles.unavailable}>
+        {listing.status === 'SOLD_OUT' ? '품절된 포토카드예요.' : '현재 구매할 수 없어요.'}
+      </p>
+    )
+  }
+
+  return (
+    <PurchaseQuantity
+      listing={listing}
+      buyerPointBalance={buyerPointBalance}
+      refreshNotice={refreshNotice}
+      onPurchase={onPurchase}
+      onPurchaseResult={onPurchaseResult}
+    />
+  )
+}
+
+// 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
+function ExchangeInfo({ listing }) {
+  const { wantedDescription, wantedGrade, wantedGenre } = listing
+  if (!wantedDescription && !wantedGrade && !wantedGenre) return null
+
+  return (
+    <section className={styles.exchange} aria-labelledby="exchange-title">
+      <h2 id="exchange-title">교환 희망 정보</h2>
+      <div className={styles.exchangeDetails}>
+        {wantedDescription && <p>{wantedDescription}</p>}
+        <CardTags grade={wantedGrade} genre={wantedGenre} />
+      </div>
+      {!listing.isOwner && (
+        <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
+      )}
+    </section>
+  )
+}
+
+// 판매 상세와 구매 결과를 같은 주소에서 보여주고, 응답에 따라 판매 정보와 잔액을 갱신한다.
+export default function ListingPurchaseDetail({ initialListing }) {
+  const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
+  const [listing, setListing] = useState(initialListing)
+  const [buyerPointBalance, setBuyerPointBalance] = useState(mockBuyerStartingBalance)
+  const [result, setResult] = useState(null)
+  const [lastPurchaseId, setLastPurchaseId] = useState(null)
+  const [refreshNotice, setRefreshNotice] = useState(null)
+  const { card } = listing
+
+  // 구매 응답이 끊기면 현재 잔액, 보유 수량, 판매 상태를 다시 조회한다.
+  // 조회 값은 다른 거래로도 바뀔 수 있으므로 이번 구매의 성공 여부는 확정하지 않는다.
+  async function refreshPurchaseStatus() {
+    setResult((current) => ({ ...current, recovery: null }))
+
+    try {
+      const [member, inventory, latestListing] = await Promise.all([
+        purchaseApi.getMe(),
+        purchaseApi.getInventory(),
+        purchaseApi.getListing(),
+      ])
+      const inventoryItem = inventory.data.items.find((item) => item.card.id === latestListing.data.card.id)
+      const recovery = {
+        pointBalance: member.data.pointBalance,
+        visibleQuantity: inventoryItem?.visibleQuantity ?? 0,
+        remainingQuantity: latestListing.data.remainingQuantity,
+      }
+
+      setBuyerPointBalance(recovery.pointBalance)
+      setListing(latestListing.data)
+      setRefreshNotice('다시 구매하기 전에 방금 확인한 잔액과 보유 수량을 확인해 주세요.')
+      setResult((current) => ({ ...current, recovery }))
+    } catch {
+      setResult((current) => ({ ...current, recovery: { error: '현재 잔액과 수량을 불러오지 못했어요.' } }))
+    }
+  }
+
+  // 구매 결과를 먼저 표시하고, 성공이면 잔액과 재고를 반영한다. 가격이나 재고가 바뀌었으면 판매 정보를 다시 읽는다.
+  async function handlePurchaseResult(response) {
+    setResult(response)
+
+    if (response.outcome === 'unknown') {
+      await refreshPurchaseStatus()
+      return
+    }
+
+    if (response.data) {
+      const remainingQuantity = response.data.listingRemainingQuantity
+      // 성공한 주문 ID로 구매 폼의 key를 바꿔 다음 구매 수량을 기본값 1장으로 되돌린다.
+      setLastPurchaseId(response.data.id)
+      setBuyerPointBalance(response.data.buyerPointBalance)
+      setListing((current) => ({
+        ...current,
+        remainingQuantity,
+        status: remainingQuantity === 0 ? 'SOLD_OUT' : current.status,
+      }))
+      setRefreshNotice(null)
+      return
+    }
+
+    if (!refreshListingCodes.includes(response.error.code)) return
+
+    const refreshed = await purchaseApi.getListing()
+    setListing(refreshed.data)
+    setRefreshNotice(response.error.message)
+  }
+
+  // 결과를 닫고 상세 화면으로 돌아간다. 상세 화면을 숨겨 두는 동안에도 실패 전 선택한 수량은 유지된다.
+  function returnToDetail() {
+    setResult(null)
+  }
+
+  return (
+    <>
+      {result && (
+        <PurchaseResult
+          card={card}
+          result={result}
+          onClose={returnToDetail}
+          onRefresh={refreshPurchaseStatus}
+        />
+      )}
+      <main className={styles.page} hidden={Boolean(result)}>
+        <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
+          <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
+            <img src="/marketplace/detail-back.svg" alt="" />
+          </Link>
+          <span>마켓플레이스</span>
+        </nav>
+        <Link className={styles.breadcrumb} href="/marketplace">마켓플레이스</Link>
+        <h1 className={styles.title}>{card.name}</h1>
+        <article className={styles.layout}>
+          <div className={styles.photo}>
+            <Image
+              src={card.imageUrl}
+              alt={card.name}
+              fill
+              loading="eager"
+              sizes="(min-width: 1520px) 960px, (min-width: 1024px) 65vw, (min-width: 744px) 50vw, 100vw"
+            />
+          </div>
+          <div className={styles.detail}>
+            <div className={styles.metadata}>
+              <CardTags grade={card.grade} genre={card.genre} />
+              <span className={styles.seller}>{listing.sellerNickname}</span>
+            </div>
+            <p className={styles.description}>{card.description}</p>
+            <dl className={styles.metrics}>
+              <div>
+                <dt>가격</dt>
+                <dd><strong>{listing.unitPrice.toLocaleString('ko-KR')} P</strong></dd>
+              </div>
+              <div>
+                <dt>잔여</dt>
+                <dd>
+                  <strong aria-label={`판매 잔여 ${listing.remainingQuantity}장`}>{listing.remainingQuantity}</strong>
+                  {' / '}
+                  <span aria-label={`전체 발행 ${card.issuedQuantity}장`}>{card.issuedQuantity}</span>
+                </dd>
+              </div>
+            </dl>
+            <ListingAction
+              key={lastPurchaseId ?? listing.id}
+              listing={listing}
+              buyerPointBalance={buyerPointBalance}
+              refreshNotice={refreshNotice}
+              onPurchase={purchaseApi.purchase}
+              onPurchaseResult={handlePurchaseResult}
+            />
+          </div>
+        </article>
+        <ExchangeInfo listing={listing} />
+      </main>
+    </>
+  )
+}

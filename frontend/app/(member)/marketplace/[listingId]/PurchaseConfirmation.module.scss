@@ -1,0 +1,116 @@
+@use '../../../../shared/styles/tokens';
+
+.dialog {
+  box-sizing: border-box;
+  width: min(400px, calc(100% - 30px));
+  max-height: calc(100% - 30px);
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-white;
+  text-align: center;
+  overflow: hidden;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    width: 560px;
+  }
+}
+
+.panel {
+  position: relative;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 30px);
+  padding: 60px 20px 40px;
+  overflow: auto;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    padding: 80px 32px 60px;
+
+    h2 {
+      font-size: 20px;
+      line-height: 29px;
+    }
+  }
+}
+
+.close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  picture,
+  img {
+    display: block;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    top: 24px;
+    right: 24px;
+  }
+}
+
+.description {
+  margin: 30px 0 40px;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  span {
+    display: block;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    margin: 40px 0 60px;
+    font-size: 16px;
+    line-height: 23px;
+
+    span {
+      display: inline;
+    }
+  }
+}
+
+.confirm {
+  width: 140px;
+  min-height: 55px;
+  padding: 10px;
+  border: 0;
+  border-radius: 2px;
+  background: tokens.$color-main;
+  color: tokens.$color-black;
+  font: inherit;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1.4;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    width: 170px;
+    min-height: 60px;
+    font-size: 18px;
+  }
+}
