@@ -7,15 +7,18 @@ services:
     dockerContext: .
     dockerCommand: "sh -c 'npm run db:deploy && npm start'"
     initialDeployHook: npm run db:seed
-    healthCheckPath: /api-docs/
+    healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: codeit-project-part3-db
           property: connectionString
+      - key: WEB_ORIGIN
+        sync: false
 
 databases:
   - name: codeit-project-part3-db
+    postgresMajorVersion: '18'
     databaseName: codeit_project
     user: codeit_project
     plan: free
