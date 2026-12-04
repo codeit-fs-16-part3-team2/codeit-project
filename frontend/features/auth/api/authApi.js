@@ -48,18 +48,31 @@ export async function signup({ email, nickname, password, passwordConfirmation }
   }
 
   // 입력 검사 (ISS-COMMON-01에서 확정한 규칙)
-  if (!email.includes('@')) {
+  const emailParts = email.split('@')
+
+  if (
+    emailParts.length !== 2 ||
+    emailParts[0] === '' ||
+    !emailParts[1].includes('.')
+  ) {
     throw createError('VALIDATION_ERROR', '이메일 형식이 올바르지 않습니다.')
   }
+
   if (nickname.length < 2 || nickname.length > 12) {
     throw createError('VALIDATION_ERROR', '닉네임은 2~12자로 입력해 주세요.')
   }
+
   if (password.length < 8 || password.length > 32) {
     throw createError('VALIDATION_ERROR', '비밀번호는 8~32자로 입력해 주세요.')
   }
-  if (password.includes(' ')) {
+  if (
+    password.includes(' ') ||
+    password.includes('\t') ||
+    password.includes('\n')
+  ) {   
     throw createError('VALIDATION_ERROR', '비밀번호에 공백을 쓸 수 없습니다.')
   }
+  
   if (password !== passwordConfirmation) {
     throw createError('VALIDATION_ERROR', '비밀번호가 일치하지 않습니다.')
   }
