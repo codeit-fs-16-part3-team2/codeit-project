@@ -10,6 +10,5 @@ export function useListings() {
   return useQuery({
     queryKey: queryKeys.listings.list(params),
     queryFn: ({ signal }) => getListings(params, { signal }),
-    select: (response) => response.data,
   })
 }
