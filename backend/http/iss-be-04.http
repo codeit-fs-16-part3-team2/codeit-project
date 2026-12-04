@@ -1,0 +1,334 @@
+# ISS-BE-04 (여러 장 구매와 포인트·재고 처리) 검증용 HTTP 요청 시나리오 (VS Code REST Client)
+#
+# 사전 조건:
+# 1. backend/.env 설정 (backend/.env.example 기준: PORT=10000, WEB_ORIGIN=http://localhost:3000)
+#    - 아래 @origin 값은 backend/.env의 WEB_ORIGIN과 일치해야 합니다.
+# 2. Docker 실행 및 마이그레이션·시드 완료:
+#    docker compose up -d db
+#    docker compose run --rm backend npm run db:deploy
+#    docker compose run --rm backend npm run db:seed
+#    docker compose up -d backend
+#
+# 참고:
+# - Docker 컨테이너(NODE_ENV=production)에서는 Set-Cookie에 Secure 속성이 포함되므로,
+#   http://localhost 환경에서도 세션을 전달하기 위해 각 요청에 Cookie 헤더를 명시합니다.
+# - 위에서부터 순서대로 Send Request를 실행해 주세요.
+# - 0P 구매는 시드 카드의 minimumPrice가 모두 1P 이상이고 카드 발행(ISS-BE-15)·가격 수정(ISS-BE-05) API가
+#   아직 구현 전이므로 맨 아래 선택 시나리오(35~36)로 분리했습니다.
+# - 마지막 1장 동시 구매(경합) 검증은 단일 순차 요청인 .http로 재현할 수 없어 k6 등 병렬 요청으로 별도 확인해야 합니다.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@buyerAEmail = iss-be-04-a-{{$timestamp}}-{{$randomInt 100 999}}@example.com
+@buyerANickname = 구매A{{$randomInt 100 999}}
+@buyerBEmail = iss-be-04-b-{{$timestamp}}-{{$randomInt 100 999}}@example.com
+@buyerBNickname = 구매B{{$randomInt 100 999}}
+@buyerPassword = ExamplePassword1!
+@zeroPriceListingId = REPLACE_WITH_0P_LISTING_ID
+
+### 01. [예외] 비로그인 상태 구매 요청 (기대: 401 AUTH_REQUIRED)
+POST {{base}}/listings/00000000-0000-4000-8000-999999999999/purchases
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 02. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 03. 구매 전 판매자 내 정보 조회 - 초기 포인트 확인 (기대: 200)
+# 응답의 pointBalance 값을 기억해 두었다가 마지막 33번에서 15P 증가 여부를 확인합니다.
+# @name sellerMeBefore
+GET {{base}}/me
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 04. 판매자 보유 카드 조회 (기대: 200)
+# items[0]의 availableQuantity가 3 이상이고 card.minimumPrice가 5 이하인지 확인합니다.
+# (초기 시드 기준 마지막 카드인 시드 기타 스페셜 포토카드가 items[0]으로 조회되며 minimumPrice=5, issuedQuantity=3입니다.)
+# @name sellerInventoryBefore
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 05. 판매글 등록 - 3장, 장당 5P (기대: 201)
+# @name createListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventoryBefore.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 3,
+  "unitPrice": 5
+}
+
+### 06. [예외] 자기 판매글 구매 시도 (기대: 403 FORBIDDEN)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 07. 판매자 로그아웃 (기대: 200)
+POST {{base}}/auth/logout
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 08. 구매자 A 회원가입 - 가입 보너스 10P (기대: 201, pointBalance: 10)
+# @name buyerASignup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerAEmail}}",
+  "nickname": "{{buyerANickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 09. [예외] 허용되지 않은 Origin으로 구매 요청 (기대: 403 ORIGIN_NOT_ALLOWED)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: http://evil.example.com
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 10. [예외] JSON이 아닌 Content-Type으로 구매 요청 (기대: 415 UNSUPPORTED_MEDIA_TYPE)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: text/plain
+
+quantity=1
+
+### 11. [예외] 구매 수량 0 입력 (기대: 400 VALIDATION_ERROR)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 0,
+  "expectedUnitPrice": 5
+}
+
+### 12. [예외] 예상 단가 상한(10,000P) 초과 입력 (기대: 400 VALIDATION_ERROR)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 10001
+}
+
+### 13. [예외] 존재하지 않는 판매글 구매 (기대: 404 LISTING_NOT_FOUND)
+POST {{base}}/listings/00000000-0000-4000-8000-999999999999/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 14. [예외] 판매 가격 불일치 구매 (기대: 409 PRICE_CHANGED)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 4
+}
+
+### 15. [예외] 판매 잔여 수량(3장) 초과 구매 (기대: 409 INSUFFICIENT_STOCK)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 4,
+  "expectedUnitPrice": 5
+}
+
+### 16. 실패 후 구매자 A 포인트 잔액 유지 확인 (기대: 200, pointBalance: 10)
+GET {{base}}/me
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 17. 실패 후 판매 상세 잔여 수량 유지 확인 (기대: 200, remainingQuantity: 3, status: "ACTIVE")
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 18. 여러 장 구매 성공 - 2장, 장당 5P, 총 10P 결제 (기대: 201)
+# totalPrice: 10, buyerPointBalance: 0, listingRemainingQuantity: 1 확인
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "expectedUnitPrice": 5
+}
+
+### 19. 구매 후 구매자 A 포인트 차감 확인 (기대: 200, pointBalance: 0)
+GET {{base}}/me
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 20. 구매 후 구매자 A 마이 갤러리 보유 수량 확인 (기대: 200, visibleQuantity: 2, availableQuantity: 2)
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 21. 구매 후 판매 상세 잔여 수량 감소 확인 (기대: 200, remainingQuantity: 1, status: "ACTIVE")
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 22. [예외] 포인트 부족 구매 시도 - 잔액 0P, 필요 5P (기대: 409 INSUFFICIENT_POINTS)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 23. 포인트 부족 실패 후 판매글 잔여 수량 불변 확인 (기대: 200, remainingQuantity: 1, status: "ACTIVE")
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 24. 구매자 A 로그아웃 (기대: 200)
+POST {{base}}/auth/logout
+Origin: {{origin}}
+Cookie: {{buyerASignup.response.headers.Set-Cookie}}
+
+### 25. 구매자 B 회원가입 - 가입 보너스 10P (기대: 201, pointBalance: 10)
+# @name buyerBSignup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerBEmail}}",
+  "nickname": "{{buyerBNickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 26. 마지막 1장 구매 성공 - 품절 전환 (기대: 201)
+# totalPrice: 5, buyerPointBalance: 5, listingRemainingQuantity: 0 확인
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 27. 품절 후 판매 상세 조회 (기대: 200, remainingQuantity: 0, status: "SOLD_OUT")
+GET {{base}}/listings/{{createListing.response.body.$.data.id}}
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+
+### 28. 마켓플레이스 품절 필터 조회 (기대: 200, 해당 판매글 status: "SOLD_OUT" 포함)
+GET {{base}}/listings?sort=newest&filterBy=soldOut&filterValue=true&limit=20
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+
+### 29. 구매자 B 마이 갤러리 보유 수량 확인 (기대: 200, visibleQuantity: 1, availableQuantity: 1)
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+
+### 30. [예외] 품절 판매글 추가 구매 시도 (기대: 409 LISTING_UNAVAILABLE)
+POST {{base}}/listings/{{createListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 31. 구매자 B 로그아웃 (기대: 200)
+POST {{base}}/auth/logout
+Origin: {{origin}}
+Cookie: {{buyerBSignup.response.headers.Set-Cookie}}
+
+### 32. 판매자 재로그인 (기대: 200)
+# @name sellerLoginAfter
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 33. 판매자 포인트 적립 확인 (기대: 200)
+# 03번에서 확인한 pointBalance보다 15P(구매자 A 10P + 구매자 B 5P) 증가했는지 확인합니다.
+GET {{base}}/me
+Cookie: {{sellerLoginAfter.response.headers.Set-Cookie}}
+
+### 34. 판매자 마이 갤러리 재확인 (기대: 200)
+# 05번에서 전량 등록하고 18·26번에서 모두 판매된 카드가 갤러리 목록에서 계속 제외되어 있는지 확인합니다.
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLoginAfter.response.headers.Set-Cookie}}
+
+### 35. [선택] 0P 구매 테스트 전 판매자 로그아웃 (기대: 200)
+# 테스트 DB에 minimumPrice=0, unitPrice=0인 활성 판매글을 준비한 뒤 상단 @zeroPriceListingId를 교체하세요.
+POST {{base}}/auth/logout
+Origin: {{origin}}
+Cookie: {{sellerLoginAfter.response.headers.Set-Cookie}}
+
+### 36. [선택] 0P 구매자 로그인 (기대: 200)
+# @name zeroPriceBuyerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerBSignup.response.body.$.data.email}}",
+  "password": "{{buyerPassword}}"
+}
+
+### 37. [선택] 0P 구매 요청 및 포인트 잔액 유지 확인 (기대: 201)
+# unitPrice: 0, totalPrice: 0 및 buyerPointBalance(기존 5P) 유지 여부를 확인합니다.
+POST {{base}}/listings/{{zeroPriceListingId}}/purchases
+Origin: {{origin}}
+Cookie: {{zeroPriceBuyerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 0
+}

@@ -19,6 +19,11 @@ const createListingSchema = z.object({
   wantedDescription: z.string().max(MAX_WANTED_DESCRIPTION_LENGTH).nullable().optional(),
 });
 
+const purchaseListingSchema = z.object({
+  quantity: z.number().int().min(1),
+  expectedUnitPrice: z.number().int().min(MIN_PRICE).max(MAX_PRICE),
+});
+
 // ISS-BE-03(P0) 범위: 기본 조회(soldOut 필터, newest 정렬, 커서·limit)만 허용한다.
 // 카드 이름 검색(q), grade·genre·description 필터, oldest·priceAsc·priceDesc 정렬은
 // 후속 P1 이슈(ISS-BE-07)에서 listing.repository.js의 조회 조건과 함께 확장한다.
@@ -38,4 +43,8 @@ const listListingsQuerySchema = z
     },
   );
 
-module.exports = { createListingSchema, listListingsQuerySchema };
+module.exports = {
+  createListingSchema,
+  purchaseListingSchema,
+  listListingsQuerySchema,
+};

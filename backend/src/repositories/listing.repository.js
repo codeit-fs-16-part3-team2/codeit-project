@@ -57,6 +57,165 @@ async function findListingById(listingId) {
   });
 }
 
+async function purchaseListingWithLocks({
+  listingId,
+  buyerId,
+  quantity,
+  preparePurchase,
+}) {
+  return prisma.$transaction(async (tx) => {
+    const lockedListings = await tx.$queryRaw`
+      SELECT id
+      FROM listings
+      WHERE id = ${listingId}::uuid
+      FOR UPDATE
+    `;
+
+    if (lockedListings.length === 0) {
+      return null;
+    }
+
+    const listing = await tx.listing.findUnique({
+      where: { id: listingId },
+      include: listingDetailInclude,
+    });
+
+    if (!listing) {
+      return null;
+    }
+
+    const sellerId = listing.inventory.userId;
+    const userIds = [buyerId, sellerId].sort();
+    await tx.$queryRaw`
+      SELECT id
+      FROM users
+      WHERE id IN (${userIds[0]}::uuid, ${userIds[1]}::uuid)
+      ORDER BY id
+      FOR UPDATE
+    `;
+
+    const buyer = await tx.user.findUnique({
+      where: { id: buyerId },
+      select: { pointBalance: true },
+    });
+    const totalPrice = preparePurchase(listing, buyer.pointBalance);
+    const now = new Date();
+
+    const updatedBuyer = totalPrice > 0
+      ? await tx.user.update({
+          where: { id: buyerId },
+          data: { pointBalance: { decrement: totalPrice } },
+          select: { pointBalance: true },
+        })
+      : buyer;
+
+    await tx.inventory.update({
+      where: { id: listing.inventoryId },
+      data: { ownedQuantity: { decrement: quantity } },
+    });
+    await tx.inventory.upsert({
+      where: {
+        userId_photoCardId: {
+          userId: buyerId,
+          photoCardId: listing.inventory.photoCardId,
+        },
+      },
+      create: {
+        userId: buyerId,
+        photoCardId: listing.inventory.photoCardId,
+        ownedQuantity: quantity,
+        lastAcquiredAt: now,
+      },
+      update: {
+        ownedQuantity: { increment: quantity },
+        lastAcquiredAt: now,
+      },
+    });
+
+    if (totalPrice > 0) {
+      await tx.user.update({
+        where: { id: sellerId },
+        data: { pointBalance: { increment: totalPrice } },
+      });
+    }
+
+    const purchase = await tx.purchase.create({
+      data: {
+        listingId,
+        buyerId,
+        quantity,
+        unitPrice: listing.unitPrice,
+      },
+    });
+
+    if (totalPrice > 0) {
+      await tx.pointEntry.createMany({
+        data: [
+          {
+            userId: buyerId,
+            purchaseId: purchase.id,
+            kind: 'PURCHASE_DEBIT',
+            amount: -totalPrice,
+          },
+          {
+            userId: sellerId,
+            purchaseId: purchase.id,
+            kind: 'SALE_CREDIT',
+            amount: totalPrice,
+          },
+        ],
+      });
+    }
+
+    const updatedListing = await tx.listing.update({
+      where: { id: listingId },
+      data: { remainingQuantity: { decrement: quantity } },
+      select: { remainingQuantity: true },
+    });
+
+    const notifications = [
+      {
+        recipientId: buyerId,
+        listingId,
+        kind: 'PURCHASE_COMPLETED',
+        message: '구매가 완료되었습니다.',
+      },
+      {
+        recipientId: sellerId,
+        listingId,
+        kind: 'SALE_COMPLETED',
+        message: '판매가 완료되었습니다.',
+      },
+    ];
+
+    if (updatedListing.remainingQuantity === 0) {
+      await tx.exchangeOffer.updateMany({
+        where: { listingId, status: 'PENDING' },
+        data: { status: 'CLOSED_SOLD_OUT', resolvedAt: now },
+      });
+      notifications.push({
+        recipientId: sellerId,
+        listingId,
+        kind: 'SOLD_OUT',
+        message: '판매 중인 포토카드가 품절되었습니다.',
+      });
+    }
+
+    await tx.notification.createMany({ data: notifications });
+
+    return {
+      id: purchase.id,
+      listingId: purchase.listingId,
+      quantity: purchase.quantity,
+      unitPrice: purchase.unitPrice,
+      totalPrice,
+      buyerPointBalance: updatedBuyer.pointBalance,
+      listingRemainingQuantity: updatedListing.remainingQuantity,
+      createdAt: purchase.createdAt.toISOString(),
+    };
+  });
+}
+
 async function createListingWithInventoryLock({ inventoryId, userId, prepareListingData }) {
   return prisma.$transaction(async (tx) => {
     const lockedRows = await tx.$queryRaw`
@@ -111,4 +270,5 @@ module.exports = {
   findListings,
   findListingById,
   createListingWithInventoryLock,
+  purchaseListingWithLocks,
 };
