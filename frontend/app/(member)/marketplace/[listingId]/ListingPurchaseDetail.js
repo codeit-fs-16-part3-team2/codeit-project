@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
@@ -158,12 +157,9 @@ export default function ListingPurchaseDetail({ initialListing }) {
         <h1 className={styles.title}>{card.name}</h1>
         <article className={styles.layout}>
           <div className={styles.photo}>
-            <Image
+            <img
               src={card.imageUrl}
               alt={card.name}
-              fill
-              loading="eager"
-              sizes="(min-width: 1520px) 960px, (min-width: 1024px) 65vw, (min-width: 744px) 50vw, 100vw"
             />
           </div>
           <div className={styles.detail}>
