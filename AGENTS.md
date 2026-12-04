@@ -7,7 +7,7 @@
 - **프로젝트·협업**: `README.md`(기술 스택·구조), `CONTRIBUTING.md`(브랜치·커밋·PR 규칙)
 - **기획·이슈**: `docs/brief.md`(요구사항), `docs/plan.md`(범위·화면), `docs/ADR.md`(결정 기록), `docs/issues.md`(이슈·완료 기준)
 - **API·데이터**: `docs/api.md`(API 계약), `docs/api.http`(시연 요청), `docs/ERD.md`·`docs/DB.md`(데이터 모델), `backend/prisma/schema.prisma`(DB 스키마), `backend/openapi.json`(OpenAPI 문서)
-- **부하 테스트·프론트엔드**: `docs/load-test.md`(k6 부하 테스트 가이드), `frontend/FE-docs/cache-policy-draft.md`(캐시 갱신 규칙)
+- **부하 테스트·프론트엔드**: `docs/load-test.md`(k6 부하 테스트 가이드), `frontend/FE-docs/cache-policy-draft.md`(캐시 갱신 규칙), `frontend/FE-docs/api-client.md`(공통 API 클라이언트 규칙)
 
 ## 문서 우선순위와 모호성
 
