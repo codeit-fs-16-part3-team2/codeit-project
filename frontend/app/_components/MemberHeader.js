@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import SharedHeader from '../../shared/components/SharedHeader'
 import { useMe } from '@/features/auth/hooks/useMe'
@@ -10,21 +11,24 @@ import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
+  const router = useRouter()
   const { me } = useMe()
   const queryClient = useQueryClient()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
   async function handleLogout() {
+    setLogoutError('')
     setIsLoggingOut(true)
 
     try {
       await logout()
-    } catch (error) {
-      //서버 요청이 실패해도 로그아웃은 그대로 진행됩니다.
-      console.error(error)
-    } finally {
-      // 회원 데이터 캐시를 전부 비웁니다.
+      await queryClient.cancelQueries({ queryKey: queryKeys.member })
       queryClient.removeQueries({ queryKey: queryKeys.member })
+      router.replace('/login')
+    } catch (error) {
+      setLogoutError(error.message)
+    } finally {
       setIsLoggingOut(false)
     }
   }
@@ -57,6 +61,7 @@ export default function MemberHeader() {
         >
           {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     </SharedHeader>
   )
