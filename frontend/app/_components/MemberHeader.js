@@ -19,9 +19,13 @@ export default function MemberHeader() {
 
     try {
       await logout()
+    } catch (error) {
+      //서버 요청이 실패해도 로그아웃은 그대로 진행됩니다.
+      console.error(error)
     } finally {
       // 회원 데이터 캐시를 전부 비웁니다.
       queryClient.removeQueries({ queryKey: queryKeys.member })
+      setIsLoggingOut(false)
     }
   }
 
