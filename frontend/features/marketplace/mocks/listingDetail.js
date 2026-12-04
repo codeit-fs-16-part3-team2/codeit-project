@@ -1,3 +1,5 @@
+import { listingResponses } from './listings'
+
 const card = {
   id: 'mock-card-yard',
   name: '우리집 앞마당',
@@ -40,13 +42,25 @@ const listings = [
   { ...buyerListing, id: 'mock-owner', sellerNickname: '유디', isOwner: true },
 ]
 
-// 판매 ID에 맞는 개발용 매물을 반환하고, 없으면 상세 조회 오류를 돌려준다.
+// 구매 시나리오와 마켓플레이스 목록에서 판매 ID를 조회한다.
 export function getMockListingDetail(listingId) {
-  const listing = listings.find((item) => item.id === listingId)
+  const scenarioListing = listings.find((item) => item.id === listingId)
+  if (scenarioListing) return { data: scenarioListing }
+
+  const listing = listingResponses.success.data.items.find((item) => item.id === listingId)
 
   if (!listing) {
     return { error: { code: 'LISTING_NOT_FOUND', message: '판매글을 찾을 수 없어요.' } }
   }
 
-  return { data: listing }
+  return {
+    data: {
+      ...listing,
+      wantedGrade: null,
+      wantedGenre: null,
+      wantedDescription: null,
+      isOwner: false,
+      canceledAt: null,
+    },
+  }
 }
