@@ -1,0 +1,14 @@
+@use '../../shared/styles/tokens';
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.link {
+  color: tokens.$color-white;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
