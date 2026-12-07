@@ -44,9 +44,22 @@ function toListingDetailDto(listing, viewerUserId) {
   };
 }
 
+function toExchangeOfferDto(offer) {
+  return {
+    id: offer.id,
+    listingId: offer.listingId,
+    proposerNickname: offer.offeredInventory.user.nickname,
+    offeredCard: toPhotoCardDto(offer.offeredInventory.photoCard),
+    status: offer.status,
+    createdAt: offer.createdAt.toISOString(),
+    resolvedAt: offer.resolvedAt ? offer.resolvedAt.toISOString() : null,
+  };
+}
+
 module.exports = {
   toPhotoCardDto,
   getListingStatus,
   toListingSummaryDto,
   toListingDetailDto,
+  toExchangeOfferDto,
 };
