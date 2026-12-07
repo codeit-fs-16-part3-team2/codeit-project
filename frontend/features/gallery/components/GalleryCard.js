@@ -10,9 +10,22 @@ const gradeStyles = {
   LEGENDARY: styles.legendary,
 }
 
-export default function GalleryCard({ item, imageLoading = 'lazy' }) {
+// 카드 사진과 화면에 맞는 수량을 표시하고, 설정에 따라 최소 판매 가격을 보여준다.
+export default function GalleryCard({
+  item,
+  imageLoading = 'lazy',
+  showAvailableQuantity = false,
+  showMinimumPrice = true,
+}) {
   const [imageFailed, setImageFailed] = useState(false)
-  const { card, visibleQuantity } = item
+  const { card, visibleQuantity, availableQuantity } = item
+  const quantity = showAvailableQuantity ? availableQuantity : visibleQuantity
+  const quantityLabel = showAvailableQuantity ? '판매 가능 수량' : '보유 수량'
+
+  // 사진을 표시하지 못하면 카드에 대체 안내를 보여준다.
+  function handleImageError() {
+    setImageFailed(true)
+  }
 
   return (
     <article className={styles.card}>
@@ -30,7 +43,7 @@ export default function GalleryCard({ item, imageLoading = 'lazy' }) {
             loading={imageLoading}
             decoding="async"
             className={styles.image}
-            onError={() => setImageFailed(true)}
+            onError={handleImageError}
           />
         )}
       </div>
@@ -40,8 +53,10 @@ export default function GalleryCard({ item, imageLoading = 'lazy' }) {
         <span className={styles.genre}>{card.genre}</span>
       </div>
       <dl className={styles.details}>
-        <div><dt>최소 판매 가격</dt><dd>{card.minimumPrice.toLocaleString('ko-KR')} P</dd></div>
-        <div><dt>보유 수량</dt><dd>{visibleQuantity.toLocaleString('ko-KR')}장</dd></div>
+        {showMinimumPrice && (
+          <div><dt>최소 판매 가격</dt><dd>{card.minimumPrice.toLocaleString('ko-KR')} P</dd></div>
+        )}
+        <div><dt>{quantityLabel}</dt><dd>{quantity.toLocaleString('ko-KR')}장</dd></div>
       </dl>
       <p className={styles.brand} aria-hidden="true">최애<span>의</span>포토</p>
     </article>

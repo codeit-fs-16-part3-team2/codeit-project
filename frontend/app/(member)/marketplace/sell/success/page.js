@@ -1,7 +1,6 @@
+import SellListingResult from '@/features/marketplace/components/SellListingResult'
+
+// 판매 등록에 성공한 회원의 결과 화면을 연다.
 export default function SellSuccessPage() {
-  return (
-    <main>
-      <h1>판매 등록 성공</h1>
-    </main>
-  )
+  return <SellListingResult outcome="success" />
 }

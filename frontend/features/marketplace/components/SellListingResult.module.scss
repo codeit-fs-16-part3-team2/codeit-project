@@ -1,0 +1,87 @@
+@use '../../../shared/styles/tokens';
+
+.result {
+  box-sizing: border-box;
+  display: grid;
+  min-height: calc(100svh - 80px);
+  padding: 80px 20px;
+  place-items: center;
+}
+
+.content {
+  position: relative;
+  width: min(100%, 560px);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-family: tokens.$font-family-heading;
+    font-size: clamp(24px, 4vw, 40px);
+    line-height: 1.2;
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.close {
+  position: absolute;
+  inset: -64px auto auto 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+
+  img {
+    display: block;
+  }
+}
+
+.success {
+  color: tokens.$color-main;
+}
+
+.failure,
+.summary {
+  color: tokens.$color-gray-300;
+}
+
+.message {
+  margin: 24px auto 0;
+  font-weight: tokens.$font-weight-bold;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 8px auto 0;
+}
+
+.actions {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 10px;
+  margin: 32px auto 0;
+
+  a {
+    display: grid;
+    min-height: 48px;
+    padding: 4px 12px;
+    border: 1px solid tokens.$color-gray-300;
+    color: tokens.$color-white;
+    place-items: center;
+    text-decoration: none;
+  }
+}
+
+.close:focus-visible,
+.actions a:focus-visible {
+  outline: 2px solid tokens.$color-main;
+  outline-offset: 4px;
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .close {
+    inset: -72px 0 auto auto;
+  }
+}

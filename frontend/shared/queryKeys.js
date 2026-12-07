@@ -10,6 +10,7 @@ export const queryKeys = {
   me: [...member, 'me'],
   listings: {
     lists: listingLists,
+    registration: [...listings, 'registration'],
     // 무한 스크롤의 cursor는 pageParam으로 전달한다.
     list: ({ q, filterBy, filterValue, sort, limit } = {}) => [
       ...listingLists,
@@ -20,6 +21,7 @@ export const queryKeys = {
   inventory: {
     all: inventory,
     list: (params = {}) => [...inventory, params],
+    sell: [...inventory, 'sell'],
   },
   sales: {
     all: sales,

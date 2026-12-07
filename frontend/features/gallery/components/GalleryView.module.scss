@@ -20,6 +20,16 @@
   letter-spacing: tokens.$letter-spacing-heading;
 }
 
+.sellAction {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: tokens.$color-main;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-bold;
+  text-underline-offset: 4px;
+}
+
 .primaryAction {
   position: fixed;
   z-index: 5;
@@ -201,6 +211,7 @@
 }
 
 .primaryAction:focus-visible,
+.sellAction:focus-visible,
 .page button:focus-visible,
 .state a:focus-visible {
   outline: 2px solid tokens.$color-white;
@@ -228,6 +239,10 @@
 
   .title {
     font-size: 32px;
+  }
+
+  .sellAction {
+    margin-left: auto;
   }
 
   .primaryAction {

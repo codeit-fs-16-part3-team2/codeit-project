@@ -1,4 +1,16 @@
 const nextConfig = {
+  // 새로고침과 주소 직접 입력은 마켓플레이스로 보내고 앱 내부 모달 요청은 통과시킨다.
+  async redirects() {
+    return [
+      {
+        source: '/marketplace/sell',
+        destination: '/marketplace',
+        permanent: false,
+        missing: [{ type: 'header', key: 'rsc', value: '1' }],
+      },
+    ]
+  },
+
   async rewrites() {
     const apiUrl = process.env.API_URL
 

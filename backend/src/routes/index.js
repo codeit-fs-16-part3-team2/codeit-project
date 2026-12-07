@@ -3,13 +3,24 @@ const registerAuthRoutes = require('./auth.routes');
 const registerHealthRoutes = require('./health.routes');
 const registerInventoryRoutes = require('./inventory.routes');
 const registerListingRoutes = require('./listing.routes');
+const registerPhotoCardRoutes = require('./photo-card.routes');
+const { photoCardImageDirectory } = require('../utils/photo-card-storage');
 const registerPointBoxRoutes = require('./point-box.routes');
 const { NotFoundError } = require('../errors/app-error');
 
 const apiRouter = express.Router();
 
+apiRouter.use(
+  '/uploads',
+  express.static(photoCardImageDirectory, {
+    dotfiles: 'deny',
+    index: false,
+  }),
+);
+
 registerHealthRoutes(apiRouter);
 registerAuthRoutes(apiRouter);
+registerPhotoCardRoutes(apiRouter);
 registerInventoryRoutes(apiRouter);
 registerListingRoutes(apiRouter);
 registerPointBoxRoutes(apiRouter);
