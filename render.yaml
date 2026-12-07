@@ -5,7 +5,6 @@ services:
     plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: "sh -c 'npm run db:deploy && npm start'"
     initialDeployHook: npm run db:seed
     healthCheckPath: /api/health
     envVars:

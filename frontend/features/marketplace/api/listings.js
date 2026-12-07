@@ -1,23 +1,21 @@
-import { listingResponses, listingScenario } from '../mocks/listings'
+import { apiClient } from '@/shared/api/client'
 
-// 실제 API 연결 시 이 함수 내부를 GET /api/listings 요청으로 교체한다.
-export async function getListings({ limit }, { signal } = {}) {
-  await new Promise((resolve) => setTimeout(resolve, 300))
-  signal?.throwIfAborted()
+export function getListings({ sort = 'newest', limit = 20 } = {}, { signal } = {}) {
+  const query = new URLSearchParams({ sort, limit })
 
-  const response = listingResponses[listingScenario]
+  return apiClient(`/listings?${query}`, { signal })
+}
 
-  if (response.error) {
-    const error = new Error(response.error.message)
-    error.code = response.error.code
-    throw error
-  }
+// 판매글 ID로 가격, 재고 등 판매 상세를 조회한다.
+export function getListing(listingId, { signal } = {}) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}`, { signal })
+}
 
-  // P0는 최신순 첫 묶음만 조회한다. 정렬 조작·다음 묶음 조회는 P1 범위다.
-  return {
-    data: {
-      items: response.data.items.slice(0, limit),
-      nextCursor: response.data.nextCursor,
-    },
-  }
+// 구매할 수량과 확인한 장당 가격을 서버에 보내고 구매 영수증을 받는다.
+export function purchaseListing(listingId, { quantity, expectedUnitPrice }, isCurrentSession) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}/purchases`, {
+    method: 'POST',
+    body: { quantity, expectedUnitPrice },
+    isCurrentSession,
+  })
 }

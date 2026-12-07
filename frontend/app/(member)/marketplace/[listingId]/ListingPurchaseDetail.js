@@ -1,27 +1,26 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
-import { createMockPurchaseApi, mockBuyerStartingBalance } from '../../../../features/marketplace/mocks/purchase'
-import { cancelMockListing, updateMockListing } from '../../../../features/marketplace/mocks/listingDetail'
-import {
-  closeMockPendingOffers,
-  getMockReceivedOffers,
-  resolveMockReceivedOffer,
-} from '../../../../features/marketplace/mocks/receivedOffers'
-import { cancelMockSentOffer, createMockSentOffer } from '../../../../features/marketplace/mocks/sentOffers'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMe } from '@/features/auth/hooks/useMe'
+import { getInventory } from '@/features/gallery/api/inventory'
+import { listingConflictCodes, useListingDetail, useListingPurchase } from '@/features/marketplace/hooks/useListingPurchase'
+import { ApiError } from '@/shared/api/client'
+import { queryKeys } from '@/shared/queryKeys'
+import { cancelMockListing, getMockListingDetail, updateMockListing } from '@/features/marketplace/mocks/listingDetail'
+import { createMockPurchaseApi, mockBuyerStartingBalance } from '@/features/marketplace/mocks/purchase'
+import { closeMockPendingOffers, getMockReceivedOffers, resolveMockReceivedOffer } from '@/features/marketplace/mocks/receivedOffers'
+import { cancelMockSentOffer, createMockSentOffer } from '@/features/marketplace/mocks/sentOffers'
 import CardTags from './CardTags'
 import ExchangeOfferResult from './ExchangeOfferResult'
 import ListingEditDialog from './ListingEditDialog'
 import ListingTakeDownDialog from './ListingTakeDownDialog'
-import PurchaseQuantity from './PurchaseQuantity'
-import PurchaseResult from './PurchaseResult'
 import ReceivedOffers from './ReceivedOffers'
 import SentOffers from './SentOffers'
+import PurchaseQuantity from './PurchaseQuantity'
+import PurchaseResult from './PurchaseResult'
 import styles from './page.module.scss'
-
-const refreshListingCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
 
 // 판매 중인 내 카드에 관리 버튼을 배치하고, 판매가 끝났으면 현재 상태를 보여준다.
 function SellerActions({ listing, onSave, onTakeDown }) {
@@ -37,10 +36,14 @@ function SellerActions({ listing, onSave, onTakeDown }) {
   )
 }
 
-// 구매자에게 현재 판매 상태에 맞춰 구매 폼이나 구매 불가 안내를 보여준다.
-function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, onPurchaseResult }) {
+// 판매자에게는 내 판매글 안내를, 구매자에게는 판매 상태에 맞는 안내나 구매 폼을 보여준다.
+// 구매 조건이 바뀌어 재조회한 경우에는 폼을 유지해 선택한 수량과 안내를 보여준다.
+function ListingAction({ listing, ...purchaseProps }) {
+  if (listing.isOwner) {
+    return <p className={styles.owner}>내 판매글</p>
+  }
 
-  if (!refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
+  if (!purchaseProps.refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
     return (
       <p className={styles.unavailable}>
         {listing.status === 'SOLD_OUT' ? '품절된 포토카드예요.' : '현재 구매할 수 없어요.'}
@@ -48,14 +51,40 @@ function ListingAction({ listing, buyerPointBalance, refreshNotice, onPurchase, 
     )
   }
 
+  return <PurchaseQuantity listing={listing} {...purchaseProps} />
+}
+
+// 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
+function ExchangeInfo({ listing }) {
+  const { wantedDescription, wantedGrade, wantedGenre } = listing
+  if (!wantedDescription && !wantedGrade && !wantedGenre) return null
+
   return (
-    <PurchaseQuantity
-      listing={listing}
-      buyerPointBalance={buyerPointBalance}
-      refreshNotice={refreshNotice}
-      onPurchase={onPurchase}
-      onPurchaseResult={onPurchaseResult}
-    />
+    <section className={styles.exchange} aria-labelledby="exchange-title">
+      <h2 id="exchange-title">교환 희망 정보</h2>
+      <div className={styles.exchangeDetails}>
+        {wantedDescription && <p>{wantedDescription}</p>}
+        <CardTags grade={wantedGrade} genre={wantedGenre} />
+      </div>
+      {!listing.isOwner && (
+        <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
+      )}
+    </section>
+  )
+}
+
+// 모바일 뒤로가기 버튼과 데스크톱 마켓플레이스 링크를 보여준다.
+function ListingNavigation() {
+  return (
+    <>
+      <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
+        <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
+          <img src="/marketplace/detail-back.svg" alt="" />
+        </Link>
+        <span>마켓플레이스</span>
+      </nav>
+      <Link className={styles.breadcrumb} href="/marketplace">마켓플레이스</Link>
+    </>
   )
 }
 
@@ -73,15 +102,235 @@ function SellerExchangeInfo({ listing }) {
   )
 }
 
-// 판매 상세와 구매 결과를 같은 주소에서 보여주고, 응답에 따라 판매 정보와 잔액을 갱신한다.
-export default function ListingPurchaseDetail({ initialListing }) {
+// 판매 카드의 사진과 현재 가격·수량을 보여주고 역할에 맞는 버튼을 배치한다.
+function ListingDetails({ listing, children }) {
+  const { card } = listing
+  return (
+    <>
+      <h1 className={styles.title}>{card.name}</h1>
+      <article className={styles.layout}>
+        <div className={styles.photo}>
+          <img
+            src={card.imageUrl}
+            alt={card.name}
+          />
+        </div>
+        <div className={styles.detail}>
+          <div className={styles.metadata}>
+            <CardTags grade={card.grade} genre={card.genre} />
+            <span className={styles.seller}>{listing.sellerNickname}</span>
+          </div>
+          <p className={styles.description}>{card.description}</p>
+          <dl className={styles.metrics}>
+            <div>
+              <dt>가격</dt>
+              <dd><strong>{listing.unitPrice.toLocaleString('ko-KR')} P</strong></dd>
+            </div>
+            <div>
+              <dt>잔여</dt>
+              <dd>
+                <strong aria-label={`판매 잔여 ${listing.remainingQuantity}장`}>{listing.remainingQuantity}</strong>
+                {' / '}
+                <span aria-label={`전체 발행 ${card.issuedQuantity}장`}>{card.issuedQuantity}</span>
+              </dd>
+            </div>
+          </dl>
+          {children}
+        </div>
+      </article>
+    </>
+  )
+}
+
+// 판매글을 열 수 없을 때 상세 대신 안내를 표시한다.
+function ListingNotFound() {
+  return <p className={styles.unavailable} role="alert">판매글을 찾을 수 없어요.</p>
+}
+
+// 판매 상세를 조회하고 선택한 구매 수량과 구매 결과 화면을 관리한다.
+function ApiListingDetail({ listingId }) {
+  const queryClient = useQueryClient()
+  const listingQuery = useListingDetail(listingId)
+  const { me, error: meError, isFetching: isMeFetching, refetch: refetchMe } = useMe()
+  const purchase = useListingPurchase(listingId)
+  const [result, setResult] = useState(null)
+  const [quantity, setQuantity] = useState(1)
+  const [refreshNotice, setRefreshNotice] = useState(null)
+  const [listingMissing, setListingMissing] = useState(false)
+  // 판매 상세와 잔액은 조회 Hook에서 읽고, 선택한 수량과 결과는 화면 상태에 저장한다.
+  const listing = listingQuery.data
+  const card = listing?.card
+  const meKey = queryKeys.me
+  const meQuery = queryClient.getQueryCache().find({ queryKey: meKey, exact: true })
+
+  // 요청을 시작한 뒤 로그인 세션이 바뀌었으면 이전 응답을 화면과 캐시에 반영하지 않는다.
+  function isCurrentSession() {
+    return Boolean(me) &&
+      queryClient.getQueryCache().find({ queryKey: meKey, exact: true }) === meQuery &&
+      queryClient.getQueryData(meKey)?.id === me.id
+  }
+
+  // 갤러리를 첫 페이지부터 조회해 이 카드의 표시 수량을 찾는다.
+  async function findInventoryQuantity(cardId) {
+    const pageSize = 20
+    let page = 1
+    while (isCurrentSession()) {
+      const params = { sort: 'newest', page, pageSize }
+      const inventory = await queryClient.fetchQuery({
+        queryKey: queryKeys.inventory.list(params),
+        queryFn: ({ signal }) => getInventory(params, { signal }),
+      })
+      const item = inventory.items.find((entry) => entry.card.id === cardId)
+      if (item) return item.visibleQuantity
+      if (inventory.items.length === 0 || inventory.page * inventory.pageSize >= inventory.totalItems) return 0
+      page += 1
+    }
+  }
+
+  // 응답이 끊기면 잔액, 갤러리 보유 수량, 판매 잔여 수량을 다시 조회한다.
+  // 구매 성공 여부는 구매 API가 반환한 영수증으로 확인한다.
+  async function refreshPurchaseStatus() {
+    if (!isCurrentSession()) return
+    setResult((current) => ({ ...current, recovery: null }))
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all, refetchType: 'none' })
+
+    try {
+      const [member, latestListing, visibleQuantity] = await Promise.all([
+        refetchMe({ throwOnError: true }),
+        listingQuery.refetch({ throwOnError: true }),
+        findInventoryQuantity(card.id),
+      ])
+
+      if (!isCurrentSession()) return
+      setRefreshNotice('다시 구매하기 전에 방금 확인한 잔액과 보유 수량을 확인해 주세요.')
+      setResult((current) => ({
+        ...current,
+        recovery: {
+          pointBalance: member.data.pointBalance,
+          visibleQuantity,
+          remainingQuantity: latestListing.data.remainingQuantity,
+        },
+      }))
+    } catch {
+      if (!isCurrentSession()) return
+      setResult((current) => ({ ...current, recovery: { error: '현재 잔액과 수량을 불러오지 못했어요.' } }))
+    }
+  }
+
+  // 구매를 요청하고 결과 화면을 연다. 실패하면 선택한 수량을 유지한다.
+  async function handlePurchase(input) {
+    if (!isCurrentSession()) return
+
+    try {
+      const receipt = await purchase.mutateAsync({ input, isCurrentSession })
+      if (!isCurrentSession()) return
+      setQuantity(1)
+      setRefreshNotice(null)
+      setResult({ card, data: receipt })
+    } catch (error) {
+      if (!isCurrentSession() || error.code === 'AUTH_REQUIRED') return
+
+      // 서버가 처리했는지 알 수 없으면 구매를 다시 보내지 않고 현재 정보를 확인한다.
+      if (!(error instanceof ApiError) || error.status >= 500) {
+        setResult({ card, quantity: input.quantity, outcome: 'unknown' })
+        void refreshPurchaseStatus()
+        return
+      }
+
+      if (error.code === 'LISTING_NOT_FOUND') setListingMissing(true)
+      if (listingConflictCodes.includes(error.code) || error.code === 'INSUFFICIENT_POINTS') {
+        setRefreshNotice(error.message)
+      }
+      setResult({ card, quantity: input.quantity, error })
+    }
+  }
+
+  // 구매 결과를 닫고 상세로 돌아간다.
+  function closePurchaseResult() {
+    setResult(null)
+  }
+
+  // 상세 조회에 실패했을 때 최신 판매 정보를 다시 요청한다.
+  function retryListing() {
+    void listingQuery.refetch()
+  }
+
+  // 포인트 조회에 실패했을 때 현재 잔액을 다시 요청한다.
+  function retryPointBalance() {
+    void refetchMe()
+  }
+
+  const notFound = listingMissing || listingQuery.error?.code === 'LISTING_NOT_FOUND'
+  const isRefreshing = listingQuery.isFetching || Boolean(refreshNotice && isMeFetching)
+  const isBlocked = isRefreshing || listingQuery.isError || Boolean(refreshNotice && meError)
+
+  return (
+    <>
+      {result && (
+        <PurchaseResult
+          card={result.card}
+          result={result}
+          onClose={closePurchaseResult}
+          onRefresh={refreshPurchaseStatus}
+        />
+      )}
+      <main className={styles.page} hidden={Boolean(result)}>
+        <ListingNavigation />
+        {notFound ? (
+          <ListingNotFound />
+        ) : listingQuery.isPending ? (
+          <p className={styles.unavailable} role="status">판매 정보를 불러오고 있어요.</p>
+        ) : (
+          <>
+            {listingQuery.isError && (
+              <div className={styles.unavailable} role="alert">
+                <p>판매 정보를 불러오지 못했어요.</p>
+                <button type="button" onClick={retryListing} disabled={listingQuery.isFetching}>
+                  다시 불러오기
+                </button>
+              </div>
+            )}
+            {listing && (
+              <>
+                <ListingDetails listing={listing}>
+                  <ListingAction
+                  listing={listing}
+                  quantity={quantity}
+                  setQuantity={setQuantity}
+                  buyerPointBalance={me?.pointBalance}
+                  refreshNotice={refreshNotice}
+                  onPurchase={handlePurchase}
+                  isPending={purchase.isPending}
+                  isBlocked={isBlocked}
+                  isRefreshing={isRefreshing}
+                  />
+                </ListingDetails>
+                <ExchangeInfo listing={listing} />
+                {refreshNotice && meError && (
+                  <div className={styles.unavailable} role="alert">
+                    <p>현재 잔액을 불러오지 못했어요.</p>
+                    <button type="button" onClick={retryPointBalance} disabled={isMeFetching}>다시 불러오기</button>
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  )
+}
+
+// Mock 판매·교환 응답을 화면 상태에 저장하고 구매·교환 결과를 같은 주소에서 보여준다.
+function MockListingDetail({ initialListing }) {
   const [purchaseApi] = useState(() => createMockPurchaseApi(initialListing))
   const [listing, setListing] = useState(initialListing)
   const [offers, setOffers] = useState(() => getMockReceivedOffers(initialListing).data.items)
   const [buyerPointBalance, setBuyerPointBalance] = useState(mockBuyerStartingBalance)
+  const [quantity, setQuantity] = useState(1)
+  const [isPurchasing, setIsPurchasing] = useState(false)
   const [result, setResult] = useState(null)
   const [exchangeResult, setExchangeResult] = useState(null)
-  const [lastPurchaseId, setLastPurchaseId] = useState(null)
   const [refreshNotice, setRefreshNotice] = useState(null)
   const { card } = listing
 
@@ -135,164 +384,144 @@ export default function ListingPurchaseDetail({ initialListing }) {
     return response
   }
 
-  // 구매 결과나 재조회에서 품절이 확인되면 대기 제안도 종료한다.
-  function refreshBuyerListing(latestListing) {
+  // 현재 판매 정보를 반영하고 품절됐으면 대기 중인 제안을 종료한다.
+  function applyMockPurchaseListing(latestListing) {
     setListing(latestListing)
-    if (latestListing.status !== 'ACTIVE') {
-      setOffers((current) => closeMockPendingOffers(current, latestListing))
-    }
+    if (latestListing.status === 'ACTIVE') return
+
+    setOffers((current) => closeMockPendingOffers(current, latestListing))
   }
 
-  // 구매 응답이 끊기면 현재 잔액, 보유 수량, 판매 상태를 다시 조회한다.
-  // 조회 값은 다른 거래로도 바뀔 수 있으므로 이번 구매의 성공 여부는 확정하지 않는다.
-  async function refreshPurchaseStatus() {
+  // 응답이 끊긴 뒤 다시 조회한 잔액·보유 수량·재고를 구매 결과에 표시한다.
+  async function refreshMockPurchaseStatus() {
     setResult((current) => ({ ...current, recovery: null }))
 
     try {
-      const [member, inventory, latestListing] = await Promise.all([
+      const [member, latestListing, inventory] = await Promise.all([
         purchaseApi.getMe(),
-        purchaseApi.getInventory(),
         purchaseApi.getListing(),
+        purchaseApi.getInventory(),
       ])
-      const inventoryItem = inventory.data.items.find((item) => item.card.id === latestListing.data.card.id)
-      const recovery = {
-        pointBalance: member.data.pointBalance,
-        visibleQuantity: inventoryItem?.visibleQuantity ?? 0,
-        remainingQuantity: latestListing.data.remainingQuantity,
-      }
+      const item = inventory.data.items.find((entry) => entry.card.id === card.id)
 
-      setBuyerPointBalance(recovery.pointBalance)
-      refreshBuyerListing(latestListing.data)
+      setBuyerPointBalance(member.data.pointBalance)
+      applyMockPurchaseListing(latestListing.data)
       setRefreshNotice('다시 구매하기 전에 방금 확인한 잔액과 보유 수량을 확인해 주세요.')
-      setResult((current) => ({ ...current, recovery }))
+      setResult((current) => ({
+        ...current,
+        recovery: {
+          pointBalance: member.data.pointBalance,
+          visibleQuantity: item?.visibleQuantity ?? 0,
+          remainingQuantity: latestListing.data.remainingQuantity,
+        },
+      }))
     } catch {
       setResult((current) => ({ ...current, recovery: { error: '현재 잔액과 수량을 불러오지 못했어요.' } }))
     }
   }
 
-  // 구매 결과를 먼저 표시하고, 성공이면 잔액과 재고를 반영한다. 가격이나 재고가 바뀌었으면 판매 정보를 다시 읽는다.
-  async function handlePurchaseResult(response) {
-    setResult(response)
+  // Mock 구매에 성공하면 수량을 1장으로 돌리고, 실패하면 고른 수량을 유지한다.
+  async function handleMockPurchase(input) {
+    setIsPurchasing(true)
+    try {
+      const { data, error } = await purchaseApi.purchase(input)
+      if (error) {
+        const listingChanged = listingConflictCodes.includes(error.code)
+        if (listingChanged) {
+          const latestListing = await purchaseApi.getListing()
+          applyMockPurchaseListing(latestListing.data)
+        }
+        if (listingChanged || error.code === 'INSUFFICIENT_POINTS') {
+          setRefreshNotice(error.message)
+        }
+        setResult({ card, quantity: input.quantity, error })
+        return
+      }
 
-    if (response.outcome === 'unknown') {
-      await refreshPurchaseStatus()
-      return
-    }
-
-    if (response.data) {
-      const remainingQuantity = response.data.listingRemainingQuantity
-      // 성공한 주문 ID로 구매 폼의 key를 바꿔 다음 구매 수량을 기본값 1장으로 되돌린다.
-      setLastPurchaseId(response.data.id)
-      setBuyerPointBalance(response.data.buyerPointBalance)
-      refreshBuyerListing({
-        ...listing,
-        remainingQuantity,
-        status: remainingQuantity === 0 ? 'SOLD_OUT' : listing.status,
-      })
+      const latestListing = await purchaseApi.getListing()
+      applyMockPurchaseListing(latestListing.data)
+      setBuyerPointBalance(data.buyerPointBalance)
+      setQuantity(1)
       setRefreshNotice(null)
-      return
+      setResult({ card, data })
+    } catch {
+      setResult({ card, quantity: input.quantity, outcome: 'unknown' })
+      void refreshMockPurchaseStatus()
+    } finally {
+      setIsPurchasing(false)
     }
-
-    if (!refreshListingCodes.includes(response.error.code)) return
-
-    const refreshed = await purchaseApi.getListing()
-    refreshBuyerListing(refreshed.data)
-    setRefreshNotice(response.error.message)
   }
 
-  // 교환 결과 화면을 닫고 보낸 제안을 확인할 수 있는 상세로 돌아간다.
+  // 구매 결과를 닫고 판매 상세로 돌아간다.
+  function closePurchaseResult() {
+    setResult(null)
+  }
+
+  // 교환 결과를 닫고 보낸 제안을 확인할 수 있는 상세로 돌아간다.
   function closeExchangeResult() {
     setExchangeResult(null)
-  }
-
-  // 결과를 닫고 상세 화면으로 돌아간다. 상세 화면을 숨겨 두는 동안에도 실패 전 선택한 수량은 유지된다.
-  function returnToDetail() {
-    setResult(null)
   }
 
   return (
     <>
       {result && (
         <PurchaseResult
-          card={card}
+          card={result.card}
           result={result}
-          onClose={returnToDetail}
-          onRefresh={refreshPurchaseStatus}
+          onClose={closePurchaseResult}
+          onRefresh={refreshMockPurchaseStatus}
         />
       )}
       {exchangeResult && <ExchangeOfferResult result={exchangeResult} onClose={closeExchangeResult} />}
       <main className={styles.page} hidden={Boolean(result || exchangeResult)}>
-        <nav className={styles.mobileNav} aria-label="판매 상세 탐색">
-          <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기">
-            <img src="/marketplace/detail-back.svg" alt="" />
-          </Link>
-          <span>마켓플레이스</span>
-        </nav>
-        <Link className={styles.breadcrumb} href="/marketplace">마켓플레이스</Link>
-        <h1 className={styles.title}>{card.name}</h1>
-        <article className={styles.layout}>
-          <div className={styles.photo}>
-            <Image
-              src={card.imageUrl}
-              alt={card.name}
-              fill
-              loading="eager"
-              sizes="(min-width: 1520px) 960px, (min-width: 1024px) 65vw, (min-width: 744px) 50vw, 100vw"
-            />
-          </div>
-          <div className={styles.detail}>
-            <div className={styles.metadata}>
-              <CardTags grade={card.grade} genre={card.genre} />
-              <span className={styles.seller}>{listing.sellerNickname}</span>
-            </div>
-            <p className={styles.description}>{card.description}</p>
-            <dl className={styles.metrics}>
-              <div>
-                <dt>가격</dt>
-                <dd><strong>{listing.unitPrice.toLocaleString('ko-KR')} P</strong></dd>
-              </div>
-              <div>
-                <dt>잔여</dt>
-                <dd>
-                  <strong aria-label={`판매 잔여 ${listing.remainingQuantity}장`}>{listing.remainingQuantity}</strong>
-                  {' / '}
-                  <span aria-label={`전체 발행 ${card.issuedQuantity}장`}>{card.issuedQuantity}</span>
-                </dd>
-              </div>
-            </dl>
-            {listing.isOwner ? (
-              <>
-                <SellerExchangeInfo listing={listing} />
-                <SellerActions
-                  listing={listing}
-                  onSave={handleSaveListing}
-                  onTakeDown={handleTakeDownListing}
-                />
-              </>
-            ) : (
-              <ListingAction
-                key={lastPurchaseId ?? listing.id}
-                listing={listing}
-                buyerPointBalance={buyerPointBalance}
-                refreshNotice={refreshNotice}
-                onPurchase={purchaseApi.purchase}
-                onPurchaseResult={handlePurchaseResult}
-              />
-            )}
-          </div>
-        </article>
-        {listing.isOwner
-          ? <ReceivedOffers offers={offers} onResolve={handleResolveOffer} />
-          : (
-            <SentOffers
+        <ListingNavigation />
+        <ListingDetails listing={listing}>
+          {listing.isOwner ? (
+            <>
+              <SellerExchangeInfo listing={listing} />
+              <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} />
+            </>
+          ) : (
+            <ListingAction
               listing={listing}
-              offers={offers}
-              onPropose={handleProposeOffer}
-              onCancel={handleCancelSentOffer}
-              onResult={setExchangeResult}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              buyerPointBalance={buyerPointBalance}
+              refreshNotice={refreshNotice}
+              onPurchase={handleMockPurchase}
+              isPending={isPurchasing}
             />
           )}
+        </ListingDetails>
+        {listing.isOwner ? (
+          <ReceivedOffers offers={offers} onResolve={handleResolveOffer} />
+        ) : (
+          <SentOffers
+            listing={listing}
+            offers={offers}
+            onPropose={handleProposeOffer}
+            onCancel={handleCancelSentOffer}
+            onResult={setExchangeResult}
+          />
+        )}
       </main>
     </>
   )
+}
+
+// 시연용 판매 ID는 Mock 화면을 열고, 일반 판매 ID는 실제 상세 API로 조회한다.
+export default function ListingPurchaseDetail({ listingId }) {
+  const scenario = getMockListingDetail(listingId)
+  if (!scenario) return <ApiListingDetail listingId={listingId} />
+
+  if (scenario.error) {
+    return (
+      <main className={styles.page}>
+        <ListingNavigation />
+        <ListingNotFound />
+      </main>
+    )
+  }
+
+  return <MockListingDetail initialListing={scenario.data} />
 }

@@ -1,17 +1,49 @@
+'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import SharedHeader from '../../shared/components/SharedHeader'
+import { useMe } from '@/features/auth/hooks/useMe'
+import { logout } from '@/features/auth/api/authApi'
+import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
+  const router = useRouter()
+  const { me } = useMe()
+  const queryClient = useQueryClient()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+
+  async function handleLogout() {
+    setLogoutError('')
+    setIsLoggingOut(true)
+
+    try {
+      await logout()
+      await queryClient.cancelQueries({ queryKey: queryKeys.member })
+      queryClient.removeQueries({ queryKey: queryKeys.member })
+      router.replace('/login')
+    } catch (error) {
+      setLogoutError(error.message)
+    } finally {
+      setIsLoggingOut(false)
+    }
+  }
+
   return (
     <SharedHeader className="member-header">
       <div className={styles.account}>
-        <span className={styles.points}>1,540 P</span>
+        <span className={styles.points}>
+          {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
+        </span>
         <button type="button" className={styles.notification} aria-label="알림" disabled>
           <span className={styles.bell} aria-hidden="true" />
         </button>
         <details className={styles.profile}>
-          <summary className={styles.nickname}>유디</summary>
+          <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">
             <ul>
               <li><Link href="/marketplace">마켓플레이스</Link></li>
@@ -21,7 +53,15 @@ export default function MemberHeader() {
           </nav>
         </details>
         <span className={styles.divider} aria-hidden="true" />
-        <button type="button" className={styles.logout} disabled>로그아웃</button>
+        <button
+          type="button"
+          className={styles.logout}
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+        >
+          {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
+        </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     </SharedHeader>
   )

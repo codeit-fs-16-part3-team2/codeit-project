@@ -55,11 +55,12 @@ const listings = [
   },
 ]
 
-// 판매 ID에 맞는 개발용 매물을 반환한다. 다른 회원에게는 취소된 판매글을 숨긴다.
+// 시연용 ID만 찾아 반환한다. 다른 회원의 취소 판매글에는 상세를 제공하지 않는다.
 export function getMockListingDetail(listingId) {
   const listing = listings.find((item) => item.id === listingId)
+  if (!listing) return null
 
-  if (!listing || (listing.status === 'CANCELED' && !listing.isOwner)) {
+  if (listing.status === 'CANCELED' && !listing.isOwner) {
     return { error: { code: 'LISTING_NOT_FOUND', message: '판매글을 찾을 수 없어요.' } }
   }
 

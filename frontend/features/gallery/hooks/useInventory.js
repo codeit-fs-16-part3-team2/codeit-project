@@ -10,6 +10,5 @@ export function useInventory() {
   return useQuery({
     queryKey: queryKeys.inventory.list(params),
     queryFn: ({ signal }) => getInventory(params, { signal }),
-    select: (response) => response.data,
   })
 }
