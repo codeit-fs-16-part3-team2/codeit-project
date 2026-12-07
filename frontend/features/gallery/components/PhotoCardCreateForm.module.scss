@@ -1,0 +1,60 @@
+@use '../../../shared/styles/tokens';
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 24px tokens.$auth-form-gutter-mobile;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$auth-label-gap;
+}
+
+.label {
+  color: tokens.$color-gray-200;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.field input,
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 4px;
+  background-color: tokens.$color-black;
+  color: tokens.$color-white;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.error {
+  margin: 0;
+  color: tokens.$color-red;
+  font-size: 14px;
+}
+
+.submit {
+  padding: 14px;
+  border: none;
+  border-radius: 4px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
