@@ -19,20 +19,21 @@ function toInventoryItemDto(row) {
   };
 }
 
-async function getMyInventory(userId, { page, pageSize }) {
-  const rows = await inventoryRepository.findUserInventories(userId);
-  const visibleItems = rows
-    .map(toInventoryItemDto)
-    .filter((item) => item.visibleQuantity > 0);
-
-  const startIndex = (page - 1) * pageSize;
-  const items = visibleItems.slice(startIndex, startIndex + pageSize);
-
-  return {
-    items,
+async function getMyInventory(userId, { q, grade, genre, sort, page, pageSize }) {
+  const { rows, totalItems } = await inventoryRepository.findUserInventories(userId, {
+    q,
+    grade,
+    genre,
+    sort,
     page,
     pageSize,
-    totalItems: visibleItems.length,
+  });
+
+  return {
+    items: rows.map(toInventoryItemDto),
+    page,
+    pageSize,
+    totalItems,
   };
 }
 

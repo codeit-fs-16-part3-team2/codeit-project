@@ -1,0 +1,76 @@
+# ISS-BE-08 마이 갤러리 검색·필터·정렬·페이지 확인용 요청
+#
+# 사전 조건:
+# 1. 루트 .env 설정(WEB_ORIGIN=http://localhost:3000, PORT=10000)
+# 2. Docker 실행 및 시드 완료:
+#    docker compose build backend
+#    docker compose up -d db
+#    docker compose run --rm backend npm run db:deploy
+#    docker compose run --rm backend npm run db:seed
+#    docker compose up -d backend
+#
+# 위에서부터 Send Request를 순서대로 실행해 주세요.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 기본 갤러리 조회 - 최근 획득순, 첫 페이지 (기대: 200)
+# visibleQuantity가 1 이상인 항목만 포함되는지, totalItems가 조건 적용 후 항목 수인지 확인합니다.
+# @name newestPage1
+GET {{base}}/me/inventory?sort=newest&page=1&pageSize=2
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. 카드 이름 부분 검색 (기대: 200)
+# 시드 카드 이름의 일부와 일치하는 결과만 반환되는지 확인합니다.
+GET {{base}}/me/inventory?q=%EC%8B%9C%EB%93%9C
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 04. 등급 필터 (기대: 200)
+GET {{base}}/me/inventory?grade=COMMON
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 05. 장르 필터 (기대: 200)
+GET {{base}}/me/inventory?genre=%EC%95%A8%EB%B2%94
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 06. 검색과 등급·장르 필터 함께 적용 (기대: 200)
+GET {{base}}/me/inventory?q=%EC%8B%9C%EB%93%9C&grade=COMMON&genre=%EC%95%A8%EB%B2%94
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 07. 오래된 획득순 (기대: 200)
+GET {{base}}/me/inventory?sort=oldest&page=1&pageSize=2
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 08. 다음 페이지 (기대: 200)
+# 02번 응답과 다른 항목이 반환되는지 확인합니다.
+GET {{base}}/me/inventory?sort=newest&page=2&pageSize=2
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 09. 허용되지 않은 등급 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/inventory?grade=MYTHIC
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 10. 허용되지 않은 장르 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/inventory?genre=%ED%8F%AC%EC%8A%A4%ED%84%B0
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 11. 허용되지 않은 정렬 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/inventory?sort=popular
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 12. 페이지 크기 상한 초과 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/inventory?pageSize=51
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
