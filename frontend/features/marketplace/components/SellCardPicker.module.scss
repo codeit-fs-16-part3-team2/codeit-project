@@ -1,0 +1,202 @@
+@use '../../../shared/styles/tokens';
+
+.title {
+  margin: 0 0 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid tokens.$color-gray-200;
+  font-family: tokens.$font-family-heading;
+  font-size: 24px;
+  letter-spacing: tokens.$letter-spacing-heading;
+}
+
+.dialog {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: min(100%, 860px);
+  max-width: none;
+  max-height: 90dvh;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-white;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgba(tokens.$color-black, 0.8);
+  }
+}
+
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
+
+.dialogHeader {
+  position: relative;
+  padding: 16px tokens.$list-gutter-mobile 0;
+
+  .title {
+    margin: 0;
+    padding: 0 40px 12px 0;
+  }
+}
+
+.closeButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-gray-200;
+  font: inherit;
+  font-size: 24px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-main;
+    outline-offset: -4px;
+  }
+}
+
+.dialogBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px tokens.$list-gutter-mobile max(24px, env(safe-area-inset-bottom));
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 100px;
+  max-width: 240px;
+}
+
+.filter {
+  position: relative;
+
+  select {
+    appearance: none;
+    min-height: 40px;
+    padding: 0 18px 0 4px;
+    border: 0;
+    background: transparent;
+    color: tokens.$color-gray-200;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid tokens.$color-main;
+      outline-offset: 2px;
+    }
+  }
+
+  option {
+    background: tokens.$color-gray-500;
+  }
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  border-top: 3px solid tokens.$color-gray-200;
+  border-right: 3px solid transparent;
+  border-left: 3px solid transparent;
+  pointer-events: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  position: relative;
+  min-width: 0;
+
+  &:has(input:checked),
+  &:has(input:focus-visible) {
+    outline: 2px solid tokens.$color-main;
+    outline-offset: 1px;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .title {
+    font-size: 32px;
+  }
+
+  .dialogHeader {
+    padding: 32px 40px 0;
+  }
+
+  .dialogBody {
+    padding: 16px 40px 32px;
+  }
+
+  .toolbar {
+    column-gap: 32px;
+    margin-bottom: 24px;
+  }
+
+  .options {
+    gap: 16px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .dialog {
+    inset: 0;
+    max-width: calc(100% - 48px);
+    margin: auto;
+  }
+}

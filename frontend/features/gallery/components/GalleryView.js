@@ -6,6 +6,7 @@ import { useInventory } from '../hooks/useInventory'
 import GalleryCard from './GalleryCard'
 import styles from './GalleryView.module.scss'
 
+// 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
   const { data, isPending, isError, isFetching, refetch } = useInventory()
 
@@ -13,6 +14,7 @@ export default function GalleryView() {
     <main className={styles.page}>
       <div className={styles.heading}>
         <h1 className={styles.title}>마이갤러리</h1>
+        <Link href="/marketplace/sell" className={styles.sellAction}>나의 포토카드 판매하기</Link>
         <Link href="/my-gallery/create" className={styles.primaryAction}>포토카드 생성하기</Link>
       </div>
       <section className={styles.summary} aria-label="보유 포토카드 현황">
