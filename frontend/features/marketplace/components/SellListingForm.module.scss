@@ -1,0 +1,339 @@
+@use '../../../shared/styles/tokens';
+
+.form {
+  display: grid;
+  gap: 20px;
+  font-size: 14px;
+
+  input,
+  select,
+  textarea,
+  button {
+    box-sizing: border-box;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  select option {
+    background: tokens.$color-gray-500;
+    color: tokens.$color-white;
+  }
+
+  textarea {
+    min-height: 112px;
+    resize: vertical;
+  }
+
+  button {
+    min-height: 44px;
+    cursor: pointer;
+
+    &:disabled {
+      color: tokens.$color-gray-400;
+      cursor: not-allowed;
+    }
+  }
+
+  :is(input, select, textarea, button):focus-visible {
+    outline: 2px solid tokens.$color-main;
+    outline-offset: 2px;
+  }
+
+  [aria-invalid='true'] {
+    border-color: tokens.$color-red;
+  }
+}
+
+.heading {
+  min-width: 0;
+}
+
+.breadcrumb {
+  display: none;
+}
+
+.cardTitle {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid tokens.$color-gray-200;
+  font-family: tokens.$font-family-heading;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.cardDetails,
+.saleFields,
+.field,
+.exchangeOptions {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cardDetails {
+  gap: 16px;
+  align-items: start;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: tokens.$color-black;
+  color: tokens.$color-gray-300;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-200;
+}
+
+.genre {
+  padding-left: 12px;
+  border-left: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-300;
+}
+
+.seller {
+  margin-inline-start: auto;
+  font-weight: tokens.$font-weight-bold;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.grade {
+  color: tokens.$color-main;
+
+  &[data-grade='RARE'] {
+    color: tokens.$color-blue;
+  }
+
+  &[data-grade='SUPER RARE'] {
+    color: tokens.$color-purple;
+  }
+
+  &[data-grade='LEGENDARY'] {
+    color: tokens.$color-pink;
+  }
+}
+
+.field {
+  gap: 6px;
+}
+
+.selectField {
+  position: relative;
+
+  select {
+    appearance: none;
+    padding-right: 32px;
+
+    &:has(option[value='']:checked) {
+      color: tokens.$color-gray-300;
+    }
+  }
+
+  &::after {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+    border-top: 4px solid tokens.$color-white;
+    border-inline: 3px solid transparent;
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.saleField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  align-items: center;
+  gap: 6px 10px;
+
+  .error {
+    grid-column: 1 / -1;
+  }
+}
+
+.quantityControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quantity {
+  display: grid;
+  grid-template-columns: minmax(28px, 1fr) minmax(20px, 1fr) minmax(28px, 1fr);
+  flex: 1;
+  border: 1px solid tokens.$color-gray-300;
+
+  &[data-invalid='true'] {
+    border-color: tokens.$color-red;
+  }
+
+  button,
+  input {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  input {
+    text-align: center;
+  }
+}
+
+.available {
+  display: grid;
+  flex-shrink: 0;
+  color: tokens.$color-gray-300;
+  font-size: 10px;
+  white-space: nowrap;
+
+  strong {
+    color: tokens.$color-white;
+    font-size: 15px;
+  }
+}
+
+.price {
+  position: relative;
+
+  input {
+    padding-right: 30px;
+  }
+
+  span {
+    position: absolute;
+    inset: 50% 12px auto auto;
+    transform: translateY(-50%);
+    font-weight: tokens.$font-weight-bold;
+    pointer-events: none;
+  }
+}
+
+.exchange {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 36px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid tokens.$color-gray-200;
+    font-size: 18px;
+    font-weight: tokens.$font-weight-bold;
+
+    span {
+      color: tokens.$color-gray-300;
+      font-size: 14px;
+      font-weight: tokens.$font-weight-regular;
+    }
+  }
+}
+
+.error {
+  margin: 0;
+  color: tokens.$color-red;
+  font-size: 12px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid tokens.$color-gray-400;
+
+  button {
+    font-weight: tokens.$font-weight-bold;
+  }
+
+  button[type='submit'] {
+    border-color: tokens.$color-main;
+    background: tokens.$color-main;
+    color: tokens.$color-black;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .form {
+    gap: 28px;
+  }
+
+  .cardDetails,
+  .exchangeOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .exchange {
+    margin-top: 40px;
+  }
+
+  .actions {
+    gap: 20px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .breadcrumb {
+    display: block;
+    margin: 0 0 32px;
+    color: tokens.$color-gray-300;
+    font-size: 18px;
+    font-weight: tokens.$font-weight-bold;
+  }
+
+  .cardTitle {
+    font-size: 36px;
+  }
+
+  .cardDetails,
+  .exchangeOptions,
+  .actions {
+    gap: 36px;
+  }
+
+  .cardTags {
+    font-size: 18px;
+  }
+
+  .exchange {
+    margin-top: 48px;
+
+    legend {
+      font-size: 24px;
+    }
+  }
+}

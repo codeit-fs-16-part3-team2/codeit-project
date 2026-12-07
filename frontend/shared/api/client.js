@@ -13,6 +13,11 @@ export class ApiError extends Error {
   }
 }
 
+// 응답 유실이나 5xx 오류만으로는 서버가 변경 요청을 처리했는지 알 수 없다.
+export function isMutationOutcomeUnknown(error) {
+  return !(error instanceof ApiError) || error.status >= 500;
+}
+
 // ==================================================
 // 2. 인증 만료 처리 함수 등록
 // ==================================================
