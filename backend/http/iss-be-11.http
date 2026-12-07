@@ -1,0 +1,48 @@
+# ISS-BE-11 랜덤 상자 상태와 적립 API 확인
+#
+# 사전 조건:
+# - 테스트 DB와 백엔드 서버 실행
+# - WEB_ORIGIN=http://localhost:3000 설정
+# - 같은 사용자로 바로 다시 열기는 409 POINT_BOX_COOLDOWN이어야 합니다.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@email = point-box-{{$timestamp}}-{{$randomInt 100000 999999}}@example.com
+@nickname = Box{{$randomInt 1000 9999}}
+@password = PointBoxTest123!
+
+### 회원가입 (기대: 201, pointBalance: 10)
+# @name signup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "nickname": "{{nickname}}",
+  "password": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### 가입 직후 상자 상태 (기대: 200, eligible: true, nextEligibleAt: null)
+GET {{base}}/me/point-box
+Cookie: {{signup.response.headers.Set-Cookie}}
+
+### 첫 상자 열기 (기대: 200, awardedPoints: 1~5, nextEligibleAt: 약 한 시간 뒤)
+# @name openPointBox
+POST {{base}}/me/point-box/open
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+
+### 적립 후 상자 상태 (기대: 200, eligible: false)
+GET {{base}}/me/point-box
+Cookie: {{signup.response.headers.Set-Cookie}}
+
+### 쿨다운 중 재개봉 (기대: 409 POINT_BOX_COOLDOWN)
+POST {{base}}/me/point-box/open
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+
+### 적립 잔액 확인 (기대: 200, pointBalance: 10 + openPointBox.awardedPoints)
+GET {{base}}/me
+Cookie: {{signup.response.headers.Set-Cookie}}
