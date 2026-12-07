@@ -43,24 +43,66 @@ const updateListingSchema = z
     },
   );
 
-// ISS-BE-03(P0) 범위: 기본 조회(soldOut 필터, newest 정렬, 커서·limit)만 허용한다.
-// 카드 이름 검색(q), grade·genre·description 필터, oldest·priceAsc·priceDesc 정렬은
-// 후속 P1 이슈(ISS-BE-07)에서 listing.repository.js의 조회 조건과 함께 확장한다.
 const listListingsQuerySchema = z
   .object({
-    filterBy: z.enum(['soldOut']).optional(),
-    filterValue: z.enum(['true', 'false']).optional(),
-    sort: z.enum(['newest']).default('newest'),
+    q: z
+      .string()
+      .trim()
+      .transform((value) => (value.length === 0 ? undefined : value))
+      .optional(),
+    filterBy: z.enum(['grade', 'genre', 'description', 'soldOut']).optional(),
+    filterValue: z.string().trim().optional(),
+    sort: z.enum(['newest', 'oldest', 'priceAsc', 'priceDesc']).default('newest'),
     cursor: z.string().trim().min(1).optional(),
     limit: optionalPositiveIntQuery(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
   })
-  .refine(
-    (query) => (query.filterBy === undefined) === (query.filterValue === undefined),
-    {
-      message: 'filterBy와 filterValue는 함께 제공해야 합니다.',
-      path: ['filterBy'],
-    },
-  );
+  .superRefine((query, ctx) => {
+    const hasFilterBy = query.filterBy !== undefined;
+    const hasFilterValue = query.filterValue !== undefined;
+
+    if (hasFilterBy !== hasFilterValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'filterBy와 filterValue는 함께 제공해야 합니다.',
+        path: ['filterBy'],
+      });
+      return;
+    }
+
+    if (!hasFilterBy) {
+      return;
+    }
+
+    if (query.filterBy === 'grade' && !GRADES.includes(query.filterValue)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: '유효하지 않은 카드 등급 필터 값입니다.',
+        path: ['filterValue'],
+      });
+    } else if (query.filterBy === 'genre' && !GENRES.includes(query.filterValue)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: '유효하지 않은 카드 장르 필터 값입니다.',
+        path: ['filterValue'],
+      });
+    } else if (query.filterBy === 'description' && query.filterValue.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: '설명 검색어를 입력해 주세요.',
+        path: ['filterValue'],
+      });
+    } else if (
+      query.filterBy === 'soldOut' &&
+      query.filterValue !== 'true' &&
+      query.filterValue !== 'false'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: '매진 여부 필터 값은 true 또는 false여야 합니다.',
+        path: ['filterValue'],
+      });
+    }
+  });
 
 module.exports = {
   createListingSchema,

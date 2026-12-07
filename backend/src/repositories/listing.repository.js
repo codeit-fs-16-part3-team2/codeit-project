@@ -14,22 +14,66 @@ const listingDetailInclude = {
   },
 };
 
-// ISS-BE-03(P0) 범위에서는 canceledAt IS NULL, soldOut 필터, newest 커서 조건만 구성한다.
-// ISS-BE-07(P1)에서 q, grade·genre·description 필터, oldest·priceAsc·priceDesc 정렬을 추가할 때 함께 확장한다.
-function buildListingsWhere({ soldOut, cursor }) {
-  const conditions = [{ canceledAt: null }];
+const SORT_CONFIG = {
+  newest: {
+    field: 'createdAt',
+    direction: 'desc',
+    operator: 'lt',
+  },
+  oldest: {
+    field: 'createdAt',
+    direction: 'asc',
+    operator: 'gt',
+  },
+  priceAsc: {
+    field: 'unitPrice',
+    direction: 'asc',
+    operator: 'gt',
+  },
+  priceDesc: {
+    field: 'unitPrice',
+    direction: 'desc',
+    operator: 'lt',
+  },
+};
 
-  if (soldOut === true) {
-    conditions.push({ remainingQuantity: 0 });
-  } else if (soldOut === false) {
-    conditions.push({ remainingQuantity: { gt: 0 } });
+function buildListingsWhere({ q, filterBy, filterValue, sort, cursor }) {
+  const conditions = [{ canceledAt: null }];
+  const photoCardConditions = {};
+
+  if (q !== undefined) {
+    photoCardConditions.name = { contains: q, mode: 'insensitive' };
+  }
+
+  if (filterBy === 'grade') {
+    photoCardConditions.grade = filterValue;
+  } else if (filterBy === 'genre') {
+    photoCardConditions.genre = filterValue;
+  } else if (filterBy === 'description') {
+    photoCardConditions.description = { contains: filterValue, mode: 'insensitive' };
+  } else if (filterBy === 'soldOut') {
+    conditions.push(
+      filterValue === 'true'
+        ? { remainingQuantity: 0 }
+        : { remainingQuantity: { gt: 0 } },
+    );
+  }
+
+  if (Object.keys(photoCardConditions).length > 0) {
+    conditions.push({
+      inventory: {
+        photoCard: photoCardConditions,
+      },
+    });
   }
 
   if (cursor) {
+    const { field, operator } = SORT_CONFIG[sort] || SORT_CONFIG.newest;
+    const cursorValue = cursor[field];
     conditions.push({
       OR: [
-        { createdAt: { lt: cursor.createdAt } },
-        { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+        { [field]: { [operator]: cursorValue } },
+        { [field]: cursorValue, id: { [operator]: cursor.id } },
       ],
     });
   }
@@ -37,15 +81,16 @@ function buildListingsWhere({ soldOut, cursor }) {
   return { AND: conditions };
 }
 
-function getListingsOrderBy() {
-  return [{ createdAt: 'desc' }, { id: 'desc' }];
+function getListingsOrderBy(sort) {
+  const { field, direction } = SORT_CONFIG[sort] || SORT_CONFIG.newest;
+  return [{ [field]: direction }, { id: direction }];
 }
 
-async function findListings({ soldOut, cursor, limit }) {
+async function findListings({ q, filterBy, filterValue, sort, cursor, limit }) {
   return prisma.listing.findMany({
-    where: buildListingsWhere({ soldOut, cursor }),
+    where: buildListingsWhere({ q, filterBy, filterValue, sort, cursor }),
     include: listingDetailInclude,
-    orderBy: getListingsOrderBy(),
+    orderBy: getListingsOrderBy(sort),
     take: limit + 1,
   });
 }
