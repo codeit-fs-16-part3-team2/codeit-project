@@ -941,6 +941,11 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/IssuePhotoCardRequest"
+              },
+              "encoding": {
+                "image": {
+                  "contentType": "image/jpeg, image/png, image/webp"
+                }
               }
             }
           }
@@ -1001,6 +1006,55 @@
           },
           "500": {
             "$ref": "#/components/responses/INTERNAL_ERROR"
+          }
+        }
+      }
+    },
+    "/uploads/{fileName}": {
+      "get": {
+        "tags": [
+          "포토카드"
+        ],
+        "summary": "발행된 포토카드 사진 제공",
+        "operationId": "getPhotoCardImage",
+        "security": [],
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f-]+\\.(jpg|png|webp)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "발행 요청에서 업로드한 사진입니다.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "요청한 이미지 파일이 없습니다."
           }
         }
       }
@@ -3453,6 +3507,7 @@
           "issuedQuantity": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "처음 발행한 포토카드의 총 장수입니다."
           },
           "genre": {
@@ -3469,7 +3524,7 @@
           },
           "imageUrl": {
             "type": "string",
-            "description": "업로드한 카드 사진을 표시할 때 사용하는 URL입니다."
+            "description": "같은 출처의 /api/uploads 경로에서 제공하는 업로드 사진 URL입니다."
           }
         }
       },
@@ -4118,7 +4173,7 @@
           "image": {
             "type": "string",
             "format": "binary",
-            "description": "회원이 직접 찍은 사진 파일"
+            "description": "JPEG, PNG 또는 WebP 파일. 파일당 최대 5 MB."
           },
           "name": {
             "type": "string"
