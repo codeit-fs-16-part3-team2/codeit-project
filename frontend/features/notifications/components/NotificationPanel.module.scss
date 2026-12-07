@@ -1,0 +1,132 @@
+@use '../../../shared/styles/tokens';
+
+.panel {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background-color: tokens.$color-black;
+  color: tokens.$color-white;
+  font-family: tokens.$font-family-body;
+  white-space: normal;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    inset: var(--notification-top) var(--notification-right) auto auto;
+    width: 300px;
+    height: auto;
+    max-height: min(535px, calc(100dvh - var(--notification-top) - 20px));
+    background-color: tokens.$color-gray-500;
+  }
+}
+
+.mobileHeader {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  min-height: 60px;
+  place-items: center;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: tokens.$font-weight-bold;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    display: none;
+  }
+}
+
+.back {
+  position: absolute;
+  inset-inline-start: 8px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.list {
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.item {
+  box-sizing: border-box;
+  min-height: 87px;
+  padding: 20px;
+  border-bottom: 1px solid rgba(tokens.$color-white, 0.1);
+  color: tokens.$color-gray-300;
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    min-height: 107px;
+  }
+}
+
+.unread {
+  background-color: rgba(tokens.$color-white, 0.05);
+  color: tokens.$color-white;
+}
+
+.message {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  display: block;
+  margin-top: 10px;
+  color: tokens.$color-gray-300;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.empty {
+  margin: 0;
+  padding: 40px 20px;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+  text-align: center;
+}
+
+.back:focus-visible {
+  outline: 2px solid tokens.$color-main;
+  outline-offset: -3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
