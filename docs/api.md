@@ -46,7 +46,7 @@
 - 이메일은 일반적인 이메일 형식으로 검증하며, 대소문자를 구분하지 않고 중복 확인과 로그인에 적용한다.
 - 이메일은 일반적인 이메일 형식으로 검증한다. 회원가입 중복 확인과 로그인은 이메일의 대소문자를 구분하지 않는다.
 - 카드 등급은 `COMMON`, `RARE`, `SUPER RARE`, `LEGENDARY`다. 장르 허용 목록은 `앨범, 특전, 팬싸, 시즌그리팅, 팬미팅, 콘서트, MD, 콜라보, 팬클럽, 기타`다. 시드 카드, 발행, 목록 필터, 교환 희망 장르에 같은 목록을 적용한다.
-- 포토카드 발행은 로그인 회원이 `multipart/form-data`로 직접 찍은 사진과 `name, minimumPrice, grade, issuedQuantity, genre, description`을 제출한다. `minimumPrice`는 0~10,000의 정수, `issuedQuantity`는 양의 정수다. 성공 시 카드와 동일 수량의 발행자 보유 기록을 함께 생성하고, 응답의 `imageUrl`로 업로드된 사진을 제공한다. 월별 생성 횟수와 카드별 최대 발행량 검사는 심화 기능이며 기본 기능에서는 제한하지 않는다.
+- 포토카드 발행은 로그인 회원이 `multipart/form-data`로 직접 찍은 사진과 `name, minimumPrice, grade, issuedQuantity, genre, description`을 제출한다. `minimumPrice`는 0~10,000의 정수, `issuedQuantity`는 1~10의 정수다. 한 회원은 `Asia/Seoul` 기준 월마다 서로 다른 포토카드를 최대 3종 발행할 수 있으며, 한 달은 매월 1일 00:00부터 다음 달 1일 00:00 직전까지다. 성공 시 카드와 동일 수량의 발행자 보유 기록을 함께 생성하고, 응답의 `imageUrl`로 업로드된 사진을 제공한다. 수량 입력 위반은 `400 VALIDATION_ERROR`, 월간 종류 한도 초과는 `409 PHOTO_CARD_MONTHLY_LIMIT_REACHED`를 반환한다.
 - 가입에 실패하면 화면에 이메일과 닉네임을 유지하고 비밀번호와 비밀번호 확인을 비운다. 구매에 실패하면 선택 수량을 유지한다. 가격·재고가 바뀌었으면 판매 상세를 다시 조회해 최신 값을 보여주고, 현재 조건에서 구매할 수 있는 수량을 사용자가 다시 확인한 뒤 재요청한다.
 - 등록·구매 수량은 양의 정수다. `minimumPrice`, 판매 장당 가격, `expectedUnitPrice`는 0~10,000의 정수이며 판매 장당 가격은 카드의 `minimumPrice` 이상이어야 한다. 구매 요청의 `expectedUnitPrice`는 화면에서 확인한 장당 가격이다. 실제 가격과 다르면 사용자가 갱신된 가격을 확인한 뒤 다시 요청한다. 여러 장 구매의 결제 총액은 장당 상한과 별개로 수량에 따라 계산한다.
 - 판매 등록의 입력 검증 실패(`400 VALIDATION_ERROR`)는 등록 화면에서 입력을 유지하고 수정한다. 입력 검증 이후 등록 처리 실패의 재시도는 실패 화면에서 시작하며, 등록 화면에서 직전 입력을 복원한다. 인증·접근 실패는 공통 접근 규칙을 따른다.
@@ -127,6 +127,7 @@
 | 409 | `INSUFFICIENT_POINTS` | 구매자 포인트가 결제액보다 적음 |
 | 409 | `EXCHANGE_ALREADY_RESOLVED` | 대기 상태를 벗어난 제안에 승인·거절·취소 요청 |
 | 409 | `POINT_BOX_COOLDOWN` | 마지막 상자를 연 뒤 한 시간이 지나지 않음 |
+| 409 | `PHOTO_CARD_MONTHLY_LIMIT_REACHED` | `Asia/Seoul` 기준 해당 월에 이미 포토카드 3종을 발행함 |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON 입력 요청에 JSON이 아닌 형식 또는 포토카드 발행 요청에 `multipart/form-data`가 아닌 형식을 사용함 |
 | 500 | `INTERNAL_ERROR` | 서버의 예기치 않은 오류. 상태 변경이 실패하면 거래 결과를 저장하지 않음 |
 
