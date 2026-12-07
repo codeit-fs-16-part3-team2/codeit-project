@@ -69,10 +69,30 @@
   }
 }
 
+.backButton {
+  display: none;
+}
+
 .dialogBody {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px tokens.$list-gutter-mobile max(24px, env(safe-area-inset-bottom));
+  scrollbar-color: tokens.$color-gray-400 transparent;
+  scrollbar-width: thin;
+}
+
+.detailsDialog {
+  --details-gutter: #{tokens.$list-gutter-mobile};
+
+  width: min(100%, 1160px);
+
+  .dialogHeader {
+    padding-inline: var(--details-gutter);
+  }
+
+  .dialogBody {
+    padding-inline: var(--details-gutter);
+  }
 }
 
 .toolbar {
@@ -153,13 +173,13 @@
   position: relative;
   min-width: 0;
 
-  &:has(input:checked),
-  &:has(input:focus-visible) {
+  &:has(button:hover),
+  &:has(button:focus-visible) {
     outline: 2px solid tokens.$color-main;
     outline-offset: 1px;
   }
 
-  input {
+  button {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -191,6 +211,22 @@
   .options {
     gap: 16px;
   }
+
+  .detailsDialog {
+    --details-gutter: #{tokens.$list-gutter-tablet};
+
+    .dialogHeader .title {
+      padding: 0 48px 0 0;
+      border-bottom: 0;
+      color: tokens.$color-gray-300;
+      font-size: 16px;
+    }
+
+    .dialogBody {
+      margin-block-end: 16px;
+      padding-block: 24px 24px;
+    }
+  }
 }
 
 @media (min-width: tokens.$breakpoint-desktop) {
@@ -198,5 +234,100 @@
     inset: 0;
     max-width: calc(100% - 48px);
     margin: auto;
+  }
+
+  .detailsDialog {
+    --details-gutter: clamp(56px, 6vw, 120px);
+
+    max-height: min(92dvh, 1000px);
+
+    .dialogHeader {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 1;
+      padding: 0;
+    }
+
+    .dialogHeader .title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .dialogBody {
+      margin-block: 42px 36px;
+      padding-block: 0;
+    }
+
+    .closeButton {
+      top: 16px;
+      right: 18px;
+    }
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) and (max-width: tokens.$breakpoint-desktop - 1px) {
+  .detailsDialog .dialogHeader::before {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 48px;
+    height: 5px;
+    border-radius: 4px;
+    background: tokens.$color-gray-400;
+    transform: translateX(-50%);
+    content: '';
+  }
+}
+
+@media (max-width: tokens.$breakpoint-tablet - 1px) {
+  .detailsDialog {
+    inset: 0;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    background: tokens.$color-black;
+
+    .dialogHeader {
+      display: grid;
+      align-items: center;
+      min-height: 56px;
+      padding: env(safe-area-inset-top, 0px) 52px 0;
+    }
+
+    .title {
+      padding: 0;
+      border-bottom: 0;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    .closeButton {
+      display: none;
+    }
+
+    .backButton {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid tokens.$color-main;
+        outline-offset: -4px;
+      }
+    }
   }
 }

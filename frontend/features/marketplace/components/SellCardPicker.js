@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import GalleryCard from '@/features/gallery/components/GalleryCard'
 import SearchBar from '@/shared/components/SearchBar'
+import SellDialog from './SellDialog'
+import SellListingForm from './SellListingForm'
 import styles from './SellCardPicker.module.scss'
 
 // 판매 가능한 카드를 검색·필터링하고 선택한 카드의 보유 기록 ID를 기억한다.
@@ -14,7 +16,31 @@ export default function SellCardPicker({ items }) {
   const sellableItems = items.filter((item) => item.availableQuantity > 0)
 
   if (sellableItems.length === 0) {
-    return <p role="status">지금 판매할 수 있는 포토카드가 없어요.</p>
+    return (
+      <SellDialog>
+        <p role="status">지금 판매할 수 있는 포토카드가 없어요.</p>
+      </SellDialog>
+    )
+  }
+
+  const selectedItem = sellableItems.find((item) => item.inventoryId === selectedInventoryId)
+
+  // 카드 선택 버튼을 누르면 선택한 카드의 판매 정보 입력 화면을 연다.
+  function handleCardSelect(event) {
+    setSelectedInventoryId(event.currentTarget.value)
+  }
+
+  // 판매 정보 입력 화면에서 검색과 필터가 유지된 카드 목록으로 돌아간다.
+  function handleBackToCards() {
+    setSelectedInventoryId('')
+  }
+
+  if (selectedItem) {
+    return (
+      <SellDialog onBack={handleBackToCards}>
+        <SellListingForm key={selectedItem.inventoryId} item={selectedItem} onBack={handleBackToCards} />
+      </SellDialog>
+    )
   }
 
   const keyword = filters.q.trim().toLowerCase()
@@ -36,13 +62,8 @@ export default function SellCardPicker({ items }) {
     setFilters((previousFilters) => ({ ...previousFilters, [name]: value }))
   }
 
-  // 방금 고른 카드의 보유 기록 ID를 저장해 선택 상태를 바꾼다.
-  function handleCardChange(event) {
-    setSelectedInventoryId(event.target.value)
-  }
-
   return (
-    <>
+    <SellDialog>
       <div className={styles.toolbar} role="group" aria-label="판매 가능한 포토카드 검색 및 필터">
         <SearchBar
           label="판매할 포토카드 이름 검색"
@@ -71,7 +92,7 @@ export default function SellCardPicker({ items }) {
         <fieldset className={styles.picker}>
           <legend className={styles.srOnly}>판매할 포토카드를 선택해 주세요.</legend>
           <ul className={styles.options}>
-            {/* 각 보유 기록을 한 번에 하나만 선택할 수 있는 항목으로 표시한다. */}
+            {/* 카드 전체를 판매 정보 입력 화면을 여는 버튼으로 사용한다. */}
             {matchingItems.map((item, index) => (
               <li key={item.inventoryId} className={styles.option}>
                 <GalleryCard
@@ -80,19 +101,17 @@ export default function SellCardPicker({ items }) {
                   showAvailableQuantity
                   showMinimumPrice={false}
                 />
-                <input
-                  type="radio"
-                  name="sell-inventory"
+                <button
+                  type="button"
                   value={item.inventoryId}
                   aria-label={`${item.card.name}, 판매 가능 ${item.availableQuantity.toLocaleString('ko-KR')}장`}
-                  checked={selectedInventoryId === item.inventoryId}
-                  onChange={handleCardChange}
+                  onClick={handleCardSelect}
                 />
               </li>
             ))}
           </ul>
         </fieldset>
       )}
-    </>
+    </SellDialog>
   )
 }
