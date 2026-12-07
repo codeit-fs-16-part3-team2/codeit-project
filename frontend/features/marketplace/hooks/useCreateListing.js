@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
 import { createListing } from '../api/listings'
 
@@ -21,19 +21,17 @@ export function useCreateListing() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
     },
-    // 현재 재고가 바뀌었거나 응답을 받지 못했으면 관련 데이터를 다시 조회한다.
+    // 등록 결과를 알 수 없으면 판매 목록과 보유 카드를 다시 조회한다.
     onError: (error, { isCurrentSession }) => {
       if (!isCurrentSession()) return
 
-      if (!(error instanceof ApiError)) {
+      if (isMutationOutcomeUnknown(error)) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+        return
       }
 
-      if (
-        !(error instanceof ApiError)
-        || error.code === 'INSUFFICIENT_AVAILABLE_QUANTITY'
-        || error.code === 'INVENTORY_NOT_FOUND'
-      ) {
+      if (error.code === 'INSUFFICIENT_AVAILABLE_QUANTITY' || error.code === 'INVENTORY_NOT_FOUND') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
       }
     },

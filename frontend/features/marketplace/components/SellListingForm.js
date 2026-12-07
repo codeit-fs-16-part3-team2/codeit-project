@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMe } from '@/features/auth/hooks/useMe'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
 import { useCreateListing } from '../hooks/useCreateListing'
 import { getSellListingErrors, MAX_WANTED_DESCRIPTION_LENGTH } from './sellListingValidation'
@@ -138,14 +138,16 @@ export default function SellListingForm({
         quantity: listing.remainingQuantity,
       }
     } catch (error) {
-      if (!isCurrentSession() || !activeFormRef.current || error.code === 'AUTH_REQUIRED') return
+      if (!isCurrentSession() || !activeFormRef.current) return
 
-      if (['VALIDATION_ERROR', 'ORIGIN_NOT_ALLOWED', 'FORBIDDEN'].includes(error.code)) {
+      const outcomeUnknown = isMutationOutcomeUnknown(error)
+      if (!outcomeUnknown && error.code === 'AUTH_REQUIRED') return
+
+      if (!outcomeUnknown && ['VALIDATION_ERROR', 'ORIGIN_NOT_ALLOWED', 'FORBIDDEN'].includes(error.code)) {
         setValidation({ message: error.message })
         return
       }
 
-      const outcomeUnknown = !(error instanceof ApiError)
       result = {
         outcome: 'failure',
         card,
