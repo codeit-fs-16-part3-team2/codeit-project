@@ -19,3 +19,12 @@ export function purchaseListing(listingId, { quantity, expectedUnitPrice }, isCu
     isCurrentSession,
   })
 }
+
+// 변경한 가격과 교환 희망 조건을 보내고, 수정된 판매 상세를 받는다.
+export function updateListing(listingId, changes, isCurrentSession) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}`, {
+    method: 'PATCH',
+    body: changes,
+    isCurrentSession,
+  })
+}

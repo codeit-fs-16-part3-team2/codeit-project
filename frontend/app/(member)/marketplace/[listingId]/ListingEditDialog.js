@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { useRef, useState } from 'react'
+import { ApiError } from '@/shared/api/client'
 import detailStyles from './page.module.scss'
 import styles from './ListingEditDialog.module.scss'
 
@@ -18,14 +19,15 @@ function getDraft(listing) {
 }
 
 // 폼의 값을 API 형식으로 바꾸고, 실제로 변경된 필드만 반환한다.
-function getListingChanges(draft, listing) {
+function getListingChanges(draft, listing, canEditQuantity) {
   const fields = {
-    totalSaleQuantity: draft.totalSaleQuantity,
     unitPrice: Number(draft.unitPrice),
     wantedGrade: draft.wantedGrade || null,
     wantedGenre: draft.wantedGenre || null,
     wantedDescription: draft.wantedDescription || null,
   }
+
+  if (canEditQuantity) fields.totalSaleQuantity = draft.totalSaleQuantity
 
   const changes = {}
   // 지운 희망 조건은 null로 보내고, 값을 그대로 둔 항목은 요청에서 뺀다.
@@ -50,10 +52,13 @@ function OptionalSelect({ label, name, options, value, onChange }) {
 }
 
 // 판매 상세의 현재 값으로 수정 화면을 열고, 저장 결과에 따라 화면을 닫거나 오류를 표시한다.
-export default function ListingEditDialog({ listing, onSave }) {
+export default function ListingEditDialog({ listing, onSave, canEditQuantity = false }) {
   const dialogRef = useRef(null)
+  const originalListingRef = useRef(listing)
+  const savingRef = useRef(false)
   const [draft, setDraft] = useState(() => getDraft(listing))
   const [error, setError] = useState(null)
+  const [isSaving, setIsSaving] = useState(false)
   const { card, maxSaleQuantity } = listing
 
   // 취소했던 입력을 비우고, 상세에 저장된 값으로 수정 화면을 다시 연다.
@@ -61,6 +66,7 @@ export default function ListingEditDialog({ listing, onSave }) {
     const dialog = dialogRef.current
     if (!dialog || dialog.open) return
 
+    originalListingRef.current = listing
     setDraft(getDraft(listing))
     setError(null)
     dialog.showModal()
@@ -68,7 +74,14 @@ export default function ListingEditDialog({ listing, onSave }) {
 
   // 모달을 닫으면 브라우저가 수정 버튼으로 키보드 초점을 되돌린다.
   function closeEdit() {
+    if (savingRef.current) return
+
     dialogRef.current?.close()
+  }
+
+  // 저장 중에는 Esc로 모달을 닫을 수 없게 한다.
+  function handleCancel(event) {
+    if (savingRef.current) event.preventDefault()
   }
 
   // 입력의 name을 이용해 바뀐 칸 하나만 임시 저장한다.
@@ -99,20 +112,33 @@ export default function ListingEditDialog({ listing, onSave }) {
     changeQuantity(1)
   }
 
-  // 변경된 값이 있을 때만 저장하고, 실패하면 입력을 유지한 채 오류를 표시한다.
-  function handleSubmit(event) {
+  // 바뀐 항목만 저장한다. 요청 중에는 중복 요청을 막고, 실패하면 입력을 유지한다.
+  async function handleSubmit(event) {
     event.preventDefault()
-    const changes = getListingChanges(draft, listing)
+    if (savingRef.current) return
 
+    const changes = getListingChanges(draft, originalListingRef.current, canEditQuantity)
     if (Object.keys(changes).length === 0) {
       closeEdit()
       return
     }
 
-    const response = onSave(changes)
-    if (response.error) {
-      setError(response.error.message)
+    savingRef.current = true
+    setIsSaving(true)
+    setError(null)
+
+    try {
+      const response = await onSave(changes)
+      if (response?.error) {
+        setError(response.error.message)
+        return
+      }
+    } catch (requestError) {
+      setError(requestError instanceof ApiError ? requestError.message : '판매 정보를 저장하지 못했어요. 다시 시도해 주세요.')
       return
+    } finally {
+      savingRef.current = false
+      setIsSaving(false)
     }
 
     closeEdit()
@@ -121,18 +147,18 @@ export default function ListingEditDialog({ listing, onSave }) {
   return (
     <>
       <button type="button" aria-haspopup="dialog" onClick={openEdit}>수정하기</button>
-      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="listing-edit-title">
+      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="listing-edit-title" onCancel={handleCancel}>
         <form className={styles.form} onSubmit={handleSubmit}>
           <header className={styles.header}>
             <h2 id="listing-edit-title">수정하기</h2>
-            <button className={styles.close} type="button" aria-label="수정 화면 닫기" onClick={closeEdit}>
+            <button className={styles.close} type="button" aria-label="수정 화면 닫기" disabled={isSaving} onClick={closeEdit}>
               <img src="/marketplace/purchase-close.svg" alt="" />
             </button>
           </header>
           <h3 className={styles.cardName}>{card.name}</h3>
           <div className={styles.summary}>
             <div className={styles.photo}>
-              <Image src={card.imageUrl} alt={card.name} fill sizes="(min-width: 768px) 420px, 100vw" />
+              <Image src={card.imageUrl} alt={card.name} fill unoptimized sizes="(min-width: 768px) 420px, 100vw" />
             </div>
             <div className={styles.sale}>
               <div className={styles.metadata}>
@@ -143,24 +169,26 @@ export default function ListingEditDialog({ listing, onSave }) {
                 </div>
                 <span>{listing.sellerNickname}</span>
               </div>
-              <div className={styles.row}>
-                <span id="total-sale-quantity-label">총 판매 수량</span>
-                <div className={styles.quantity} role="group" aria-labelledby="total-sale-quantity-label" aria-describedby="total-sale-quantity-limit">
-                  <div className={styles.quantityControls}>
-                    <button type="button" aria-label="판매 수량 줄이기" disabled={draft.totalSaleQuantity <= 1} onClick={decreaseQuantity}>
-                      <img src="/marketplace/purchase-minus.svg" alt="" />
-                    </button>
-                    <output aria-label="총 판매 수량">{draft.totalSaleQuantity}</output>
-                    <button type="button" aria-label="판매 수량 늘리기" disabled={draft.totalSaleQuantity >= maxSaleQuantity} onClick={increaseQuantity}>
-                      <img src="/marketplace/purchase-plus.svg" alt="" />
-                    </button>
+              {canEditQuantity && (
+                <div className={styles.row}>
+                  <span id="total-sale-quantity-label">총 판매 수량</span>
+                  <div className={styles.quantity} role="group" aria-labelledby="total-sale-quantity-label" aria-describedby="total-sale-quantity-limit">
+                    <div className={styles.quantityControls}>
+                      <button type="button" aria-label="판매 수량 줄이기" disabled={isSaving || draft.totalSaleQuantity <= 1} onClick={decreaseQuantity}>
+                        <img src="/marketplace/purchase-minus.svg" alt="" />
+                      </button>
+                      <output aria-label="총 판매 수량">{draft.totalSaleQuantity}</output>
+                      <button type="button" aria-label="판매 수량 늘리기" disabled={isSaving || draft.totalSaleQuantity >= maxSaleQuantity} onClick={increaseQuantity}>
+                        <img src="/marketplace/purchase-plus.svg" alt="" />
+                      </button>
+                    </div>
+                    <span className={styles.quantityLimit}>
+                      <span aria-hidden="true">/ {maxSaleQuantity}</span>
+                      <small id="total-sale-quantity-limit">최대 {maxSaleQuantity}장</small>
+                    </span>
                   </div>
-                  <span className={styles.quantityLimit}>
-                    <span aria-hidden="true">/ {maxSaleQuantity}</span>
-                    <small id="total-sale-quantity-limit">최대 {maxSaleQuantity}장</small>
-                  </span>
                 </div>
-              </div>
+              )}
               <label className={styles.row}>
                 장당 가격
                 <span className={styles.price}>
@@ -171,6 +199,7 @@ export default function ListingEditDialog({ listing, onSave }) {
                     max={10000}
                     step={1}
                     required
+                    disabled={isSaving}
                     value={draft.unitPrice}
                     onChange={handleChange}
                   />
@@ -179,7 +208,7 @@ export default function ListingEditDialog({ listing, onSave }) {
               </label>
             </div>
           </div>
-          <fieldset className={styles.wishes}>
+          <fieldset className={styles.wishes} disabled={isSaving}>
             <legend>교환 희망 정보</legend>
             <div className={styles.wishChoices}>
               <OptionalSelect label="등급" name="wantedGrade" options={grades} value={draft.wantedGrade} onChange={handleChange} />
@@ -192,8 +221,8 @@ export default function ListingEditDialog({ listing, onSave }) {
           </fieldset>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
-            <button type="button" onClick={closeEdit}>취소하기</button>
-            <button type="submit">수정하기</button>
+            <button type="button" onClick={closeEdit} disabled={isSaving}>취소하기</button>
+            <button type="submit" disabled={isSaving}>{isSaving ? '저장 중…' : '수정하기'}</button>
           </div>
         </form>
       </dialog>

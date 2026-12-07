@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { getInventory } from '@/features/gallery/api/inventory'
+import { useListingUpdate } from '@/features/marketplace/hooks/useListingUpdate'
 import { listingConflictCodes, useListingDetail, useListingPurchase } from '@/features/marketplace/hooks/useListingPurchase'
 import { ApiError } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
@@ -30,7 +31,7 @@ function SellerActions({ listing, onSave, onTakeDown }) {
 
   return (
     <div className={styles.sellerActions}>
-      <ListingEditDialog listing={listing} onSave={onSave} />
+      <ListingEditDialog listing={listing} onSave={onSave} canEditQuantity />
       <ListingTakeDownDialog onTakeDown={onTakeDown} />
     </div>
   )
@@ -153,6 +154,7 @@ function ApiListingDetail({ listingId }) {
   const listingQuery = useListingDetail(listingId)
   const { me, error: meError, isFetching: isMeFetching, refetch: refetchMe } = useMe()
   const purchase = useListingPurchase(listingId)
+  const update = useListingUpdate(listingId)
   const [result, setResult] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [refreshNotice, setRefreshNotice] = useState(null)
@@ -168,6 +170,15 @@ function ApiListingDetail({ listingId }) {
     return Boolean(me) &&
       queryClient.getQueryCache().find({ queryKey: meKey, exact: true }) === meQuery &&
       queryClient.getQueryData(meKey)?.id === me.id
+  }
+
+  // 현재 로그인 상태에서 수정 요청을 보내고, 훅이 판매 상세를 다시 읽을 때까지 기다린다.
+  async function handleSaveListing(changes) {
+    if (!isCurrentSession()) {
+      return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
+    }
+
+    await update.mutateAsync({ changes, isCurrentSession })
   }
 
   // 갤러리를 첫 페이지부터 조회해 이 카드의 표시 수량을 찾는다.
@@ -293,17 +304,23 @@ function ApiListingDetail({ listingId }) {
             {listing && (
               <>
                 <ListingDetails listing={listing}>
-                  <ListingAction
-                  listing={listing}
-                  quantity={quantity}
-                  setQuantity={setQuantity}
-                  buyerPointBalance={me?.pointBalance}
-                  refreshNotice={refreshNotice}
-                  onPurchase={handlePurchase}
-                  isPending={purchase.isPending}
-                  isBlocked={isBlocked}
-                  isRefreshing={isRefreshing}
-                  />
+                  {listing.isOwner && listing.status === 'ACTIVE' ? (
+                    <div className={styles.sellerActions}>
+                      <ListingEditDialog listing={listing} onSave={handleSaveListing} />
+                    </div>
+                  ) : (
+                    <ListingAction
+                      listing={listing}
+                      quantity={quantity}
+                      setQuantity={setQuantity}
+                      buyerPointBalance={me?.pointBalance}
+                      refreshNotice={refreshNotice}
+                      onPurchase={handlePurchase}
+                      isPending={purchase.isPending}
+                      isBlocked={isBlocked}
+                      isRefreshing={isRefreshing}
+                    />
+                  )}
                 </ListingDetails>
                 <ExchangeInfo listing={listing} />
                 {refreshNotice && meError && (
