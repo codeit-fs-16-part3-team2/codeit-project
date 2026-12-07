@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useMe } from '@/features/auth/hooks/useMe'
+import { ApiError } from '@/shared/api/client'
+import { queryKeys } from '@/shared/queryKeys'
+import { useCreateListing } from '../hooks/useCreateListing'
 import { getSellListingErrors, MAX_WANTED_DESCRIPTION_LENGTH } from './sellListingValidation'
 import styles from './SellListingForm.module.scss'
 
@@ -9,23 +14,50 @@ const grades = ['COMMON', 'RARE', 'SUPER RARE', 'LEGENDARY']
 const genres = ['앨범', '특전', '팬싸', '시즌그리팅', '팬미팅', '콘서트', 'MD', '콜라보', '팬클럽', '기타']
 
 // 선택한 카드의 판매 조건을 입력받고 오류가 있으면 같은 화면에서 수정할 수 있게 한다.
-export default function SellListingForm({ item, onBack }) {
+export default function SellListingForm({
+  item,
+  onBack,
+  initialValues,
+  isSubmitting,
+  onSubmittingChange,
+  isCheckingInventory,
+  hasInventoryError,
+}) {
   const { card, availableQuantity } = item
   const { me } = useMe()
-  const [quantity, setQuantity] = useState('1')
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const submitRef = useRef(false)
+  const activeFormRef = useRef(false)
+  const [quantity, setQuantity] = useState(initialValues?.quantity ?? '1')
   const [validation, setValidation] = useState(null)
   const [imageFailed, setImageFailed] = useState(false)
   const headingRef = useRef(null)
+  const errorRef = useRef(null)
   const id = useId()
   const errors = validation?.errors ?? {}
+  const errorMessage = validation?.message
   const numericQuantity = Number(quantity)
-  const canDecreaseQuantity = Number.isInteger(numericQuantity) && numericQuantity > 1
+  const canDecreaseQuantity = availableQuantity > 0 && Number.isInteger(numericQuantity) && numericQuantity > 1
   const canIncreaseQuantity = Number.isInteger(numericQuantity) && numericQuantity >= 1 && numericQuantity < availableQuantity
+  const { mutateAsync } = useCreateListing()
+  const isSubmitBlocked = isSubmitting || isCheckingInventory || hasInventoryError || availableQuantity === 0
 
   // 모달에서 카드 목록이 입력 폼으로 바뀌면 폼 제목에 키보드 초점을 둔다.
   useEffect(function focusListingHeading() {
+    activeFormRef.current = true
     headingRef.current?.focus()
+
+    // 폼이 닫힌 뒤 응답이 와도 사용자를 다른 화면으로 이동시키지 않는다.
+    return function deactivateForm() {
+      activeFormRef.current = false
+    }
   }, [])
+
+  // API가 돌려준 입력 오류를 바로 읽고 수정할 수 있도록 초점을 옮긴다.
+  useEffect(function focusValidationMessage() {
+    if (errorMessage) errorRef.current?.focus()
+  }, [errorMessage])
 
   // 수량 입력값을 저장해 직접 입력한 값도 증감 버튼에 반영한다.
   function handleQuantityChange(event) {
@@ -58,9 +90,10 @@ export default function SellListingForm({ item, onBack }) {
     setImageFailed(true)
   }
 
-  // 폼의 현재 값을 검사하고 첫 번째 오류가 있는 입력란으로 초점을 옮긴다.
-  function handleSubmit(event) {
+  // 입력을 확인하고 서버 응답에 따라 오류를 표시하거나 등록 결과로 이동한다.
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (!me || submitRef.current || isSubmitBlocked) return
 
     const form = event.currentTarget
     const values = Object.fromEntries(new FormData(form))
@@ -73,7 +106,63 @@ export default function SellListingForm({ item, onBack }) {
       return
     }
 
-    setValidation({ isValid: true })
+    const draft = { inventoryId: item.inventoryId, ...values }
+    const description = values.wantedDescription.trim()
+    const input = {
+      inventoryId: item.inventoryId,
+      quantity: Number(values.quantity),
+      unitPrice: Number(values.unitPrice),
+      ...(values.wantedGrade && { wantedGrade: values.wantedGrade }),
+      ...(values.wantedGenre && { wantedGenre: values.wantedGenre }),
+      ...(description && { wantedDescription: description }),
+    }
+    const meQuery = queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true })
+    submitRef.current = true
+    onSubmittingChange(true)
+    setValidation(null)
+
+    // 요청을 시작한 회원의 세션이 끝났으면 늦게 도착한 결과를 버린다.
+    function isCurrentSession() {
+      return queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true }) === meQuery
+        && queryClient.getQueryData(queryKeys.me)?.id === me.id
+    }
+
+    let result
+    try {
+      const listing = await mutateAsync({ input, isCurrentSession })
+      if (!isCurrentSession() || !activeFormRef.current) return
+
+      result = {
+        outcome: 'success',
+        card: listing.card,
+        quantity: listing.remainingQuantity,
+      }
+    } catch (error) {
+      if (!isCurrentSession() || !activeFormRef.current || error.code === 'AUTH_REQUIRED') return
+
+      if (['VALIDATION_ERROR', 'ORIGIN_NOT_ALLOWED', 'FORBIDDEN'].includes(error.code)) {
+        setValidation({ message: error.message })
+        return
+      }
+
+      const outcomeUnknown = !(error instanceof ApiError)
+      result = {
+        outcome: 'failure',
+        card,
+        quantity: input.quantity,
+        ...(outcomeUnknown
+          ? { outcomeUnknown, message: '판매 등록 결과를 확인하지 못했어요. 마켓플레이스에서 새로 등록된 판매글이 있는지 확인해 주세요.' }
+          : { message: error.message, draft }),
+      }
+    } finally {
+      if (!result) {
+        submitRef.current = false
+        if (activeFormRef.current) onSubmittingChange(false)
+      }
+    }
+
+    queryClient.setQueryData(queryKeys.listings.registration, { ...result, memberId: me.id })
+    router.replace(`/marketplace/sell/${result.outcome}`)
   }
 
   return (
@@ -125,6 +214,7 @@ export default function SellListingForm({ item, onBack }) {
                 name="unitPrice"
                 inputMode="numeric"
                 placeholder="숫자만 입력"
+                defaultValue={initialValues?.unitPrice}
                 aria-invalid={Boolean(errors.unitPrice)}
                 aria-describedby={errors.unitPrice ? `${id}-price-error` : undefined}
               />
@@ -139,7 +229,7 @@ export default function SellListingForm({ item, onBack }) {
         <div className={styles.exchangeOptions}>
           <label className={`${styles.field} ${styles.selectField}`}>
             등급
-            <select name="wantedGrade" defaultValue="">
+            <select name="wantedGrade" defaultValue={initialValues?.wantedGrade ?? ''}>
               <option value="">등급을 선택해 주세요</option>
               {/* 계약에서 허용하는 교환 희망 등급을 선택지로 보여준다. */}
               {grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
@@ -147,7 +237,7 @@ export default function SellListingForm({ item, onBack }) {
           </label>
           <label className={`${styles.field} ${styles.selectField}`}>
             장르
-            <select name="wantedGenre" defaultValue="">
+            <select name="wantedGenre" defaultValue={initialValues?.wantedGenre ?? ''}>
               <option value="">장르를 선택해 주세요</option>
               {/* 계약에서 허용하는 교환 희망 장르를 선택지로 보여준다. */}
               {genres.map((genre) => <option key={genre} value={genre}>{genre}</option>)}
@@ -160,6 +250,7 @@ export default function SellListingForm({ item, onBack }) {
             id={`${id}-description`}
             name="wantedDescription"
             rows={4}
+            defaultValue={initialValues?.wantedDescription}
             maxLength={MAX_WANTED_DESCRIPTION_LENGTH}
             placeholder="설명을 입력해 주세요"
             aria-invalid={Boolean(errors.wantedDescription)}
@@ -168,10 +259,11 @@ export default function SellListingForm({ item, onBack }) {
           {errors.wantedDescription && <p id={`${id}-description-error`} className={styles.error} role="alert">{errors.wantedDescription}</p>}
         </div>
       </fieldset>
-      {validation?.isValid && <p className={styles.feedback} role="status">판매 정보를 확인했어요.</p>}
+      {errorMessage && <p className={styles.error} ref={errorRef} tabIndex={-1} role="alert">{errorMessage}</p>}
+      {availableQuantity === 0 && <p className={styles.error} role="status">이 카드는 현재 판매할 수 없어요. 다른 카드를 선택해 주세요.</p>}
       <div className={styles.actions}>
-        <button type="button" onClick={onBack}>취소하기</button>
-        <button type="submit">판매하기</button>
+        <button type="button" onClick={onBack} disabled={isSubmitting}>취소하기</button>
+        <button type="submit" disabled={isSubmitBlocked}>{isSubmitting ? '등록 중…' : '판매하기'}</button>
       </div>
     </form>
   )

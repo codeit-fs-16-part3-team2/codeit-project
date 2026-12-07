@@ -73,6 +73,34 @@
   display: none;
 }
 
+.inventoryNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  p {
+    margin: 0;
+    color: tokens.$color-red;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid tokens.$color-gray-300;
+    background: transparent;
+    color: tokens.$color-white;
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  }
+}
+
 .dialogBody {
   overflow-y: auto;
   overscroll-behavior: contain;

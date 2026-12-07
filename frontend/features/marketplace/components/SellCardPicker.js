@@ -1,44 +1,81 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMe } from '@/features/auth/hooks/useMe'
 import GalleryCard from '@/features/gallery/components/GalleryCard'
 import SearchBar from '@/shared/components/SearchBar'
+import { queryKeys } from '@/shared/queryKeys'
 import SellDialog from './SellDialog'
 import SellListingForm from './SellListingForm'
 import styles from './SellCardPicker.module.scss'
 
 // 판매 가능한 카드를 검색·필터링하고 선택한 카드의 보유 기록 ID를 기억한다.
-export default function SellCardPicker({ items }) {
-  const [selectedInventoryId, setSelectedInventoryId] = useState('')
+export default function SellCardPicker({ items, inventoryNotice, isInventoryUpdating }) {
+  const queryClient = useQueryClient()
+  const { me } = useMe()
+  // 실패 화면에서 재시도를 선택한 경우에만 현재 회원의 직전 입력을 읽는다.
+  const [retryResult, setRetryResult] = useState(() => {
+    const result = queryClient.getQueryData(queryKeys.listings.registration)
+    return result?.retryRequested && result.memberId === me?.id ? result : null
+  })
+  const [selection, setSelection] = useState(() => retryResult && {
+    inventoryId: retryResult.draft.inventoryId,
+    card: retryResult.card,
+  })
   const [filters, setFilters] = useState({ q: '', grade: '', genre: '' })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // 재시도 입력을 한 번만 복원해 이후 새 등록을 시작할 때 가져오지 않게 한다.
+  useEffect(function consumeRetryRequest() {
+    if (!retryResult || queryClient.getQueryData(queryKeys.listings.registration) !== retryResult) return
+
+    queryClient.setQueryData(queryKeys.listings.registration, { ...retryResult, retryRequested: false })
+  }, [queryClient, retryResult])
 
   // 교환 대기 중인 수량을 제외한 판매 가능 수량을 기준으로 거른다.
   const sellableItems = items.filter((item) => item.availableQuantity > 0)
-
-  if (sellableItems.length === 0) {
-    return (
-      <SellDialog>
-        <p role="status">지금 판매할 수 있는 포토카드가 없어요.</p>
-      </SellDialog>
-    )
-  }
-
-  const selectedItem = sellableItems.find((item) => item.inventoryId === selectedInventoryId)
+  // 보유 목록에서 사라진 카드도 입력을 유지해 판매 가능 수량이 0장임을 보여준다.
+  const selectedItem = selection && (
+    items.find((item) => item.inventoryId === selection.inventoryId)
+    ?? { ...selection, availableQuantity: 0 }
+  )
 
   // 카드 선택 버튼을 누르면 선택한 카드의 판매 정보 입력 화면을 연다.
   function handleCardSelect(event) {
-    setSelectedInventoryId(event.currentTarget.value)
+    setRetryResult(null)
+    setSelection(sellableItems.find((item) => item.inventoryId === event.currentTarget.value))
   }
 
   // 판매 정보 입력 화면에서 검색과 필터가 유지된 카드 목록으로 돌아간다.
   function handleBackToCards() {
-    setSelectedInventoryId('')
+    setRetryResult(null)
+    setSelection(null)
   }
 
   if (selectedItem) {
     return (
-      <SellDialog onBack={handleBackToCards}>
-        <SellListingForm key={selectedItem.inventoryId} item={selectedItem} onBack={handleBackToCards} />
+      <SellDialog onBack={handleBackToCards} isSubmitting={isSubmitting}>
+        {inventoryNotice}
+        <SellListingForm
+          key={selectedItem.inventoryId}
+          item={selectedItem}
+          onBack={handleBackToCards}
+          initialValues={retryResult?.draft}
+          isSubmitting={isSubmitting}
+          onSubmittingChange={setIsSubmitting}
+          isCheckingInventory={isInventoryUpdating}
+          hasInventoryError={Boolean(inventoryNotice)}
+        />
+      </SellDialog>
+    )
+  }
+
+  if (sellableItems.length === 0) {
+    return (
+      <SellDialog>
+        {inventoryNotice}
+        <p role="status">지금 판매할 수 있는 포토카드가 없어요.</p>
       </SellDialog>
     )
   }
@@ -64,6 +101,7 @@ export default function SellCardPicker({ items }) {
 
   return (
     <SellDialog>
+      {inventoryNotice}
       <div className={styles.toolbar} role="group" aria-label="판매 가능한 포토카드 검색 및 필터">
         <SearchBar
           label="판매할 포토카드 이름 검색"

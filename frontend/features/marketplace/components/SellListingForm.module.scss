@@ -262,12 +262,8 @@
   }
 }
 
-.error,
-.feedback {
-  margin: 0;
-}
-
 .error {
+  margin: 0;
   color: tokens.$color-red;
   font-size: 12px;
 }
