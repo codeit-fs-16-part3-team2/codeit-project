@@ -13,8 +13,8 @@
 # http://localhost 환경에서도 이어서 요청할 수 있도록 각 요청에 로그인/가입 응답의 Set-Cookie를 직접 참조합니다.
 # 위에서부터 Send Request를 순서대로 실행해 주세요.
 
-@base = https://codeit-project-part3-api.onrender.com
-@origin = https://codeit-project-psi.vercel.app/
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
 @sellerEmail = seed-seller@example.com
 @sellerPassword = SeedPassword1!
 @buyerEmail = iss-be-03-buyer-{{$timestamp}}@example.com
