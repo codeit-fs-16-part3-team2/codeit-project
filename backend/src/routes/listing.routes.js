@@ -8,6 +8,7 @@ const {
 const {
   createListingSchema,
   purchaseListingSchema,
+  updateListingSchema,
   listListingsQuerySchema,
 } = require('../validators/listing.validator');
 
@@ -34,6 +35,20 @@ function registerListingRoutes(apiRouter) {
     requireJson,
     validateBody(purchaseListingSchema),
     listingController.purchaseListing,
+  );
+  apiRouter.patch(
+    '/listings/:listingId',
+    requireAllowedOrigin,
+    requireAuth,
+    requireJson,
+    validateBody(updateListingSchema),
+    listingController.updateListing,
+  );
+  apiRouter.post(
+    '/listings/:listingId/cancel',
+    requireAllowedOrigin,
+    requireAuth,
+    listingController.cancelListing,
   );
 }
 

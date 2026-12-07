@@ -197,9 +197,94 @@ async function purchaseListing(listingId, buyerId, input) {
   return purchase;
 }
 
+function assertMutableOwnerListing(listing, userId, forbiddenMessage, unavailableMessage) {
+  if (listing.inventory.userId !== userId) {
+    throw new ForbiddenError(forbiddenMessage);
+  }
+
+  if (listing.canceledAt || listing.remainingQuantity === 0) {
+    throw new ConflictError(unavailableMessage, 'LISTING_UNAVAILABLE');
+  }
+}
+
+async function updateListing(listingId, userId, input) {
+  if (!UUID_REGEX.test(listingId)) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  const updated = await listingRepository.updateListingWithLock({
+    listingId,
+    prepareUpdateData: (listing) => {
+      assertMutableOwnerListing(
+        listing,
+        userId,
+        '자신의 판매글만 수정할 수 있습니다.',
+        '수정할 수 없는 판매글입니다.',
+      );
+
+      if (
+        input.unitPrice !== undefined &&
+        input.unitPrice < listing.inventory.photoCard.minimumPrice
+      ) {
+        throw new BadRequestError(
+          '판매 가격은 카드 최소 가격 이상이어야 합니다.',
+          'VALIDATION_ERROR',
+        );
+      }
+
+      const data = {};
+      if (input.unitPrice !== undefined) {
+        data.unitPrice = input.unitPrice;
+      }
+      if (input.wantedGrade !== undefined) {
+        data.wantedGrade = input.wantedGrade;
+      }
+      if (input.wantedGenre !== undefined) {
+        data.wantedGenre = input.wantedGenre;
+      }
+      if (input.wantedDescription !== undefined) {
+        data.wantedDescription = input.wantedDescription;
+      }
+      return data;
+    },
+  });
+
+  if (!updated) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  return toListingDetailDto(updated, userId);
+}
+
+async function cancelListing(listingId, userId) {
+  if (!UUID_REGEX.test(listingId)) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  const canceled = await listingRepository.cancelListingWithLock({
+    listingId,
+    validateCancel: (listing) => {
+      assertMutableOwnerListing(
+        listing,
+        userId,
+        '자신의 판매글만 취소할 수 있습니다.',
+        '취소할 수 없는 판매글입니다.',
+      );
+    },
+  });
+
+  if (!canceled) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  return toListingDetailDto(canceled, userId);
+}
+
 module.exports = {
   listListings,
   getListingDetail,
   createListing,
   purchaseListing,
+  updateListing,
+  cancelListing,
 };
