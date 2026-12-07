@@ -3,6 +3,7 @@ const registerAuthRoutes = require('./auth.routes');
 const registerHealthRoutes = require('./health.routes');
 const registerInventoryRoutes = require('./inventory.routes');
 const registerListingRoutes = require('./listing.routes');
+const registerExchangeOfferRoutes = require('./exchange-offer.routes');
 const registerPhotoCardRoutes = require('./photo-card.routes');
 const { photoCardImageDirectory } = require('../utils/photo-card-storage');
 const registerPointBoxRoutes = require('./point-box.routes');
@@ -23,6 +24,7 @@ registerAuthRoutes(apiRouter);
 registerPhotoCardRoutes(apiRouter);
 registerInventoryRoutes(apiRouter);
 registerListingRoutes(apiRouter);
+registerExchangeOfferRoutes(apiRouter);
 registerPointBoxRoutes(apiRouter);
 
 apiRouter.use((req, _res, next) => {
