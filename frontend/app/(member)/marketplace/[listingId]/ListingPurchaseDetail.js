@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { getInventory } from '@/features/gallery/api/inventory'
+import { useListingCancel } from '@/features/marketplace/hooks/useListingCancel'
 import { useListingUpdate } from '@/features/marketplace/hooks/useListingUpdate'
 import { listingConflictCodes, useListingDetail, useListingPurchase } from '@/features/marketplace/hooks/useListingPurchase'
 import { ApiError } from '@/shared/api/client'
@@ -24,26 +25,22 @@ import PurchaseResult from './PurchaseResult'
 import styles from './page.module.scss'
 
 // 판매 중인 내 카드에 관리 버튼을 배치하고, 판매가 끝났으면 현재 상태를 보여준다.
-function SellerActions({ listing, onSave, onTakeDown }) {
+function SellerActions({ listing, onSave, onTakeDown, canEditQuantity = false }) {
   const { status } = listing
   if (status === 'CANCELED') return <p className={styles.unavailable} role="status">취소된 판매글이에요.</p>
   if (status === 'SOLD_OUT') return <p className={styles.unavailable}>품절된 포토카드예요.</p>
 
   return (
     <div className={styles.sellerActions}>
-      <ListingEditDialog listing={listing} onSave={onSave} canEditQuantity />
+      <ListingEditDialog listing={listing} onSave={onSave} canEditQuantity={canEditQuantity} />
       <ListingTakeDownDialog onTakeDown={onTakeDown} />
     </div>
   )
 }
 
-// 판매자에게는 내 판매글 안내를, 구매자에게는 판매 상태에 맞는 안내나 구매 폼을 보여준다.
+// 구매자에게 판매 상태에 맞는 안내나 구매 폼을 보여준다.
 // 구매 조건이 바뀌어 재조회한 경우에는 폼을 유지해 선택한 수량과 안내를 보여준다.
 function ListingAction({ listing, ...purchaseProps }) {
-  if (listing.isOwner) {
-    return <p className={styles.owner}>내 판매글</p>
-  }
-
   if (!purchaseProps.refreshNotice && (listing.status !== 'ACTIVE' || listing.remainingQuantity < 1)) {
     return (
       <p className={styles.unavailable}>
@@ -155,6 +152,7 @@ function ApiListingDetail({ listingId }) {
   const { me, error: meError, isFetching: isMeFetching, refetch: refetchMe } = useMe()
   const purchase = useListingPurchase(listingId)
   const update = useListingUpdate(listingId)
+  const takeDown = useListingCancel(listingId)
   const [result, setResult] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [refreshNotice, setRefreshNotice] = useState(null)
@@ -179,6 +177,15 @@ function ApiListingDetail({ listingId }) {
     }
 
     await update.mutateAsync({ changes, isCurrentSession })
+  }
+
+  // 현재 로그인에서 판매 취소를 요청하고 상세의 취소 상태를 다시 읽을 때까지 기다린다.
+  async function handleTakeDownListing() {
+    if (!isCurrentSession()) {
+      return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
+    }
+
+    await takeDown.mutateAsync({ isCurrentSession })
   }
 
   // 갤러리를 첫 페이지부터 조회해 이 카드의 표시 수량을 찾는다.
@@ -304,10 +311,8 @@ function ApiListingDetail({ listingId }) {
             {listing && (
               <>
                 <ListingDetails listing={listing}>
-                  {listing.isOwner && listing.status === 'ACTIVE' ? (
-                    <div className={styles.sellerActions}>
-                      <ListingEditDialog listing={listing} onSave={handleSaveListing} />
-                    </div>
+                  {listing.isOwner ? (
+                    <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} />
                   ) : (
                     <ListingAction
                       listing={listing}
@@ -496,7 +501,7 @@ function MockListingDetail({ initialListing }) {
           {listing.isOwner ? (
             <>
               <SellerExchangeInfo listing={listing} />
-              <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} />
+              <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} canEditQuantity />
             </>
           ) : (
             <ListingAction

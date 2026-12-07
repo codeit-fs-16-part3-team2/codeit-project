@@ -37,3 +37,11 @@ export function updateListing(listingId, changes, isCurrentSession) {
     isCurrentSession,
   })
 }
+
+// 판매 취소를 요청하고 취소 상태가 반영된 판매 상세를 받는다.
+export function cancelListing(listingId, isCurrentSession) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}/cancel`, {
+    method: 'POST',
+    isCurrentSession,
+  })
+}
