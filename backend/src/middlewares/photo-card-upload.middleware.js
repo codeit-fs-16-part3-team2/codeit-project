@@ -1,4 +1,4 @@
-const { Readable } = require('node:stream');
+const multer = require('multer');
 const { z } = require('zod');
 const {
   BadRequestError,
@@ -7,10 +7,8 @@ const {
 const { GRADES, GENRES, MIN_PRICE, MAX_PRICE } = require('../constants/photo-card.constants');
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-const MAX_MULTIPART_REQUEST_BYTES = MAX_IMAGE_SIZE_BYTES + 1024 * 1024;
+const MAX_FIELD_SIZE_BYTES = 1024 * 1024;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
-class MultipartTooLargeError extends Error {}
 
 const integerField = z
   .string()
@@ -27,49 +25,23 @@ const photoCardFieldsSchema = z.object({
   description: z.string(),
 });
 
-function readMultipartForm(req) {
-  let rejectOversizedRequest;
-  const oversizedRequest = new Promise((_, reject) => {
-    rejectOversizedRequest = reject;
-  });
-  let requestSize = 0;
-  const body = Readable.toWeb(req).pipeThrough(new TransformStream({
-    transform(chunk, controller) {
-      requestSize += chunk.byteLength;
-      if (requestSize > MAX_MULTIPART_REQUEST_BYTES) {
-        const error = new MultipartTooLargeError();
-        rejectOversizedRequest(error);
-        controller.error(error);
-        return;
-      }
+const uploadPhotoCard = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_IMAGE_SIZE_BYTES,
+    fieldSize: MAX_FIELD_SIZE_BYTES,
+    files: 1,
+    fields: 6,
+    parts: 7,
+  },
+}).single('image');
 
-      controller.enqueue(chunk);
-    },
-  }));
-  const request = new Request('http://localhost/', {
-    method: 'POST',
-    headers: { 'content-type': req.get('content-type') },
-    body,
-    duplex: 'half',
-  });
-
-  return Promise.race([request.formData(), oversizedRequest]);
-}
-
-function getSingleFormValue(formData, name) {
-  const values = formData.getAll(name);
-  if (values.length !== 1) {
+function getSingleFormValue(fields, name) {
+  const value = fields[name];
+  if (typeof value !== 'string') {
     throw new BadRequestError(`'${name}' 필드는 한 번만 제공해야 합니다.`, 'VALIDATION_ERROR');
   }
-  return values[0];
-}
-
-function isUploadedFile(value) {
-  return value !== null
-    && typeof value === 'object'
-    && typeof value.arrayBuffer === 'function'
-    && typeof value.size === 'number'
-    && typeof value.type === 'string';
+  return value;
 }
 
 function detectImageFormat(buffer) {
@@ -100,7 +72,7 @@ function detectImageFormat(buffer) {
   return null;
 }
 
-async function parsePhotoCardUpload(req, _res, next) {
+function parsePhotoCardUpload(req, res, next) {
   if (!req.is('multipart/form-data')) {
     return next(
       new UnsupportedMediaTypeError(
@@ -109,46 +81,49 @@ async function parsePhotoCardUpload(req, _res, next) {
     );
   }
 
-  try {
-    const formData = await readMultipartForm(req);
-    const image = getSingleFormValue(formData, 'image');
-    if (!isUploadedFile(image)) {
-      throw new BadRequestError('사진 파일을 확인해 주세요.', 'VALIDATION_ERROR');
-    }
-    if (image.size > MAX_IMAGE_SIZE_BYTES) {
-      throw new BadRequestError('사진 파일은 5 MB 이하여야 합니다.', 'VALIDATION_ERROR');
-    }
-
-    const fields = photoCardFieldsSchema.parse({
-      name: getSingleFormValue(formData, 'name'),
-      minimumPrice: getSingleFormValue(formData, 'minimumPrice'),
-      grade: getSingleFormValue(formData, 'grade'),
-      issuedQuantity: getSingleFormValue(formData, 'issuedQuantity'),
-      genre: getSingleFormValue(formData, 'genre'),
-      description: getSingleFormValue(formData, 'description'),
-    });
-    const imageBuffer = Buffer.from(await image.arrayBuffer());
-    const imageFormat = detectImageFormat(imageBuffer);
-
-    if (!imageFormat) {
-      throw new UnsupportedMediaTypeError('JPEG, PNG 또는 WebP 사진을 업로드해 주세요.');
+  uploadPhotoCard(req, res, (error) => {
+    if (error) {
+      if (error instanceof multer.MulterError) {
+        const message = error.code === 'LIMIT_FILE_SIZE'
+          ? '사진 파일은 5 MB 이하여야 합니다.'
+          : 'multipart/form-data 입력을 확인해 주세요.';
+        return next(new BadRequestError(message, 'VALIDATION_ERROR'));
+      }
+      return next(error);
     }
 
-    req.photoCardInput = {
-      ...fields,
-      imageBuffer,
-      imageExtension: imageFormat.extension,
-    };
-    return next();
-  } catch (error) {
-    if (error instanceof MultipartTooLargeError) {
-      return next(new BadRequestError('업로드 요청 크기가 너무 큽니다.', 'VALIDATION_ERROR'));
+    try {
+      if (!req.file) {
+        throw new BadRequestError('사진 파일을 확인해 주세요.', 'VALIDATION_ERROR');
+      }
+
+      const fields = photoCardFieldsSchema.parse({
+        name: getSingleFormValue(req.body, 'name'),
+        minimumPrice: getSingleFormValue(req.body, 'minimumPrice'),
+        grade: getSingleFormValue(req.body, 'grade'),
+        issuedQuantity: getSingleFormValue(req.body, 'issuedQuantity'),
+        genre: getSingleFormValue(req.body, 'genre'),
+        description: getSingleFormValue(req.body, 'description'),
+      });
+      const imageFormat = detectImageFormat(req.file.buffer);
+
+      if (!imageFormat) {
+        throw new UnsupportedMediaTypeError('JPEG, PNG 또는 WebP 사진을 업로드해 주세요.');
+      }
+
+      req.photoCardInput = {
+        ...fields,
+        imageBuffer: req.file.buffer,
+        imageExtension: imageFormat.extension,
+      };
+      return next();
+    } catch (validationError) {
+      if (validationError instanceof TypeError) {
+        return next(new BadRequestError('multipart/form-data 입력을 확인해 주세요.', 'VALIDATION_ERROR'));
+      }
+      return next(validationError);
     }
-    if (error instanceof TypeError) {
-      return next(new BadRequestError('multipart/form-data 입력을 확인해 주세요.', 'VALIDATION_ERROR'));
-    }
-    return next(error);
-  }
+  });
 }
 
 module.exports = { parsePhotoCardUpload };
