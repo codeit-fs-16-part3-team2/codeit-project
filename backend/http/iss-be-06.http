@@ -41,7 +41,7 @@ Content-Type: application/json
 {
   "inventoryId": "{{sellerInventory.response.body.$.data.items[0].inventoryId}}",
   "quantity": 2,
-  "unitPrice": 100
+  "unitPrice": 5
 }
 
 ### 04. 판매자 카드 B 판매 등록 (2장, 제안자 구매용) (기대: 201)
@@ -104,7 +104,7 @@ Content-Type: application/json
 
 {
   "quantity": 1,
-  "expectedUnitPrice": 100
+  "expectedUnitPrice": 5
 }
 
 ### 09. 제안자1 마이 갤러리 조회 (카드 A, 카드 B 보유 확인) (기대: 200)
