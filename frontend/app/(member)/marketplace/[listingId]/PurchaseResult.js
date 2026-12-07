@@ -15,6 +15,7 @@ function PurchaseRecovery({ recovery, onClose, onRefresh }) {
       <>
         <p className={styles.summary} role="alert">{recovery.error}</p>
         <button type="button" className={styles.link} onClick={onRefresh}>현재 정보 다시 확인하기</button>
+        <Link className={styles.link} href="/marketplace">마켓플레이스로 돌아가기</Link>
       </>
     )
   }

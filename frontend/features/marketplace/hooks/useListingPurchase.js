@@ -1,0 +1,65 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/shared/queryKeys'
+import { getListing, purchaseListing } from '../api/listings'
+
+// 최신 판매 정보를 다시 확인해야 하는 오류 코드다.
+export const listingConflictCodes = ['PRICE_CHANGED', 'INSUFFICIENT_STOCK', 'LISTING_UNAVAILABLE']
+
+// 판매 상세를 조회한다. 판매글을 찾을 수 없으면 목록도 갱신 대상으로 표시한다.
+export function useListingDetail(listingId) {
+  const queryClient = useQueryClient()
+
+  return useQuery({
+    queryKey: queryKeys.listings.detail(listingId),
+    // 조회가 취소되면 해당 응답으로 목록을 갱신하지 않는다.
+    queryFn: async ({ signal }) => {
+      try {
+        return await getListing(listingId, { signal })
+      } catch (error) {
+        if (!signal.aborted && error.code === 'LISTING_NOT_FOUND') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+        }
+        throw error
+      }
+    },
+    retry: false,
+  })
+}
+
+// 구매 요청을 자동 재시도 없이 보내고, 결과에 따라 관련 화면의 데이터를 갱신한다.
+export function useListingPurchase(listingId) {
+  const queryClient = useQueryClient()
+  const detailKey = queryKeys.listings.detail(listingId)
+
+  return useMutation({
+    // 구매 요청에 세션 확인 함수를 전달해 이전 세션의 오류가 현재 로그인에 영향을 주지 않게 한다.
+    mutationFn: ({ input, isCurrentSession }) => purchaseListing(listingId, input, isCurrentSession),
+    retry: false,
+    // 구매가 완료되면 판매 상세, 목록, 갤러리를 갱신한다. 포인트를 쓴 경우 잔액도 갱신한다.
+    onSuccess: (receipt, { isCurrentSession }) => {
+      if (!isCurrentSession()) return
+
+      void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+      if (receipt.totalPrice > 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true })
+      }
+    },
+    // 판매 조건이 바뀌었거나 잔액이 부족하면 해당 정보를 다시 조회할 수 있게 한다.
+    onError: (error, { isCurrentSession }) => {
+      if (!isCurrentSession()) return
+
+      if (listingConflictCodes.includes(error.code) || error.code === 'LISTING_NOT_FOUND') {
+        void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+      }
+
+      if (error.code === 'INSUFFICIENT_POINTS') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true })
+      }
+    },
+  })
+}

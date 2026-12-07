@@ -20,6 +20,7 @@ export function logout() {
   })
 }
 
-export function getMe() {
-  return apiClient('/me')
+// 현재 로그인한 회원 정보를 조회하고, 조회 취소 신호를 API 요청에 전달한다.
+export function getMe({ signal } = {}) {
+  return apiClient('/me', { signal })
 }
