@@ -266,9 +266,101 @@ async function createListingWithInventoryLock({ inventoryId, userId, prepareList
   });
 }
 
+async function lockAndFindListing(tx, listingId) {
+  const lockedListings = await tx.$queryRaw`
+    SELECT id
+    FROM listings
+    WHERE id = ${listingId}::uuid
+    FOR UPDATE
+  `;
+
+  if (lockedListings.length === 0) {
+    return null;
+  }
+
+  return tx.listing.findUnique({
+    where: { id: listingId },
+    include: listingDetailInclude,
+  });
+}
+
+async function updateListingWithLock({ listingId, prepareUpdateData }) {
+  return prisma.$transaction(async (tx) => {
+    const listing = await lockAndFindListing(tx, listingId);
+    if (!listing) {
+      return null;
+    }
+
+    const updateData = prepareUpdateData(listing);
+
+    return tx.listing.update({
+      where: { id: listingId },
+      data: updateData,
+      include: listingDetailInclude,
+    });
+  });
+}
+
+async function cancelListingWithLock({ listingId, validateCancel }) {
+  return prisma.$transaction(async (tx) => {
+    const listing = await lockAndFindListing(tx, listingId);
+    if (!listing) {
+      return null;
+    }
+
+    validateCancel(listing);
+
+    const now = new Date();
+    const pendingOffers = await tx.exchangeOffer.findMany({
+      where: { listingId, status: 'PENDING' },
+      select: {
+        id: true,
+        offeredInventory: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    const canceledListing = await tx.listing.update({
+      where: { id: listingId },
+      data: { canceledAt: now },
+      include: listingDetailInclude,
+    });
+
+    if (pendingOffers.length > 0) {
+      await tx.exchangeOffer.updateMany({
+        where: { listingId, status: 'PENDING' },
+        data: {
+          status: 'CLOSED_LISTING_CANCELED',
+          resolvedAt: now,
+        },
+      });
+
+      const recipientIds = [
+        ...new Set(pendingOffers.map((offer) => offer.offeredInventory.userId)),
+      ];
+
+      await tx.notification.createMany({
+        data: recipientIds.map((recipientId) => ({
+          recipientId,
+          listingId,
+          kind: 'LISTING_CANCELED',
+          message: '교환을 제안한 판매글이 취소되었습니다.',
+        })),
+      });
+    }
+
+    return canceledListing;
+  });
+}
+
 module.exports = {
   findListings,
   findListingById,
   createListingWithInventoryLock,
   purchaseListingWithLocks,
+  updateListingWithLock,
+  cancelListingWithLock,
 };

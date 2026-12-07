@@ -5,3 +5,17 @@ export function getListings({ sort = 'newest', limit = 20 } = {}, { signal } = {
 
   return apiClient(`/listings?${query}`, { signal })
 }
+
+// 판매글 ID로 가격, 재고 등 판매 상세를 조회한다.
+export function getListing(listingId, { signal } = {}) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}`, { signal })
+}
+
+// 구매할 수량과 확인한 장당 가격을 서버에 보내고 구매 영수증을 받는다.
+export function purchaseListing(listingId, { quantity, expectedUnitPrice }, isCurrentSession) {
+  return apiClient(`/listings/${encodeURIComponent(listingId)}/purchases`, {
+    method: 'POST',
+    body: { quantity, expectedUnitPrice },
+    isCurrentSession,
+  })
+}

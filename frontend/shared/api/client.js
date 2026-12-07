@@ -33,7 +33,7 @@ export async function apiClient(path, options = {}) {
   // 1. 요청 설정
   // body와 headers는 따로 처리하고, 나머지는 fetch에 전달합니다.
   // method를 생략하면 fetch의 기본 요청 방식인 GET을 사용합니다.
-  const { body, headers, ...requestOptions } = options;
+  const { body, headers, isCurrentSession, ...requestOptions } = options;
 
   const requestUrl = `/api${path}`;
   const requestHeaders = new Headers(headers);
@@ -77,9 +77,14 @@ export async function apiClient(path, options = {}) {
       result.error.message,
     );
 
-    // 모든 401이 아니라 AUTH_REQUIRED일 때만 실행합니다.
-    // 등록된 함수의 처리가 끝나면 아래에서 ApiError를 던집니다.
-    if (error.code === "AUTH_REQUIRED" && onAuthRequired) {
+    // 현재 세션의 유효한 요청에서 AUTH_REQUIRED를 받으면 인증 만료를 처리합니다.
+    // 취소된 요청이나 이전 세션의 응답은 현재 로그인 상태에 영향을 주지 않습니다.
+    if (
+      error.code === "AUTH_REQUIRED" &&
+      onAuthRequired &&
+      !requestOptions.signal?.aborted &&
+      (isCurrentSession?.() ?? true)
+    ) {
       await onAuthRequired();
     }
 
