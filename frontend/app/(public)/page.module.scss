@@ -1,0 +1,99 @@
+@use '../../shared/styles/tokens';
+
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px tokens.$auth-form-gutter-mobile;
+  text-align: center;
+}
+
+.heroBrand {
+  margin: 0 0 16px;
+  font-family: tokens.$font-family-heading;
+  font-size: 20px;
+  font-weight: tokens.$font-weight-bold;
+  letter-spacing: -0.06em;
+}
+
+.heroTitle {
+  margin: 0 0 32px;
+  font-family: tokens.$font-family-heading;
+  font-size: 32px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1.4;
+  letter-spacing: tokens.$letter-spacing-heading;
+}
+
+.accent {
+  color: tokens.$color-main;
+}
+
+.cta {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: 4px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.feature {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: tokens.$list-max-width;
+  margin-inline: auto;
+  padding: 80px tokens.$auth-form-gutter-mobile;
+}
+
+.featureTitle {
+  margin: 0 0 12px;
+  font-family: tokens.$font-family-heading;
+  font-size: 24px;
+  font-weight: tokens.$font-weight-bold;
+  letter-spacing: tokens.$letter-spacing-heading;
+}
+
+.featureText {
+  margin: 0;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.footerCta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px tokens.$auth-form-gutter-mobile;
+  text-align: center;
+}
+
+.footerTitle {
+  margin: 0 0 24px;
+  font-family: tokens.$font-family-heading;
+  font-size: 24px;
+  font-weight: tokens.$font-weight-bold;
+  letter-spacing: tokens.$letter-spacing-heading;
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .heroTitle {
+    font-size: 48px;
+  }
+  
+  .featureTitle,
+  .footerTitle {
+    font-size: 36px;
+  }
+
+
+}
