@@ -3,6 +3,8 @@ const prisma = require('../config/prisma');
 async function createPhotoCardWithInventory({
   userId,
   imageUrl,
+  getMonthlyRange,
+  validateMonthlyQuota,
   name,
   minimumPrice,
   grade,
@@ -11,6 +13,23 @@ async function createPhotoCardWithInventory({
   description,
 }) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id
+      FROM users
+      WHERE id = ${userId}::uuid
+      FOR UPDATE
+    `;
+
+    const createdAt = new Date();
+    const { start, end } = getMonthlyRange(createdAt);
+    const createdCardCount = await tx.photoCard.count({
+      where: {
+        createdByUserId: userId,
+        createdAt: { gte: start, lt: end },
+      },
+    });
+    validateMonthlyQuota(createdCardCount);
+
     const card = await tx.photoCard.create({
       data: {
         createdByUserId: userId,
@@ -21,6 +40,7 @@ async function createPhotoCardWithInventory({
         description,
         imageUrl,
         issuedQuantity,
+        createdAt,
       },
     });
     const inventory = await tx.inventory.create({
@@ -28,7 +48,7 @@ async function createPhotoCardWithInventory({
         userId,
         photoCardId: card.id,
         ownedQuantity: issuedQuantity,
-        lastAcquiredAt: new Date(),
+        lastAcquiredAt: createdAt,
       },
     });
 

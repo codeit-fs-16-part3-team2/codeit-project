@@ -25,7 +25,7 @@ Content-Type: application/json
   "passwordConfirmation": "{{password}}"
 }
 
-### 회원 포토카드 발행 (기대: 201, 발행량과 같은 inventory 수량)
+### 회원 포토카드 10장 발행 (기대: 201, inventory 수량 10)
 # @name issueCard
 POST {{base}}/me/photocards
 Origin: {{origin}}
@@ -52,7 +52,7 @@ COMMON
 --{{boundary}}
 Content-Disposition: form-data; name="issuedQuantity"
 
-3
+10
 --{{boundary}}
 Content-Disposition: form-data; name="genre"
 
@@ -66,7 +66,7 @@ Content-Disposition: form-data; name="description"
 ### 발행 이미지 제공 (기대: 200, image/jpeg)
 GET {{originBase}}{{issueCard.response.body.$.data.card.imageUrl}}
 
-### 발행한 카드의 갤러리 표시 (기대: 200, visibleQuantity와 availableQuantity가 3)
+### 발행한 카드의 갤러리 표시 (기대: 200, visibleQuantity와 availableQuantity가 10)
 GET {{base}}/me/inventory?page=1&pageSize=50
 Cookie: {{signup.response.headers.Set-Cookie}}
 
@@ -81,6 +81,154 @@ Content-Type: application/json
   "quantity": 3,
   "unitPrice": 0
 }
+
+### 발행 수량 11장 거절 (기대: 400 VALIDATION_ERROR)
+POST {{base}}/me/photocards
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+Content-Type: multipart/form-data; boundary={{boundary}}
+
+--{{boundary}}
+Content-Disposition: form-data; name="image"; filename="sample-photo.jpg"
+Content-Type: image/jpeg
+
+< {{imagePath}}
+--{{boundary}}
+Content-Disposition: form-data; name="name"
+
+이슈 29 초과 발행 확인 카드
+--{{boundary}}
+Content-Disposition: form-data; name="minimumPrice"
+
+0
+--{{boundary}}
+Content-Disposition: form-data; name="grade"
+
+COMMON
+--{{boundary}}
+Content-Disposition: form-data; name="issuedQuantity"
+
+11
+--{{boundary}}
+Content-Disposition: form-data; name="genre"
+
+앨범
+--{{boundary}}
+Content-Disposition: form-data; name="description"
+
+발행 수량 상한 확인용 카드입니다.
+--{{boundary}}--
+
+### 두 번째 종류 발행 (기대: 201)
+POST {{base}}/me/photocards
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+Content-Type: multipart/form-data; boundary={{boundary}}
+
+--{{boundary}}
+Content-Disposition: form-data; name="image"; filename="sample-photo.jpg"
+Content-Type: image/jpeg
+
+< {{imagePath}}
+--{{boundary}}
+Content-Disposition: form-data; name="name"
+
+이슈 29 확인 카드 2
+--{{boundary}}
+Content-Disposition: form-data; name="minimumPrice"
+
+0
+--{{boundary}}
+Content-Disposition: form-data; name="grade"
+
+COMMON
+--{{boundary}}
+Content-Disposition: form-data; name="issuedQuantity"
+
+1
+--{{boundary}}
+Content-Disposition: form-data; name="genre"
+
+앨범
+--{{boundary}}
+Content-Disposition: form-data; name="description"
+
+월간 종류 제한 확인용 카드입니다.
+--{{boundary}}--
+
+### 세 번째 종류 발행 (기대: 201)
+POST {{base}}/me/photocards
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+Content-Type: multipart/form-data; boundary={{boundary}}
+
+--{{boundary}}
+Content-Disposition: form-data; name="image"; filename="sample-photo.jpg"
+Content-Type: image/jpeg
+
+< {{imagePath}}
+--{{boundary}}
+Content-Disposition: form-data; name="name"
+
+이슈 29 확인 카드 3
+--{{boundary}}
+Content-Disposition: form-data; name="minimumPrice"
+
+0
+--{{boundary}}
+Content-Disposition: form-data; name="grade"
+
+COMMON
+--{{boundary}}
+Content-Disposition: form-data; name="issuedQuantity"
+
+1
+--{{boundary}}
+Content-Disposition: form-data; name="genre"
+
+앨범
+--{{boundary}}
+Content-Disposition: form-data; name="description"
+
+월간 종류 제한 확인용 카드입니다.
+--{{boundary}}--
+
+### 네 번째 종류 발행 거절 (기대: 409 PHOTO_CARD_MONTHLY_LIMIT_REACHED)
+POST {{base}}/me/photocards
+Origin: {{origin}}
+Cookie: {{signup.response.headers.Set-Cookie}}
+Content-Type: multipart/form-data; boundary={{boundary}}
+
+--{{boundary}}
+Content-Disposition: form-data; name="image"; filename="sample-photo.jpg"
+Content-Type: image/jpeg
+
+< {{imagePath}}
+--{{boundary}}
+Content-Disposition: form-data; name="name"
+
+이슈 29 확인 카드 4
+--{{boundary}}
+Content-Disposition: form-data; name="minimumPrice"
+
+0
+--{{boundary}}
+Content-Disposition: form-data; name="grade"
+
+COMMON
+--{{boundary}}
+Content-Disposition: form-data; name="issuedQuantity"
+
+1
+--{{boundary}}
+Content-Disposition: form-data; name="genre"
+
+앨범
+--{{boundary}}
+Content-Disposition: form-data; name="description"
+
+월간 종류 제한 초과 확인용 카드입니다.
+--{{boundary}}--
 
 ### 비회원 발행 거절 (기대: 401 AUTH_REQUIRED)
 POST {{base}}/me/photocards

@@ -22,7 +22,7 @@ const photoCardFieldsSchema = z.object({
   name: z.string(),
   minimumPrice: integerField.pipe(z.number().min(MIN_PRICE).max(MAX_PRICE)),
   grade: z.enum(GRADES),
-  issuedQuantity: integerField.pipe(z.number().min(1).max(2147483647)),
+  issuedQuantity: integerField.pipe(z.number().min(1).max(10)),
   genre: z.enum(GENRES),
   description: z.string(),
 });

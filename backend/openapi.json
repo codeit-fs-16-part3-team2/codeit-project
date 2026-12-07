@@ -1001,6 +1001,41 @@
           "403": {
             "$ref": "#/components/responses/ORIGIN_NOT_ALLOWED"
           },
+          "409": {
+            "description": "**PHOTO_CARD_MONTHLY_LIMIT_REACHED** — `Asia/Seoul` 기준 해당 월에 이미 포토카드 3종을 발행함",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "PHOTO_CARD_MONTHLY_LIMIT_REACHED"
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다."
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "월간 포토카드 발행 종류 한도를 초과했습니다."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "415": {
             "$ref": "#/components/responses/UNSUPPORTED_MEDIA_TYPE"
           },
@@ -3507,7 +3542,7 @@
           "issuedQuantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647,
+            "maximum": 10,
             "description": "처음 발행한 포토카드의 총 장수입니다."
           },
           "genre": {
@@ -4188,7 +4223,8 @@
           },
           "issuedQuantity": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 10
           },
           "genre": {
             "$ref": "#/components/schemas/Genre"
