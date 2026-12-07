@@ -158,7 +158,7 @@ export default function ListingPurchaseDetail({ listingId }) {
       if (!isCurrentSession() || error.code === 'AUTH_REQUIRED') return
 
       // 서버가 처리했는지 알 수 없으면 구매를 다시 보내지 않고 현재 정보를 확인한다.
-      if (!(error instanceof ApiError)) {
+      if (!(error instanceof ApiError) || error.status >= 500) {
         setResult({ card, quantity: input.quantity, outcome: 'unknown' })
         void refreshPurchaseStatus()
         return
