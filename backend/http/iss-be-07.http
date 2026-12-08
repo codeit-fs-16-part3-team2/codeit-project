@@ -114,3 +114,7 @@ Cookie: {{sellerLogin.response.headers.Set-Cookie}}
 ### 22. 높은 가격순 조회 (sort=priceDesc, limit=2) (기대: 200)
 GET {{base}}/listings?sort=priceDesc&limit=2
 Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 23. 카드 이름 검색에서 %와 _를 문자 그대로 처리 (기대: 200, data.items: [])
+GET {{base}}/listings?q=%25_
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
