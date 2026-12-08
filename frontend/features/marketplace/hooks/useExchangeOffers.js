@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getInventory } from '@/features/gallery/api/inventory'
 import { ApiError } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
-import { cancelExchangeOffer, createExchangeOffer, getExchangeOffers } from '../api/exchangeOffers'
+import { cancelExchangeOffer, createExchangeOffer, getExchangeOffers, resolveExchangeOffer } from '../api/exchangeOffers'
 
 // 이 판매글에서 현재 회원에게 공개된 교환 제안을 조회한다.
 export function useExchangeOffers(listingId) {
@@ -96,4 +96,66 @@ export function useSentOfferActions(listingId) {
   })
 
   return { propose, cancel }
+}
+
+// 받은 제안을 처리하고, 승인과 거절에 따라 바뀌는 데이터를 다시 조회한다.
+export function useReceivedOfferAction(listingId) {
+  const queryClient = useQueryClient()
+  const offerKey = queryKeys.exchangeOffers(listingId)
+  const detailKey = queryKeys.listings.detail(listingId)
+
+  // 승인으로 바뀔 수 있는 판매 상세, 목록, 보유 수량을 다시 읽는다.
+  function refreshSale() {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
+    return queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
+  }
+
+  // 제안을 처리한 뒤에는 받은 목록을 갱신한다. 승인으로 품절됐으면 알림도 다시 읽는다.
+  function handleSuccess(offer, { isCurrentSession }) {
+    if (!isCurrentSession()) return
+
+    void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
+    if (offer.status !== 'APPROVED') return
+
+    void refreshSale().then(() => {
+      if (!isCurrentSession() || queryClient.getQueryData(detailKey)?.status !== 'SOLD_OUT') return
+
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
+    })
+  }
+
+  // 다른 화면에서 먼저 처리했거나 서버 응답이 끊겼으면 현재 제안 상태를 다시 확인한다.
+  function handleError(error, { action, isCurrentSession }) {
+    if (!isCurrentSession() || error.code === 'AUTH_REQUIRED') return
+
+    if (error.code === 'EXCHANGE_ALREADY_RESOLVED' || error.code === 'LISTING_UNAVAILABLE') {
+      void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
+      void refreshSale()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
+      return
+    }
+
+    if (error.code === 'EXCHANGE_OFFER_NOT_FOUND') {
+      void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
+      return
+    }
+
+    if (error instanceof ApiError && error.status < 500) return
+
+    void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
+    if (action === 'approve') {
+      void refreshSale()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
+    }
+  }
+
+  return useMutation({
+    // 확인창에서 고른 승인 또는 거절을 서버에 보낸다.
+    mutationFn: ({ offerId, action, isCurrentSession }) => resolveExchangeOffer(offerId, action, isCurrentSession),
+    onSuccess: handleSuccess,
+    onError: handleError,
+    retry: false,
+  })
 }

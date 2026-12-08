@@ -14,6 +14,7 @@ import { cancelMockListing, getMockListingDetail, updateMockListing } from '@/fe
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '@/features/marketplace/mocks/purchase'
 import { closeMockPendingOffers, getMockReceivedOffers, resolveMockReceivedOffer } from '@/features/marketplace/mocks/receivedOffers'
 import { cancelMockSentOffer, createMockSentOffer, getMockOfferInventory } from '@/features/marketplace/mocks/sentOffers'
+import ApiReceivedOffers from './ApiReceivedOffers'
 import ApiSentOffers from './ApiSentOffers'
 import CardTags from './CardTags'
 import ExchangeOfferResult from './ExchangeOfferResult'
@@ -336,7 +337,10 @@ function ApiListingDetail({ listingId }) {
                   )}
                 </ListingDetails>
                 {listing.isOwner ? (
-                  <ExchangeInfo listing={listing} />
+                  <>
+                    <ExchangeInfo listing={listing} />
+                    <ApiReceivedOffers listing={listing} isCurrentSession={isCurrentSession} />
+                  </>
                 ) : (
                   <ApiSentOffers listing={listing} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
                 )}

@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import { ApiError } from '@/shared/api/client'
 import CardTags from './CardTags'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import styles from './ReceivedOffers.module.scss'
@@ -13,7 +14,7 @@ const statusLabels = {
 }
 
 // 제안 카드와 제안자를 표시하고, 대기 중인 카드에만 거절·승인 버튼을 둔다.
-function ReceivedOfferCard({ offer, onChoose }) {
+function ReceivedOfferCard({ offer, onChoose, canResolve }) {
   const { offeredCard, proposerNickname, status } = offer
 
   // 이 카드의 거절 확인창을 연다.
@@ -45,8 +46,8 @@ function ReceivedOfferCard({ offer, onChoose }) {
       <p className={styles.description}>{offeredCard.description}</p>
       {status === 'PENDING' ? (
         <div className={styles.actions}>
-          <button type="button" aria-haspopup="dialog" onClick={chooseReject}>거절하기</button>
-          <button type="button" className={styles.approve} aria-haspopup="dialog" onClick={chooseApprove}>
+          <button type="button" aria-haspopup="dialog" onClick={chooseReject} disabled={!canResolve}>거절하기</button>
+          <button type="button" className={styles.approve} aria-haspopup="dialog" onClick={chooseApprove} disabled={!canResolve}>
             승인하기
           </button>
         </div>
@@ -58,13 +59,17 @@ function ReceivedOfferCard({ offer, onChoose }) {
 }
 
 // 받은 제안 목록을 보여주고, 선택한 제안의 확인창과 처리 결과를 관리한다.
-export default function ReceivedOffers({ offers, onResolve }) {
+export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadError, onRetry, canResolve = true }) {
   const dialogRef = useRef(null)
+  const submittingRef = useRef(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [selection, setSelection] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const isApproval = selection?.action === 'approve'
   const actionLabel = isApproval ? '승인' : '거절'
+  const selectedOffer = offers.find((offer) => offer.id === selection?.offer.id)
+  const canConfirm = canResolve && selectedOffer?.status === 'PENDING'
 
   // 확인할 제안의 이름과 문구가 화면에 준비된 뒤 모달을 연다.
   useEffect(() => {
@@ -75,11 +80,14 @@ export default function ReceivedOffers({ offers, onResolve }) {
   // 선택한 제안과 승인·거절 중 어떤 동작인지 확인창에 전달한다.
   function chooseOffer(offer, action) {
     setError(null)
+    setNotice(null)
     setSelection({ offer, action })
   }
 
   // 확인창만 닫고 제안의 상태는 그대로 둔다.
   function closeConfirmation() {
+    if (submittingRef.current) return
+
     dialogRef.current?.close()
   }
 
@@ -88,14 +96,36 @@ export default function ReceivedOffers({ offers, onResolve }) {
     setSelection(null)
   }
 
-  // 확인 버튼을 누르면 제안을 처리하고, 실패하면 확인창에 이유를 표시한다.
-  function confirmOffer() {
-    if (!selection || !dialogRef.current?.open) return
+  // 요청 중에는 Esc로 확인창을 닫을 수 없게 한다.
+  function handleCancel(event) {
+    if (submittingRef.current) event.preventDefault()
+  }
 
-    const response = onResolve(selection.offer.id, selection.action)
-    if (response.error) {
-      setError(response.error.message)
+  // 같은 제안에 요청을 한 번만 보내고, 실패하면 확인창에 이유를 표시한다.
+  async function confirmOffer() {
+    if (!selection || !canConfirm || submittingRef.current || !dialogRef.current?.open) return
+
+    submittingRef.current = true
+    setIsSubmitting(true)
+    setError(null)
+
+    try {
+      const response = await onResolve(selection.offer.id, selection.action)
+      if (!response) return
+      if (response.error) {
+        setError(response.error.message)
+        return
+      }
+    } catch (requestError) {
+      if (requestError.code === 'AUTH_REQUIRED') return
+
+      setError(requestError instanceof ApiError && requestError.status < 500
+        ? requestError.message
+        : '처리 결과를 확인하지 못했어요. 받은 교환 목록을 확인해 주세요.')
       return
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
     }
 
     setNotice(`${selection.offer.offeredCard.name} 교환 제안을 ${actionLabel}했어요.`)
@@ -106,9 +136,21 @@ export default function ReceivedOffers({ offers, onResolve }) {
     <section className={styles.section} aria-labelledby="received-offers-title">
       <h2 id="received-offers-title">교환 제시 목록</h2>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
-      {offers.length === 0 ? <p className={styles.notice}>받은 교환 제안이 없어요.</p> : (
+      {isLoading && <p className={styles.notice} role="status">받은 교환 제안을 불러오고 있어요.</p>}
+      {hasLoadError && (
+        <div role="alert">
+          <p className={styles.error}>받은 교환 제안을 불러오지 못했어요.</p>
+          <button type="button" onClick={onRetry}>다시 불러오기</button>
+        </div>
+      )}
+      {!isLoading && !hasLoadError && offers.length === 0 && (
+        <p className={styles.notice}>받은 교환 제안이 없어요.</p>
+      )}
+      {offers.length > 0 && (
         <ul className={styles.grid}>
-          {offers.map((offer) => <ReceivedOfferCard key={offer.id} offer={offer} onChoose={chooseOffer} />)}
+          {offers.map((offer) => (
+            <ReceivedOfferCard key={offer.id} offer={offer} onChoose={chooseOffer} canResolve={canResolve} />
+          ))}
         </ul>
       )}
       <dialog
@@ -117,10 +159,11 @@ export default function ReceivedOffers({ offers, onResolve }) {
         aria-labelledby="resolve-offer-title"
         aria-describedby="resolve-offer-description"
         onClose={clearSelection}
+        onCancel={handleCancel}
       >
         {selection && (
           <div className={confirmationStyles.panel}>
-            <button className={confirmationStyles.close} type="button" aria-label="교환 제안 확인 닫기" onClick={closeConfirmation}>
+            <button className={confirmationStyles.close} type="button" aria-label="교환 제안 확인 닫기" onClick={closeConfirmation} disabled={isSubmitting}>
               <picture>
                 <source media="(min-width: 1024px)" srcSet="/marketplace/purchase-close-large.svg" />
                 <img src="/marketplace/purchase-close.svg" alt="" />
@@ -132,7 +175,12 @@ export default function ReceivedOffers({ offers, onResolve }) {
               <span>교환 제안을 {actionLabel}하시겠어요?</span>
             </p>
             {error && <p className={styles.error} role="alert">{error}</p>}
-            <button className={confirmationStyles.confirm} type="button" onClick={confirmOffer}>{actionLabel}하기</button>
+            {!isSubmitting && !error && selectedOffer?.status !== 'PENDING' && (
+              <p role="status">이미 처리됐거나 종료된 교환 제안이에요.</p>
+            )}
+            <button className={confirmationStyles.confirm} type="button" onClick={confirmOffer} disabled={isSubmitting || !canConfirm}>
+              {isSubmitting ? `${actionLabel} 처리 중…` : `${actionLabel}하기`}
+            </button>
           </div>
         )}
       </dialog>

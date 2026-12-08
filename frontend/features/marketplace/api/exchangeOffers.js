@@ -21,3 +21,11 @@ export function cancelExchangeOffer(offerId, isCurrentSession) {
     isCurrentSession,
   })
 }
+
+// 판매자가 확인한 대기 제안을 승인하거나 거절한다.
+export function resolveExchangeOffer(offerId, action, isCurrentSession) {
+  return apiClient(`/exchange-offers/${encodeURIComponent(offerId)}/${encodeURIComponent(action)}`, {
+    method: 'POST',
+    isCurrentSession,
+  })
+}
