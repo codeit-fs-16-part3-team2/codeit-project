@@ -1,13 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
 import { useListings } from '../hooks/useListings'
 import ListingCard from './ListingCard'
 import styles from './MarketplaceView.module.scss'
 
 export default function MarketplaceView() {
-  const { data, isPending, isError, isFetching, refetch } = useListings()
+  const [searchInput, setSearchInput] = useState('')
+  const searchQuery = searchInput.trim()
+  const { data, isPending, isError, isFetching, refetch } = useListings({ q: searchQuery })
 
   return (
     <main className={styles.page}>
@@ -15,12 +18,13 @@ export default function MarketplaceView() {
         <h1 className={styles.title}>마켓플레이스</h1>
         <Link href="/marketplace/sell" className={styles.primaryAction}>나의 포토카드 판매하기</Link>
       </div>
-      <div className={styles.toolbar} aria-label="판매 목록 탐색 (준비 중)">
+      <div className={styles.toolbar} aria-label="판매 목록 탐색">
         <SearchBar
-          label="포토카드 검색 (준비 중)"
+          label="포토카드 검색"
           size="large"
           className={styles.search}
-          disabled
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
         />
         <div className={styles.filters}>
           {['등급', '장르', '매진 여부'].map((label) => (
@@ -52,7 +56,16 @@ export default function MarketplaceView() {
               </div>
             )}
             {data.items.length === 0 ? (
-              <div className={styles.state}><p>아직 등록된 포토카드가 없어요.</p><p>보유한 포토카드를 판매해 보세요.</p></div>
+              <div className={styles.state}>
+                {searchQuery ? (
+                  <p>검색 결과가 없어요.</p>
+                ) : (
+                  <>
+                    <p>아직 등록된 포토카드가 없어요.</p>
+                    <p>보유한 포토카드를 판매해 보세요.</p>
+                  </>
+                )}
+              </div>
             ) : (
               <ul className={styles.grid}>
                 {data.items.map((listing, index) => (
