@@ -9,7 +9,7 @@ function readLocationKey() {
   return `${window.location.pathname}?${new URLSearchParams(window.location.search)}`
 }
 
-export function useUrlSearch() {
+export function useUrlSearch({ resetPageOnSearch = false } = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -104,6 +104,9 @@ export function useUrlSearch() {
     if (nextQuery === searchQuery) return
 
     const params = new URLSearchParams(queryString)
+    if (resetPageOnSearch) {
+      params.delete('page')
+    }
     if (nextQuery) {
       params.set('q', nextQuery)
     } else {
@@ -125,7 +128,7 @@ export function useUrlSearch() {
       }
     })
     replaceClearedSearch.current = !nextQuery
-  }, [draft, debouncedDraft, locationKey, searchQuery, queryString, pathname, router, isNavigating, startNavigation])
+  }, [draft, debouncedDraft, locationKey, searchQuery, queryString, pathname, router, isNavigating, startNavigation, resetPageOnSearch])
 
   function setSearchInput(value) {
     const composing = isComposing.current
@@ -163,7 +166,7 @@ export function useUrlSearch() {
     setSearchInput(event.currentTarget.value)
   }
 
-  // 검색 입력의 디바운스를 유지하면서 같은 화면의 필터·정렬 URL도 갱신한다.
+  // 검색 입력의 디바운스를 유지하면서 같은 화면의 필터·정렬·페이지 URL도 갱신한다.
   function updateSearchParams(changes) {
     // 연속 선택 시 아직 반영 중인 URL에도 다음 변경을 합쳐 조건 유실을 막는다.
     const currentKey = pendingNavigation.current ?? readLocationKey()

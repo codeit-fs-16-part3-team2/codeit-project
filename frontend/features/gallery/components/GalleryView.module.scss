@@ -146,7 +146,7 @@
 .pagination {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   margin-top: 50px;
 
   button {
@@ -158,6 +158,11 @@
     color: tokens.$color-gray-300;
     font: inherit;
     font-size: 12px;
+    cursor: pointer;
+
+    &:disabled:not([aria-current='page']) {
+      opacity: 0.45;
+    }
 
     &[aria-current='page'] {
       border-color: tokens.$color-gray-300;
@@ -220,6 +225,11 @@
 
 .page button:disabled {
   cursor: not-allowed;
+}
+
+.pagination button:disabled,
+.pagination button[aria-current='page'] {
+  cursor: default;
 }
 
 @media (min-width: tokens.$breakpoint-tablet) {

@@ -9,8 +9,26 @@ import styles from './GalleryView.module.scss'
 
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
-  const { searchInputProps, searchQuery } = useUrlSearch()
-  const { data, isPending, isError, isFetching, refetch } = useInventory({ q: searchQuery })
+  const { searchInputProps, searchQuery, searchParams, updateSearchParams, isSearchPending } = useUrlSearch({ resetPageOnSearch: true })
+  const pageValue = searchParams.get('page')
+  const parsedPage = Number(pageValue)
+  const page = /^\d+$/.test(pageValue ?? '') && Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1
+  const { data, isPending, isError, isFetching, isPlaceholderData, refetch } = useInventory({ q: searchQuery, page })
+  const totalPages = data ? Math.ceil(data.totalItems / data.pageSize) : 0
+  const displayedPage = data?.page ?? page
+  const pageGroupStart = Math.floor((displayedPage - 1) / 5) * 5 + 1
+  const pageNumbers = Array.from(
+    { length: Math.max(0, Math.min(5, totalPages - pageGroupStart + 1)) },
+    (_, index) => pageGroupStart + index,
+  )
+  const isPageOutOfRange = Boolean(data) && !isPlaceholderData && page > Math.max(totalPages, 1)
+  const isPageChangeBlocked = isFetching || isPlaceholderData || isSearchPending
+
+  function handlePageChange(nextPage) {
+    if (isPageChangeBlocked || nextPage === page || nextPage < 1 || nextPage > Math.max(totalPages, 1)) return
+
+    updateSearchParams({ page: nextPage === 1 ? null : nextPage })
+  }
 
   return (
     <main className={styles.page}>
@@ -43,7 +61,7 @@ export default function GalleryView() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M8 15v6" /></svg>
         </button>
       </div>
-      <section aria-label="보유 포토카드 목록" aria-busy={isFetching}>
+      <section aria-label="보유 포토카드 목록" aria-busy={isFetching || isSearchPending}>
         {isPending ? (
           <p className={styles.state} role="status">보유 카드를 불러오고 있어요.</p>
         ) : isError && !data ? (
@@ -61,7 +79,12 @@ export default function GalleryView() {
             )}
             {data.items.length === 0 ? (
               <div className={styles.state}>
-                {searchQuery ? (
+                {isPageOutOfRange ? (
+                  <>
+                    <p>요청한 페이지에 보유 카드가 없어요.</p>
+                    <button type="button" onClick={() => handlePageChange(1)} disabled={isPageChangeBlocked}>첫 페이지로 이동</button>
+                  </>
+                ) : searchQuery ? (
                   <p>검색 결과가 없어요.</p>
                 ) : (
                   <>
@@ -71,20 +94,39 @@ export default function GalleryView() {
                 )}
               </div>
             ) : (
-              <>
-                <ul className={styles.grid}>
-                  {data.items.map((item, index) => (
-                    <li key={item.inventoryId}>
-                      <GalleryCard item={item} imageLoading={index === 0 ? 'eager' : 'lazy'} />
-                    </li>
-                  ))}
-                </ul>
-                <nav className={styles.pagination} aria-label="갤러리 페이지 이동 (준비 중)">
-                  <button type="button" aria-label="이전 페이지" disabled>‹</button>
-                  <button type="button" aria-label={`${data.page}페이지, 현재 페이지`} aria-current="page" disabled>{data.page}</button>
-                  <button type="button" aria-label="다음 페이지" disabled>›</button>
-                </nav>
-              </>
+              <ul className={styles.grid}>
+                {data.items.map((item, index) => (
+                  <li key={item.inventoryId}>
+                    <GalleryCard item={item} imageLoading={index === 0 ? 'eager' : 'lazy'} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {totalPages > 0 && !isPageOutOfRange && (
+              <nav className={styles.pagination} aria-label="갤러리 페이지 이동">
+                <button
+                  type="button"
+                  aria-label="이전 페이지"
+                  onClick={() => handlePageChange(page - 1)}
+                  disabled={isPageChangeBlocked || page <= 1}
+                >‹</button>
+                {pageNumbers.map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    aria-label={`${pageNumber}페이지${pageNumber === displayedPage ? ', 현재 페이지' : ''}`}
+                    aria-current={pageNumber === displayedPage ? 'page' : undefined}
+                    onClick={() => handlePageChange(pageNumber)}
+                    disabled={isPageChangeBlocked || pageNumber === displayedPage}
+                  >{pageNumber}</button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="다음 페이지"
+                  onClick={() => handlePageChange(page + 1)}
+                  disabled={isPageChangeBlocked || page >= totalPages}
+                >›</button>
+              </nav>
             )}
           </>
         )}
