@@ -84,8 +84,8 @@ export default function PhotoCardCreateForm() {
       formData.append('name', name)
       formData.append('grade', grade)
       formData.append('genre', genre)
-      formData.append('minimumPrice', minimumPrice)
-      formData.append('issuedQuantity', issuedQuantity)
+      formData.append('minimumPrice', String(price))
+      formData.append('issuedQuantity', String(quantity))
       formData.append('description', description)
 
       // 201 응답에는 발행된 카드와 갤러리 항목이 들어 있다.
@@ -114,6 +114,11 @@ export default function PhotoCardCreateForm() {
       setIsLoading(false)
     }
   }
+  function handleRetry() {
+    setIsResultUnknown(false)
+    setErrorMessage('')
+  }
+
   // 발행에 성공하면 서버가 돌려준 카드와 수량을 바로 보여준다.
   if (result) {
     return (
@@ -201,6 +206,16 @@ export default function PhotoCardCreateForm() {
       </label>
 
       {errorMessage && <p className={styles.error}>{errorMessage}</p>}
+      {isResultUnknown && (
+        <div className={styles.recovery}>
+          <Link href="/my-gallery" className={styles.recoveryLink}>
+            마이 갤러리에서 발행 여부 확인하기
+          </Link>
+          <button type="button" className={styles.recoveryRetry} onClick={handleRetry}>
+            발행되지 않았어요. 다시 시도하기
+          </button>
+        </div>
+      )}
 
       <button type="submit" className={styles.submit} disabled={isLoading || isResultUnknown}>
         {isLoading ? '발행 중...' : '포토카드 발행하기'}

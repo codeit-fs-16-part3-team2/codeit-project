@@ -111,3 +111,26 @@
   text-align: center;
   text-decoration: none;
 }
+
+.recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recoveryLink {
+  color: tokens.$color-main;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.recoveryRetry {
+  padding: 12px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 4px;
+  background-color: transparent;
+  color: tokens.$color-white;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
