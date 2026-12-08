@@ -548,8 +548,10 @@ function MockListingDetail({ initialListing }) {
   )
 }
 
-// 시연용 판매 ID는 Mock 화면을 열고, 일반 판매 ID는 실제 상세 API로 조회한다.
+// 개발 서버에서만 시연용 ID를 사용하고, 그 외에는 실제 상세 API로 조회한다.
 export default function ListingPurchaseDetail({ listingId }) {
+  if (process.env.NODE_ENV !== 'development') return <ApiListingDetail listingId={listingId} />
+
   const scenario = getMockListingDetail(listingId)
   if (!scenario) return <ApiListingDetail listingId={listingId} />
 
