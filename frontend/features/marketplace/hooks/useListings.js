@@ -10,5 +10,6 @@ export function useListings({ q = '' } = {}) {
   return useQuery({
     queryKey: queryKeys.listings.list(params),
     queryFn: ({ signal }) => getListings(params, { signal }),
+    staleTime: 30_000,
   })
 }

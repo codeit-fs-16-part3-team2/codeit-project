@@ -1,15 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
+import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useListings } from '../hooks/useListings'
 import ListingCard from './ListingCard'
 import styles from './MarketplaceView.module.scss'
 
 export default function MarketplaceView() {
-  const [searchInput, setSearchInput] = useState('')
-  const searchQuery = searchInput.trim()
+  const { searchInputProps, searchQuery } = useUrlSearch()
   const { data, isPending, isError, isFetching, refetch } = useListings({ q: searchQuery })
 
   return (
@@ -23,8 +22,7 @@ export default function MarketplaceView() {
           label="포토카드 검색"
           size="large"
           className={styles.search}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          {...searchInputProps}
         />
         <div className={styles.filters}>
           {['등급', '장르', '매진 여부'].map((label) => (
