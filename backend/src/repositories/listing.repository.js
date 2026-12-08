@@ -37,12 +37,19 @@ const SORT_CONFIG = {
   },
 };
 
+function escapeLikeWildcards(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 function buildListingsWhere({ q, filterBy, filterValue, sort, cursor }) {
   const conditions = [{ canceledAt: null }];
   const photoCardConditions = {};
 
   if (q !== undefined) {
-    photoCardConditions.name = { contains: q, mode: 'insensitive' };
+    photoCardConditions.name = {
+      contains: escapeLikeWildcards(q),
+      mode: 'insensitive',
+    };
   }
 
   if (filterBy === 'grade') {
@@ -50,7 +57,10 @@ function buildListingsWhere({ q, filterBy, filterValue, sort, cursor }) {
   } else if (filterBy === 'genre') {
     photoCardConditions.genre = filterValue;
   } else if (filterBy === 'description') {
-    photoCardConditions.description = { contains: filterValue, mode: 'insensitive' };
+    photoCardConditions.description = {
+      contains: escapeLikeWildcards(filterValue),
+      mode: 'insensitive',
+    };
   } else if (filterBy === 'soldOut') {
     conditions.push(
       filterValue === 'true'
