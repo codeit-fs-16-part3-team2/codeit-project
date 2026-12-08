@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useRef } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useListings } from '../hooks/useListings'
@@ -9,7 +10,41 @@ import styles from './MarketplaceView.module.scss'
 
 export default function MarketplaceView() {
   const { searchInputProps, searchQuery } = useUrlSearch()
-  const { data, isPending, isError, isFetching, refetch } = useListings({ q: searchQuery })
+  const sentinelRef = useRef(null)
+  const {
+    data,
+    isPending,
+    isError,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useListings({ q: searchQuery })
+  const listings = data?.pages.flatMap((page) => page.items) ?? []
+
+  useEffect(() => {
+    const target = sentinelRef.current
+    if (!target) return
+
+    let active = true
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (active && entry.isIntersecting && hasNextPage && !isFetching && !isFetchNextPageError) {
+          fetchNextPage({ cancelRefetch: false })
+        }
+      },
+      { rootMargin: '0px', threshold: 0 },
+    )
+
+    observer.observe(target)
+
+    return () => {
+      active = false
+      observer.disconnect()
+    }
+  }, [searchQuery, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage])
 
   return (
     <main className={styles.page}>
@@ -47,13 +82,13 @@ export default function MarketplaceView() {
           </div>
         ) : (
           <>
-            {isError && (
+            {isError && !isFetchNextPageError && (
               <div className={styles.refreshError} role="alert">
                 <span>목록을 새로 불러오지 못했어요.</span>
                 <button type="button" onClick={() => refetch()} disabled={isFetching}>다시 불러오기</button>
               </div>
             )}
-            {data.items.length === 0 ? (
+            {listings.length === 0 ? (
               <div className={styles.state}>
                 {searchQuery ? (
                   <p>검색 결과가 없어요.</p>
@@ -66,13 +101,29 @@ export default function MarketplaceView() {
               </div>
             ) : (
               <ul className={styles.grid}>
-                {data.items.map((listing, index) => (
+                {listings.map((listing, index) => (
                   <li key={listing.id}>
                     <ListingCard listing={listing} imageLoading={index === 0 ? 'eager' : 'lazy'} />
                   </li>
                 ))}
               </ul>
             )}
+            {isFetchingNextPage && (
+              <p className={styles.state} role="status">포토카드를 더 불러오고 있어요.</p>
+            )}
+            {isFetchNextPageError && (
+              <div className={styles.refreshError} role="alert">
+                <span>다음 포토카드를 불러오지 못했어요.</span>
+                <button
+                  type="button"
+                  onClick={() => fetchNextPage({ cancelRefetch: false })}
+                  disabled={isFetching}
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            )}
+            {hasNextPage && <div ref={sentinelRef} aria-hidden="true" />}
           </>
         )}
       </section>
