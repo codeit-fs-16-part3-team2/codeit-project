@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
 import { useInventory } from '../hooks/useInventory'
 import GalleryCard from './GalleryCard'
@@ -8,7 +9,9 @@ import styles from './GalleryView.module.scss'
 
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
-  const { data, isPending, isError, isFetching, refetch } = useInventory()
+  const [searchInput, setSearchInput] = useState('')
+  const searchQuery = searchInput.trim()
+  const { data, isPending, isError, isFetching, refetch } = useInventory({ q: searchQuery })
 
   return (
     <main className={styles.page}>
@@ -26,11 +29,12 @@ export default function GalleryView() {
           <li className={styles.legendary}>LEGENDARY</li>
         </ul>
       </section>
-      <div className={styles.toolbar} aria-label="보유 목록 탐색 (준비 중)">
+      <div className={styles.toolbar} aria-label="보유 목록 탐색">
         <SearchBar
-          label="보유 포토카드 검색 (준비 중)"
+          label="보유 포토카드 검색"
           className={styles.search}
-          disabled
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
         />
         <div className={styles.filters}>
           {['등급', '장르'].map((label) => (
@@ -59,8 +63,14 @@ export default function GalleryView() {
             )}
             {data.items.length === 0 ? (
               <div className={styles.state}>
-                <p>아직 보유한 포토카드가 없어요.</p>
-                <Link href="/marketplace">마켓플레이스 둘러보기</Link>
+                {searchQuery ? (
+                  <p>검색 결과가 없어요.</p>
+                ) : (
+                  <>
+                    <p>아직 보유한 포토카드가 없어요.</p>
+                    <Link href="/marketplace">마켓플레이스 둘러보기</Link>
+                  </>
+                )}
               </div>
             ) : (
               <>

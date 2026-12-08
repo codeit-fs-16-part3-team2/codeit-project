@@ -1,7 +1,14 @@
 import { apiClient } from '@/shared/api/client'
 
-export function getListings({ sort = 'newest', limit = 20 } = {}, { signal } = {}) {
+export function getListings(
+  { q = '', sort = 'newest', limit = 20 } = {},
+  { signal } = {},
+) {
   const query = new URLSearchParams({ sort, limit })
+
+  if (q) {
+    query.set('q', q)
+  }
 
   return apiClient(`/listings?${query}`, { signal })
 }
