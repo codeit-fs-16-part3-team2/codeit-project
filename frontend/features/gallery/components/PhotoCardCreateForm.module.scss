@@ -61,5 +61,53 @@
 
 .hint {
   font-size: 12px;
-  color: #999;
+  color: tokens.$color-gray-300;
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 24px tokens.$auth-form-gutter-mobile;
+}
+
+.successTitle {
+  margin: 0;
+  color: tokens.$color-white;
+  font-size: 20px;
+}
+
+.successImage {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.successName {
+  margin: 0;
+  color: tokens.$color-white;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.successMeta,
+.successCount {
+  margin: 0;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+}
+
+.successLink {
+  padding: 14px;
+  border-radius: 4px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  text-align: center;
+  text-decoration: none;
 }

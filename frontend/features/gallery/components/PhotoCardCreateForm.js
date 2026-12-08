@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
@@ -13,7 +13,6 @@ const grades = ['COMMON', 'RARE', 'SUPER RARE', 'LEGENDARY']
 const genres = ['앨범', '특전', '팬싸', '시즌그리팅', '팬미팅', '콘서트', 'MD', '콜라보', '팬클럽', '기타']
 
 export default function PhotoCardCreateForm() {
-  const router = useRouter()
   const queryClient = useQueryClient()
   const { me } = useMe()
 
@@ -28,6 +27,7 @@ export default function PhotoCardCreateForm() {
   const [errorMessage, setErrorMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isResultUnknown, setIsResultUnknown] = useState(false)
+  const [result, setResult] = useState(null)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -44,17 +44,17 @@ export default function PhotoCardCreateForm() {
       return
     }
 
-    // 가격은 0부터 10000까지만 보낼 수 있다.
+    // 가격은 0부터 10000까지의 정수만 보낼 수 있다.
     const price = Number(minimumPrice)
-    if (minimumPrice === '' || price < 0 || price > 10000) {
-      setErrorMessage('장당 최소 가격은 0에서 10000 사이로 입력해 주세요.')
+    if (minimumPrice === '' || !Number.isInteger(price) || price < 0 || price > 10000) {
+      setErrorMessage('장당 최소 가격은 0에서 10000 사이의 정수로 입력해 주세요.')
       return
     }
 
-    // 발행량은 1장부터 10장까지만 보낼 수 있다.
+    // 발행량은 1장부터 10장까지의 정수만 보낼 수 있다.
     const quantity = Number(issuedQuantity)
-    if (quantity < 1 || quantity > 10) {
-      setErrorMessage('총 발행량은 1에서 10 사이로 입력해 주세요.')
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      setErrorMessage('총 발행량은 1에서 10 사이의 정수로 입력해 주세요.')
       return
     }
 
@@ -88,14 +88,15 @@ export default function PhotoCardCreateForm() {
       formData.append('issuedQuantity', issuedQuantity)
       formData.append('description', description)
 
-      await createPhotoCard(formData, { isCurrentSession })
+      // 201 응답에는 발행된 카드와 갤러리 항목이 들어 있다.
+      const created = await createPhotoCard(formData, { isCurrentSession })
 
       // 그 사이 세션이 바뀌었으면 아무것도 하지 않는다.
       if (!isCurrentSession()) return
 
-      // 갤러리 목록을 다시 불러와 발행한 카드가 보이게 합니다.
+      // 받은 결과를 바로 보여주고, 갤러리는 백그라운드에서 갱신한다.
+      setResult(created)
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
-      router.push('/my-gallery')
     } catch (error) {
       if (!isCurrentSession()) return
 
@@ -112,6 +113,21 @@ export default function PhotoCardCreateForm() {
     } finally {
       setIsLoading(false)
     }
+  }
+  // 발행에 성공하면 서버가 돌려준 카드와 수량을 바로 보여준다.
+  if (result) {
+    return (
+      <div className={styles.success}>
+        <h2 className={styles.successTitle}>포토카드를 발행했어요</h2>
+        <img className={styles.successImage} src={result.card.imageUrl} alt={result.card.name} />
+        <p className={styles.successName}>{result.card.name}</p>
+        <p className={styles.successMeta}>{result.card.grade} · {result.card.genre}</p>
+        <p className={styles.successCount}>
+          마이 갤러리에 {result.inventory.visibleQuantity}장이 추가되었습니다.
+        </p>
+        <Link href="/my-gallery" className={styles.successLink}>마이 갤러리로 가기</Link>
+      </div>
+    )
   }
 
   return (
