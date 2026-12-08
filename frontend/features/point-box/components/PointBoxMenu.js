@@ -1,0 +1,237 @@
+'use client'
+
+import { useEffect, useId, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
+import { queryKeys } from '@/shared/queryKeys'
+import { useOpenPointBox, usePointBoxStatus } from '../hooks/usePointBox'
+import { takeSignupPointBox } from '../utils/signupPrompt'
+import styles from './PointBoxMenu.module.scss'
+
+const boxOptions = [
+  { id: 'blue', label: '파란 상자' },
+  { id: 'purple', label: '보라 상자' },
+  { id: 'pink', label: '분홍 상자' },
+]
+
+// 다음 이용 시각까지 남은 초를 계산한다.
+function getRemainingSeconds(nextEligibleAt) {
+  return Math.max(0, Math.ceil((Date.parse(nextEligibleAt) - Date.now()) / 1000))
+}
+
+// 서버가 알려 준 시각을 기준으로 화면의 분과 초를 갱신한다.
+function PointBoxCountdown({ nextEligibleAt }) {
+  const [remainingSeconds, setRemainingSeconds] = useState(() => getRemainingSeconds(nextEligibleAt))
+
+  useEffect(() => {
+    // 실제 시각으로 계산해 백그라운드에서 돌아와도 남은 시간이 밀리지 않게 한다.
+    function updateRemainingTime() {
+      const seconds = getRemainingSeconds(nextEligibleAt)
+      setRemainingSeconds(seconds)
+      if (seconds === 0) clearInterval(timer)
+    }
+
+    const timer = setInterval(updateRemainingTime, 1000)
+    return () => clearInterval(timer)
+  }, [nextEligibleAt])
+
+  return (
+    <p className={styles.countdown}>
+      다음 기회까지 남은 시간
+      <time dateTime={nextEligibleAt}>
+        {Math.floor(remainingSeconds / 60)}분 {remainingSeconds % 60}초
+      </time>
+    </p>
+  )
+}
+
+// 오류 원인에 따라 회원에게 보여줄 개봉 안내를 정한다.
+function getOpenErrorMessage(error) {
+  if (!error || error.code === 'AUTH_REQUIRED') return null
+  if (error.code === 'POINT_BOX_COOLDOWN') return '아직 상자를 다시 열 수 없어요.'
+  if (isMutationOutcomeUnknown(error)) return '개봉 결과를 확인하지 못했어요. 현재 잔액과 상자 상태를 확인해 주세요.'
+
+  return error.message
+}
+
+// 회원 헤더에서 모달을 열고, 서버가 확인한 상자 상태와 개봉 결과를 표시한다.
+export default function PointBoxMenu({ member, memberError, refetchMember }) {
+  const queryClient = useQueryClient()
+  const dialogRef = useRef(null)
+  const openingRef = useRef(false)
+  const titleId = useId()
+  const dialogId = useId()
+  const [isOpen, setIsOpen] = useState(false)
+  const [selectedBox, setSelectedBox] = useState(null)
+  const openBox = useOpenPointBox()
+  const receipt = openBox.data
+  const status = usePointBoxStatus(isOpen, receipt?.nextEligibleAt)
+  const memberId = member.id
+
+  // 가입 직후 도착한 회원 화면에서만 자동으로 한 번 보여준다.
+  useEffect(() => {
+    if (!takeSignupPointBox(memberId)) return
+
+    dialogRef.current?.showModal()
+    setIsOpen(true)
+  }, [memberId])
+
+  // 이미 열린 모달을 다시 열지 않고, 버튼으로 상태 조회를 시작한다.
+  function handleShow() {
+    if (dialogRef.current.open) return
+
+    dialogRef.current.showModal()
+    setIsOpen(true)
+  }
+
+  // Esc로 들어오는 기본 닫기 요청을 막아 닫기 버튼으로만 닫히게 한다.
+  function handleCancel(event) {
+    event.preventDefault()
+  }
+
+  // 닫기 버튼으로 모달을 닫고, 화면이 닫혀 있는 동안 상자 상태 조회를 멈춘다.
+  function handleClose() {
+    dialogRef.current.close()
+    setIsOpen(false)
+    setSelectedBox(null)
+    if (openBox.isSuccess) openBox.reset()
+  }
+
+  // 상태 조회에 실패했을 때 서버에서 상자 상태를 다시 가져온다.
+  function handleRefreshStatus() {
+    void status.refetch()
+  }
+
+  // 결과 확인 중 잔액 조회에 실패했다면 회원 정보를 다시 가져온다.
+  function handleRefreshMember() {
+    void refetchMember()
+  }
+
+  const canOpen = status.data?.eligible === true &&
+    !status.isFetching && !status.isError && !openBox.isPending
+  const showResult = receipt && (
+    status.data?.eligible !== true || getRemainingSeconds(receipt.nextEligibleAt) > 0
+  )
+  const nextEligibleAt = status.data?.nextEligibleAt ?? (showResult ? receipt.nextEligibleAt : null)
+  const openError = openBox.error?.code === 'POINT_BOX_COOLDOWN' && canOpen
+    ? null
+    : getOpenErrorMessage(openBox.error)
+
+  // 상자를 고르는 동안 선택만 저장한다. 개봉은 선택완료 버튼에서 요청한다.
+  function handleSelectBox(event) {
+    if (!canOpen) return
+
+    setSelectedBox(event.target.value)
+  }
+
+  // 선택한 상자가 있고 개봉할 수 있을 때만 요청을 한 번 전송한다.
+  async function handleOpenBox() {
+    if (!selectedBox || !canOpen || openingRef.current) return
+
+    const memberQuery = queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true })
+
+    // 응답이 돌아왔을 때 같은 회원 세션인지 확인한다.
+    function isCurrentSession() {
+      return queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true }) === memberQuery &&
+        queryClient.getQueryData(queryKeys.me)?.id === memberId
+    }
+
+    if (!isCurrentSession()) return
+
+    openingRef.current = true
+
+    try {
+      await openBox.mutateAsync({ isCurrentSession })
+      setSelectedBox(null)
+    } catch {
+      // 개봉 Hook의 오류 상태가 화면 메시지와 재조회 처리를 맡는다.
+    } finally {
+      openingRef.current = false
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.trigger}
+        aria-haspopup="dialog"
+        aria-controls={dialogId}
+        aria-expanded={isOpen}
+        onClick={handleShow}
+      >
+        랜덤 포인트
+      </button>
+      <dialog
+        ref={dialogRef}
+        id={dialogId}
+        className={showResult ? `${styles.dialog} ${styles.resultDialog}` : styles.dialog}
+        aria-labelledby={titleId}
+        onCancel={handleCancel}
+      >
+        <button type="button" className={styles.close} aria-label="닫기" onClick={handleClose}>
+          <span aria-hidden="true">×</span>
+        </button>
+        <h2 id={titleId} className={styles.title}>랜덤<span>포인트</span></h2>
+        {showResult ? (
+          <div className={styles.result} role="status">
+            <p className={styles.reward}><strong>{receipt.awardedPoints}P</strong> 획득!</p>
+            <p className={styles.balance}>개봉 직후 잔액 {receipt.pointBalance.toLocaleString('ko-KR')}P</p>
+          </div>
+        ) : (
+          <>
+            <p className={styles.description}>
+              1시간마다 돌아오는 기회!<br />
+              랜덤 상자 뽑기를 통해 포인트를 획득하세요!
+            </p>
+            {!status.data && status.isFetching && <p role="status">상자 상태를 확인하고 있어요.</p>}
+          </>
+        )}
+        {isOpen && nextEligibleAt && (
+          <PointBoxCountdown key={nextEligibleAt} nextEligibleAt={nextEligibleAt} />
+        )}
+        {!showResult && (
+          <fieldset className={styles.boxes} disabled={!canOpen} aria-label="랜덤 상자 선택">
+            {boxOptions.map(({ id, label }) => (
+              <label key={id} className={styles.box} data-color={id} data-dimmed={Boolean(selectedBox && selectedBox !== id)}>
+                <input
+                  type="radio"
+                  name={dialogId}
+                  value={id}
+                  checked={selectedBox === id}
+                  onChange={handleSelectBox}
+                />
+                <span className={styles.boxLabel}>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {openError && <p role="alert">{openError}</p>}
+        {openError && isMutationOutcomeUnknown(openBox.error) && !memberError && (
+          <p>현재 잔액 {member.pointBalance.toLocaleString('ko-KR')}P</p>
+        )}
+        {status.isError && status.error?.code !== 'AUTH_REQUIRED' && (
+          <div>
+            <p role="alert">상자 상태를 불러오지 못했어요.</p>
+            <button type="button" className={styles.secondary} onClick={handleRefreshStatus} disabled={status.isFetching}>
+              상태 다시 불러오기
+            </button>
+          </div>
+        )}
+        {memberError && (
+          <div>
+            <p role="alert">현재 잔액을 불러오지 못했어요.</p>
+            <button type="button" className={styles.secondary} onClick={handleRefreshMember}>
+              잔액 다시 불러오기
+            </button>
+          </div>
+        )}
+        {!showResult && selectedBox && (
+          <button type="button" className={styles.open} onClick={handleOpenBox} disabled={!canOpen}>
+            {openBox.isPending ? '상자 여는 중...' : '선택완료'}
+          </button>
+        )}
+      </dialog>
+    </>
+  )
+}
