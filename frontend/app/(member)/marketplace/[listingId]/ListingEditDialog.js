@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { useRef, useState } from 'react'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import detailStyles from './page.module.scss'
 import styles from './ListingEditDialog.module.scss'
 
@@ -134,7 +134,9 @@ export default function ListingEditDialog({ listing, onSave, canEditQuantity = f
         return
       }
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError.message : '판매 정보를 저장하지 못했어요. 다시 시도해 주세요.')
+      setError(isMutationOutcomeUnknown(requestError)
+        ? '저장 결과를 확인하지 못했어요. 다시 저장하기 전에 판매 상세에서 현재 정보를 확인해 주세요.'
+        : requestError.message)
       return
     } finally {
       savingRef.current = false

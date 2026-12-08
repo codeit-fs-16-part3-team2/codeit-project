@@ -52,11 +52,11 @@ export function useSentOfferActions(listingId) {
     return queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
   }
 
-  // 요청 당시 로그인 세션이 유지됐을 때만 데이터를 갱신한다.
+  // 현재 세션의 제안 목록을 백그라운드에서 갱신해 결과를 바로 보여준다.
   function handleSuccess(_offer, { isCurrentSession }) {
     if (!isCurrentSession()) return
 
-    return refreshSentOffers()
+    void refreshSentOffers()
   }
 
   // 서버 상태가 달라졌거나 응답을 받지 못했으면 관련 화면의 데이터를 확인한다.

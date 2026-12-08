@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import styles from './page.module.scss'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 
@@ -46,7 +46,9 @@ export default function ListingTakeDownDialog({ onTakeDown }) {
         return
       }
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError.message : '판매를 내리지 못했어요. 다시 시도해 주세요.')
+      setError(isMutationOutcomeUnknown(requestError)
+        ? '판매 취소 결과를 확인하지 못했어요. 다시 요청하기 전에 판매 상세에서 현재 상태를 확인해 주세요.'
+        : requestError.message)
       return
     } finally {
       submittingRef.current = false

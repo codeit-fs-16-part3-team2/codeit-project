@@ -33,6 +33,12 @@ export function useListingPurchase(listingId) {
   const queryClient = useQueryClient()
   const detailKey = queryKeys.listings.detail(listingId)
 
+  // 판매가 종료되면 보낸 대기 제안과 내 판매 내역을 다시 조회한다.
+  function refreshClosedListingOffers() {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.exchangeOffers(listingId), exact: true })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
+  }
+
   return useMutation({
     // 구매 요청에 세션 확인 함수를 전달해 이전 세션의 오류가 현재 로그인에 영향을 주지 않게 한다.
     mutationFn: ({ input, isCurrentSession }) => purchaseListing(listingId, input, isCurrentSession),
@@ -46,8 +52,7 @@ export function useListingPurchase(listingId) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
       // 품절되면 구매자가 보낸 대기 제안과 내 판매 내역도 달라진다.
       if (receipt.listingRemainingQuantity === 0) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.exchangeOffers(listingId), exact: true })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
+        refreshClosedListingOffers()
       }
       if (receipt.totalPrice > 0) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true })
@@ -60,6 +65,12 @@ export function useListingPurchase(listingId) {
       if (listingConflictCodes.includes(error.code) || error.code === 'LISTING_NOT_FOUND') {
         void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
         void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
+      }
+
+      // 다른 구매자가 품절시켰거나 판매가 취소되면 대기 카드의 거래 가능 수량도 바뀐다.
+      if (error.code === 'LISTING_UNAVAILABLE') {
+        refreshClosedListingOffers()
+        void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
       }
 
       if (error.code === 'INSUFFICIENT_POINTS') {
