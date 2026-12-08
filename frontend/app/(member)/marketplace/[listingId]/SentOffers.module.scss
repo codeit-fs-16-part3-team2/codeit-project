@@ -15,6 +15,11 @@
   cursor: pointer;
 }
 
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .propose,
 .primary {
   border-color: tokens.$color-main;

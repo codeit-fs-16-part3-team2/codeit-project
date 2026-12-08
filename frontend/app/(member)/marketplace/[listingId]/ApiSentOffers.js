@@ -78,6 +78,7 @@ export default function ApiSentOffers({ listing, isCurrentSession, onResult }) {
       listing={listing}
       offers={offers.data?.items ?? []}
       offersLoading={offers.isPending}
+      offersFetching={offers.isFetching}
       offersError={offers.isError}
       onRetryOffers={retryOffers}
       inventoryItems={inventory.data ?? []}

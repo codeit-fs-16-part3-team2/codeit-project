@@ -98,7 +98,7 @@ function OfferCardChoice({ item, onPick }) {
 }
 
 // 보낸 제안을 사진 카드로 표시하고 대기 중이면 취소 확인을 열 수 있게 한다.
-function SentOfferCard({ offer, onChooseCancel }) {
+function SentOfferCard({ offer, onChooseCancel, cancelDisabled }) {
   // 이 제안을 취소할지 먼저 확인한다.
   function openCancel() {
     onChooseCancel(offer)
@@ -109,7 +109,7 @@ function SentOfferCard({ offer, onChooseCancel }) {
       <OfferCardPreview card={offer.offeredCard} />
       <p className={styles.cardCount}>{statusLabels[offer.status]}</p>
       {offer.status === 'PENDING' && (
-        <button type="button" className={styles.secondary} onClick={openCancel}>취소하기</button>
+        <button type="button" className={styles.secondary} onClick={openCancel} disabled={cancelDisabled}>취소하기</button>
       )}
     </li>
   )
@@ -120,6 +120,7 @@ export default function SentOffers({
   listing,
   offers,
   offersLoading,
+  offersFetching,
   offersError,
   onRetryOffers,
   inventoryItems,
@@ -145,7 +146,9 @@ export default function SentOffers({
   const canPropose = listing.status === 'ACTIVE' && listing.remainingQuantity > 0
   const { wantedGrade, wantedGenre, wantedDescription } = listing
   const hasWishes = Boolean(wantedGrade || wantedGenre || wantedDescription)
-  const canCancel = offers.some((offer) => offer.id === cancelTarget?.id && offer.status === 'PENDING')
+  // 목록을 다시 읽는 동안 이전에 표시한 대기 상태로 취소하지 않도록 막는다.
+  const isCancelBlocked = isSubmitting || offersFetching || offersError
+  const isCancelTargetPending = offers.some((offer) => offer.id === cancelTarget?.id && offer.status === 'PENDING')
   const candidates = inventoryItems.filter((item) => (
     item.card.id !== listing.card.id && item.availableQuantity > 0
   ))
@@ -232,7 +235,7 @@ export default function SentOffers({
   // 취소할 제안을 확인창에 전달한다.
   function openCancel(offer) {
     const dialog = cancelRef.current
-    if (!dialog || dialog.open) return
+    if (submittingRef.current || isCancelBlocked || !dialog || dialog.open) return
 
     setCancelError(null)
     setCancelTarget(offer)
@@ -253,7 +256,7 @@ export default function SentOffers({
 
   // 대기 제안을 취소하고, 실패하면 확인창에서 상태를 안내한다.
   async function confirmCancel() {
-    if (submittingRef.current || !cancelTarget || !canCancel || !cancelRef.current?.open) return
+    if (submittingRef.current || isCancelBlocked || !isCancelTargetPending || !cancelRef.current?.open) return
 
     submittingRef.current = true
     setIsSubmitting(true)
@@ -311,13 +314,15 @@ export default function SentOffers({
         {offersError && (
           <div role="alert">
             <p>보낸 교환 제안을 불러오지 못했어요.</p>
-            <button type="button" className={styles.secondary} onClick={onRetryOffers}>다시 불러오기</button>
+            <button type="button" className={styles.secondary} onClick={onRetryOffers} disabled={offersFetching}>다시 불러오기</button>
           </div>
         )}
         {!offersLoading && !offersError && offers.length === 0 && <p>보낸 교환 제안이 없어요.</p>}
         {offers.length > 0 && (
           <ul className={cardStyles.grid}>
-            {offers.map((offer) => <SentOfferCard key={offer.id} offer={offer} onChooseCancel={openCancel} />)}
+            {offers.map((offer) => (
+              <SentOfferCard key={offer.id} offer={offer} onChooseCancel={openCancel} cancelDisabled={isCancelBlocked} />
+            ))}
           </ul>
         )}
       </section>
@@ -382,10 +387,11 @@ export default function SentOffers({
             {cancelTarget?.offeredCard.name} 교환 제시를 취소하시겠습니까?
           </p>
           {cancelError && <p role="alert">{cancelError}</p>}
-          {cancelTarget && !isSubmitting && !canCancel && !cancelError && (
+          {offersFetching && !isSubmitting && <p role="status">제안 상태를 다시 확인하고 있어요.</p>}
+          {cancelTarget && !isCancelBlocked && !isCancelTargetPending && !cancelError && (
             <p role="status">이미 처리됐거나 종료된 교환 제안이에요.</p>
           )}
-          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel} disabled={isSubmitting || !canCancel}>{isSubmitting ? '취소하는 중…' : '취소하기'}</button>
+          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel} disabled={isCancelBlocked || !isCancelTargetPending}>{isSubmitting ? '취소하는 중…' : '취소하기'}</button>
         </div>
       </dialog>
     </>
