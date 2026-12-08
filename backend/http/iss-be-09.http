@@ -1,0 +1,198 @@
+# ISS-BE-09 나의 판매 포토카드 API 확인용 요청 (VS Code REST Client)
+#
+# 사전 조건:
+# 1. 루트 .env 설정(WEB_ORIGIN=http://localhost:3000, PORT=10000)
+# 2. Docker 실행 및 시드 완료
+# 3. 초기 시드 기준 첫 카드는 기타 스페셜(RARE, minimumPrice=5, 수량 3),
+#    두 번째 카드는 팬클럽 기념(COMMON, minimumPrice=2, 수량 5)입니다.
+#    02번 응답에서 카드 이름과 availableQuantity를 확인하고, 순서가 다르면 아래 인덱스를 조정합니다.
+# 4. 카드 A와 B의 photoCardId가 서로 달라야 함
+# 5. saleGrade/saleGenre는 카드 A, offerGrade/offerGenre는 카드 B의 실제 등급·장르로 설정
+#    SUPER RARE처럼 공백이 있는 등급은 SUPER%20RARE로 URL 인코딩
+# 6. seed.js는 기존 거래와 lastAcquiredAt을 초기화하지 않습니다. 재실행 시 02번 응답의 카드 순서와 수량을 다시 확인합니다.
+# 7. 기존 판매·취소 이력이 남을 수 있으므로 응답에서는 이번 요청의 listingId를 확인
+# 8. 아래 요청을 위에서부터 순서대로 실행
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@buyerEmail = iss-be-09-buyer-{{$timestamp}}@example.com
+@buyerNickname = 판매목록{{$randomInt 10 99}}
+@buyerPassword = ExamplePassword1!
+@saleGrade = RARE
+@saleGenre = %EA%B8%B0%ED%83%80
+@offerGrade = COMMON
+@offerGenre = %ED%8C%AC%ED%81%B4%EB%9F%BD
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 판매자 갤러리 조회 (기대: 200)
+# @name sellerInventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. 카드 A 판매 등록 (1장, 교환 제안 대상) (기대: 201)
+# @name listingA
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 5
+}
+
+### 04. 카드 B 판매 등록 (3장, 구매자 교환 카드) (기대: 201)
+# @name listingB
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[1].inventoryId}}",
+  "quantity": 3,
+  "unitPrice": 2
+}
+
+### 05. 내 판매 기본 및 SALE 필터 조회 (기대: 200)
+# method=SALE인 항목만 포함되고, 이번에 만든 listingA와 listingB가 ACTIVE인지 확인합니다.
+# @name sellerSalesActive
+GET {{base}}/me/sales?method=SALE&soldOut=false&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 06. 판매 카드의 등급·장르 필터 (기대: 200)
+# 일치하는 카드가 포함되고, 다른 등급·장르의 카드는 제외되는지 확인합니다.
+GET {{base}}/me/sales?grade={{saleGrade}}&genre={{saleGenre}}&method=SALE&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 07. 페이지 크기 1로 첫 페이지 조회 (기대: 200, page=1, pageSize=1, totalItems>=2)
+GET {{base}}/me/sales?method=SALE&page=1&pageSize=1
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 08. 다음 페이지 조회 (기대: 200, page=2, pageSize=1, totalItems>=2)
+GET {{base}}/me/sales?method=SALE&page=2&pageSize=1
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 09. 허용되지 않은 등급 필터 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/sales?grade=MYTHIC
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 10. 구매자 회원가입 및 자동 로그인 (기대: 201)
+# @name buyerSignup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "nickname": "{{buyerNickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 11. 카드 B 두 장 구매 (기대: 201, 구매 잔액 6P)
+# @name purchaseCardB
+POST {{base}}/listings/{{listingB.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "expectedUnitPrice": 2
+}
+
+### 12. 구매한 카드 B의 보유 수량 확인 (기대: 200, visibleQuantity와 availableQuantity가 2)
+# @name buyerInventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 13. 구매자가 카드 B로 카드 A 판매글에 첫 교환 제안 (기대: 201, status=PENDING)
+# @name offer1
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{buyerInventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 14. 같은 카드로 두 번째 대기 제안 (기대: 201, status=PENDING)
+# 보유 수량이 2장이므로 각 제안이 한 장씩 별도 예약됩니다.
+# @name offer2
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{buyerInventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 15. 보낸 교환 제안 조회 (기대: 200, 서로 다른 offerId의 PENDING 항목 2개)
+# 각 행의 method=EXCHANGE, status=PENDING, quantity=1, listingId가 같은지 확인합니다.
+# @name buyerExchangeSales
+GET {{base}}/me/sales?method=EXCHANGE&soldOut=false&page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 16. 교환 제안 등급·장르 필터 (기대: 200, offerId와 quantity=1 확인)
+GET {{base}}/me/sales?method=EXCHANGE&grade={{offerGrade}}&genre={{offerGenre}}&soldOut=false&page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 17. 첫 페이지 (기대: 200, page=1, pageSize=1, totalItems=2)
+GET {{base}}/me/sales?method=EXCHANGE&soldOut=false&page=1&pageSize=1
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 18. 두 번째 페이지 (기대: 200, page=2, pageSize=1, totalItems=2)
+GET {{base}}/me/sales?method=EXCHANGE&soldOut=false&page=2&pageSize=1
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 19. 매진 필터의 잘못된 값 (기대: 400 VALIDATION_ERROR)
+GET {{base}}/me/sales?soldOut=maybe
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 20. 첫 번째 제안 취소 (기대: 200, status=CANCELED_BY_PROPOSER)
+POST {{base}}/exchange-offers/{{offer1.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 21. 판매자가 두 번째 제안 승인 (기대: 200, status=APPROVED)
+# 카드 A 판매 잔여 수량이 0이 되어 SOLD_OUT 상태가 됩니다.
+POST {{base}}/exchange-offers/{{offer2.response.body.$.data.id}}/approve
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 22. 품절 판매 항목 필터 (기대: 200, listingA가 SOLD_OUT)
+GET {{base}}/me/sales?method=SALE&soldOut=true&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 23. 카드 B 판매 취소 (기대: 200, status=CANCELED)
+POST {{base}}/listings/{{listingB.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 24. 판매 취소 이력 필터 (기대: 200, listingB가 CANCELED로 포함)
+GET {{base}}/me/sales?method=SALE&canceled=true&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 25. 기본 목록에서 취소 판매 제외 (기대: 200, listingB 제외)
+GET {{base}}/me/sales?method=SALE&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 26. canceled=false도 취소 판매 제외 (기대: 200, listingB 제외)
+GET {{base}}/me/sales?method=SALE&canceled=false&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
