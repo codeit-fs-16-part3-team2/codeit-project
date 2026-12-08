@@ -1,0 +1,226 @@
+# ISS-BE-10 알림 API 검증
+# 요청을 위에서 아래 순서로 실행한다.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@buyerPassword = ExamplePassword1!
+@buyer1Email = iss-be-10-buyer1-{{$timestamp}}-{{$randomInt 100 999}}@example.com
+@buyer1Nickname = 알림A{{$randomInt 100 999}}
+@buyer2Email = iss-be-10-buyer2-{{$timestamp}}-{{$randomInt 100 999}}@example.com
+@buyer2Nickname = 알림B{{$randomInt 100 999}}
+@rejectOfferId = REPLACE_WITH_PENDING_OFFER_ID_TO_REJECT
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 판매자 갤러리 조회 (기대: 200)
+# @name sellerInventory
+GET {{base}}/me/inventory?sort=oldest&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. 품절 검증용 판매 등록 (기대: 201)
+# items[0]은 시드 콘서트 카드이며 최소 가격은 4P이다.
+# @name purchaseListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 4
+}
+
+### 04. 교환 승인 대상 판매 등록 (기대: 201)
+# items[1]은 시드 앨범 카드이며 최소 가격은 2P이다.
+# @name exchangeListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[1].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 2
+}
+
+### 05. 교환 제안자 보유 카드 판매 등록 (기대: 201)
+# items[2]는 시드 특전 카드이며 최소 가격은 3P이다.
+# @name exchangeCardListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[2].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 3
+}
+
+### 06. 판매 취소 검증용 판매 등록 (기대: 201)
+# items[3]은 시드 팬싸 카드이며 최소 가격은 5P이다.
+# @name cancelListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[3].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 5
+}
+
+### 07. 취소 알림 제안자 보유 카드 판매 등록 (기대: 201)
+# items[4]는 시드 시즌그리팅 카드이며 최소 가격은 6P이다.
+# @name cancelCardListing
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[4].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 6
+}
+
+### 08. 구매자 1 회원가입 (기대: 201)
+# @name buyer1Signup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyer1Email}}",
+  "nickname": "{{buyer1Nickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 09. 구매자 1이 구매 후 품절 확인 (기대: 201)
+POST {{base}}/listings/{{purchaseListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 4
+}
+
+### 10. 구매자 1 알림 조회 (기대: PURCHASE_COMPLETED)
+# @name buyer1Notifications
+GET {{base}}/me/notifications?page=1&pageSize=20
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
+
+### 12. 판매자 알림 조회 (기대: SALE_COMPLETED, SOLD_OUT)
+GET {{base}}/me/notifications?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 13. 구매자 2 회원가입 (기대: 201)
+# @name buyer2Signup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyer2Email}}",
+  "nickname": "{{buyer2Nickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 14. 구매자 2가 교환 카드 구매 (기대: 201)
+POST {{base}}/listings/{{exchangeCardListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyer2Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 3
+}
+
+### 15. 구매자 2 갤러리 조회 (기대: 200)
+# @name buyer2Inventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyer2Signup.response.headers.Set-Cookie}}
+
+### 16. 구매자 2 교환 제안 (기대: 201)
+# @name exchangeOffer
+POST {{base}}/listings/{{exchangeListing.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{buyer2Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{buyer2Inventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 17. 판매자 교환 제안 도착 알림 조회 (기대: EXCHANGE_OFFER_RECEIVED)
+GET {{base}}/me/notifications?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 18. 판매자 교환 제안 승인 (기대: 200)
+POST {{base}}/exchange-offers/{{exchangeOffer.response.body.$.data.id}}/approve
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 19. 구매자 2 승인 알림 조회 (기대: EXCHANGE_APPROVED)
+GET {{base}}/me/notifications?page=1&pageSize=20
+Cookie: {{buyer2Signup.response.headers.Set-Cookie}}
+
+### 20. 별도 대기 제안 거절 (기대: 200)
+# 별도 판매글에 PENDING 제안을 만든 뒤 이 ID로 거절한다.
+POST {{base}}/exchange-offers/{{rejectOfferId}}/reject
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 21. 구매자 1이 취소 알림용 카드 구매 (기대: 201)
+POST {{base}}/listings/{{cancelCardListing.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 6
+}
+
+### 22. 구매자 1 갤러리 조회 (기대: 200)
+# @name buyer1Inventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
+
+### 23. 구매자 1 취소 대상에 교환 제안 (기대: 201)
+POST {{base}}/listings/{{cancelListing.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{buyer1Inventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 24. 판매자가 취소용 판매글 종료 (기대: 200)
+POST {{base}}/listings/{{cancelListing.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 25. 구매자 1 취소 알림 조회 (기대: LISTING_CANCELED)
+GET {{base}}/me/notifications?page=1&pageSize=20
+Cookie: {{buyer1Signup.response.headers.Set-Cookie}}
