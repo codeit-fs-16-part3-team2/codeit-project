@@ -9,7 +9,7 @@ import styles from './GalleryView.module.scss'
 
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
-  const { searchInput, setSearchInput, searchQuery } = useUrlSearch()
+  const { searchInputProps, searchQuery } = useUrlSearch()
   const { data, isPending, isError, isFetching, refetch } = useInventory({ q: searchQuery })
 
   return (
@@ -32,8 +32,7 @@ export default function GalleryView() {
         <SearchBar
           label="보유 포토카드 검색"
           className={styles.search}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          {...searchInputProps}
         />
         <div className={styles.filters}>
           {['등급', '장르'].map((label) => (

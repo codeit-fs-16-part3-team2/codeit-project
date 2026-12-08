@@ -8,7 +8,7 @@ import ListingCard from './ListingCard'
 import styles from './MarketplaceView.module.scss'
 
 export default function MarketplaceView() {
-  const { searchInput, setSearchInput, searchQuery } = useUrlSearch()
+  const { searchInputProps, searchQuery } = useUrlSearch()
   const { data, isPending, isError, isFetching, refetch } = useListings({ q: searchQuery })
 
   return (
@@ -22,8 +22,7 @@ export default function MarketplaceView() {
           label="포토카드 검색"
           size="large"
           className={styles.search}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          {...searchInputProps}
         />
         <div className={styles.filters}>
           {['등급', '장르', '매진 여부'].map((label) => (
