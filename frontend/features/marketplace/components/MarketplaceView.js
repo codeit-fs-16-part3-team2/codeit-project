@@ -1,18 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
-import { SEARCH_DEBOUNCE_DELAY } from '../../../shared/constants/search'
-import { useDebounce } from '../../../shared/hooks/useDebounce'
+import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useListings } from '../hooks/useListings'
 import ListingCard from './ListingCard'
 import styles from './MarketplaceView.module.scss'
 
 export default function MarketplaceView() {
-  const [searchInput, setSearchInput] = useState('')
-  const debouncedSearchInput = useDebounce(searchInput, SEARCH_DEBOUNCE_DELAY)
-  const searchQuery = debouncedSearchInput.trim()
+  const { searchInput, setSearchInput, searchQuery } = useUrlSearch()
   const { data, isPending, isError, isFetching, refetch } = useListings({ q: searchQuery })
 
   return (
