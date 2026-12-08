@@ -9,11 +9,22 @@ export default function ApiSentOffers({ listing, isCurrentSession, onResult }) {
   const inventory = useExchangeInventory(pickerOpen && listing.status === 'ACTIVE')
   const { propose, cancel } = useSentOfferActions(listing.id)
 
-  // 로그인 상태를 확인하고, 선택한 보유 카드 ID로 제안을 보낸다.
+  // 현재 보유 수량을 다시 읽고, 선택한 카드로 아직 교환할 수 있을 때만 제안한다.
   async function sendOffer(input) {
     if (!isCurrentSession()) return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
 
     try {
+      const latestInventory = await inventory.refetch()
+      if (!isCurrentSession()) return null
+      if (latestInventory.isError) {
+        return { precheckError: '교환 가능 수량을 확인하지 못했어요. 다시 시도해 주세요.' }
+      }
+
+      const card = latestInventory.data?.find((item) => item.inventoryId === input.offeredInventoryId)
+      if (!card || card.availableQuantity < 1) {
+        return { precheckError: '선택한 카드를 지금은 교환에 쓸 수 없어요. 다른 카드를 골라 주세요.' }
+      }
+
       const data = await propose.mutateAsync({ input, isCurrentSession })
       if (!isCurrentSession()) return null
 
@@ -25,11 +36,22 @@ export default function ApiSentOffers({ listing, isCurrentSession, onResult }) {
     }
   }
 
-  // 현재 세션에서 해당 대기 제안의 취소를 요청한다.
+  // 제안 목록을 다시 읽고, 선택한 제안이 아직 대기 중일 때만 취소한다.
   async function cancelOffer(offerId) {
     if (!isCurrentSession()) return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
 
     try {
+      const latestOffers = await offers.refetch()
+      if (!isCurrentSession()) return null
+      if (latestOffers.isError) {
+        return { error: { message: '제안 상태를 확인하지 못했어요. 다시 시도해 주세요.' } }
+      }
+
+      const offer = latestOffers.data?.items.find((item) => item.id === offerId)
+      if (offer?.status !== 'PENDING') {
+        return { error: { message: '이미 처리됐거나 종료된 교환 제안이에요.' } }
+      }
+
       const data = await cancel.mutateAsync({ offerId, isCurrentSession })
       if (!isCurrentSession()) return null
 

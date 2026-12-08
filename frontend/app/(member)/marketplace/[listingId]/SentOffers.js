@@ -140,10 +140,12 @@ export default function SentOffers({
   const [cancelTarget, setCancelTarget] = useState(null)
   const [notice, setNotice] = useState(null)
   const [cancelError, setCancelError] = useState(null)
+  const [proposalError, setProposalError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const canPropose = listing.status === 'ACTIVE' && listing.remainingQuantity > 0
   const { wantedGrade, wantedGenre, wantedDescription } = listing
   const hasWishes = Boolean(wantedGrade || wantedGenre || wantedDescription)
+  const canCancel = offers.some((offer) => offer.id === cancelTarget?.id && offer.status === 'PENDING')
   const candidates = inventoryItems.filter((item) => (
     item.card.id !== listing.card.id && item.availableQuantity > 0
   ))
@@ -175,25 +177,29 @@ export default function SentOffers({
   function resetPicker() {
     setSelectedCard(null)
     setPickerOpen(false)
+    setProposalError(null)
     onPickerOpenChange?.(false)
   }
 
   // 고른 카드를 확인 화면에 표시한다.
   function pickCard(item) {
+    setProposalError(null)
     setSelectedCard(item)
   }
 
   // 카드 선택 화면으로 돌아가 다른 카드를 고를 수 있게 한다.
   function returnToPicker() {
+    setProposalError(null)
     setSelectedCard(null)
   }
 
   // 확인 화면에서 제안을 한 번만 보내고 같은 주소에 결과를 보여준다.
   async function confirmProposal() {
-    if (submittingRef.current || !selectedCard || !pickerRef.current?.open) return
+    if (submittingRef.current || !canPropose || !selectedCard || !pickerRef.current?.open) return
 
     submittingRef.current = true
     setIsSubmitting(true)
+    setProposalError(null)
     let response
     try {
       response = await onPropose({ offeredInventoryId: selectedCard.inventoryId })
@@ -214,6 +220,11 @@ export default function SentOffers({
     }
 
     if (!response) return
+    if (response.precheckError) {
+      setProposalError(response.precheckError)
+      return
+    }
+
     closePicker()
     onResult(response)
   }
@@ -242,7 +253,7 @@ export default function SentOffers({
 
   // 대기 제안을 취소하고, 실패하면 확인창에서 상태를 안내한다.
   async function confirmCancel() {
-    if (submittingRef.current || !cancelTarget || !cancelRef.current?.open) return
+    if (submittingRef.current || !cancelTarget || !canCancel || !cancelRef.current?.open) return
 
     submittingRef.current = true
     setIsSubmitting(true)
@@ -343,6 +354,7 @@ export default function SentOffers({
                   <OfferCardPreview card={selectedCard.card} />
                   <span className={styles.cardCount}>교환 수량 1장</span>
                 </div>
+                {proposalError && <p role="alert">{proposalError}</p>}
                 <div className={styles.reviewActions}>
                   <button type="button" className={styles.secondary} onClick={returnToPicker} disabled={isSubmitting}>취소하기</button>
                   <button type="button" className={styles.primary} onClick={confirmProposal} disabled={isSubmitting}>{isSubmitting ? '제안 보내는 중…' : '교환하기'}</button>
@@ -370,7 +382,10 @@ export default function SentOffers({
             {cancelTarget?.offeredCard.name} 교환 제시를 취소하시겠습니까?
           </p>
           {cancelError && <p role="alert">{cancelError}</p>}
-          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel} disabled={isSubmitting}>{isSubmitting ? '취소하는 중…' : '취소하기'}</button>
+          {cancelTarget && !isSubmitting && !canCancel && !cancelError && (
+            <p role="status">이미 처리됐거나 종료된 교환 제안이에요.</p>
+          )}
+          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel} disabled={isSubmitting || !canCancel}>{isSubmitting ? '취소하는 중…' : '취소하기'}</button>
         </div>
       </dialog>
     </>
