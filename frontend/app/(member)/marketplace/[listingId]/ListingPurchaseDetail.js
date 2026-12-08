@@ -13,7 +13,8 @@ import { queryKeys } from '@/shared/queryKeys'
 import { cancelMockListing, getMockListingDetail, updateMockListing } from '@/features/marketplace/mocks/listingDetail'
 import { createMockPurchaseApi, mockBuyerStartingBalance } from '@/features/marketplace/mocks/purchase'
 import { closeMockPendingOffers, getMockReceivedOffers, resolveMockReceivedOffer } from '@/features/marketplace/mocks/receivedOffers'
-import { cancelMockSentOffer, createMockSentOffer } from '@/features/marketplace/mocks/sentOffers'
+import { cancelMockSentOffer, createMockSentOffer, getMockOfferInventory } from '@/features/marketplace/mocks/sentOffers'
+import ApiSentOffers from './ApiSentOffers'
 import CardTags from './CardTags'
 import ExchangeOfferResult from './ExchangeOfferResult'
 import ListingEditDialog from './ListingEditDialog'
@@ -154,6 +155,7 @@ function ApiListingDetail({ listingId }) {
   const update = useListingUpdate(listingId)
   const takeDown = useListingCancel(listingId)
   const [result, setResult] = useState(null)
+  const [exchangeResult, setExchangeResult] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [refreshNotice, setRefreshNotice] = useState(null)
   const [listingMissing, setListingMissing] = useState(false)
@@ -268,6 +270,11 @@ function ApiListingDetail({ listingId }) {
     setResult(null)
   }
 
+  // 교환 결과를 닫고 보낸 교환 목록이 있는 상세로 돌아간다.
+  function closeExchangeResult() {
+    setExchangeResult(null)
+  }
+
   // 상세 조회에 실패했을 때 최신 판매 정보를 다시 요청한다.
   function retryListing() {
     void listingQuery.refetch()
@@ -292,7 +299,8 @@ function ApiListingDetail({ listingId }) {
           onRefresh={refreshPurchaseStatus}
         />
       )}
-      <main className={styles.page} hidden={Boolean(result)}>
+      {exchangeResult && <ExchangeOfferResult result={exchangeResult} onClose={closeExchangeResult} />}
+      <main className={styles.page} hidden={Boolean(result || exchangeResult)}>
         <ListingNavigation />
         {notFound ? (
           <ListingNotFound />
@@ -327,7 +335,11 @@ function ApiListingDetail({ listingId }) {
                     />
                   )}
                 </ListingDetails>
-                <ExchangeInfo listing={listing} />
+                {listing.isOwner ? (
+                  <ExchangeInfo listing={listing} />
+                ) : (
+                  <ApiSentOffers listing={listing} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
+                )}
                 {refreshNotice && meError && (
                   <div className={styles.unavailable} role="alert">
                     <p>현재 잔액을 불러오지 못했어요.</p>
@@ -521,6 +533,7 @@ function MockListingDetail({ initialListing }) {
           <SentOffers
             listing={listing}
             offers={offers}
+            inventoryItems={getMockOfferInventory(listing, offers).data.items}
             onPropose={handleProposeOffer}
             onCancel={handleCancelSentOffer}
             onResult={setExchangeResult}

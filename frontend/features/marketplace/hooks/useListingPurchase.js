@@ -44,6 +44,11 @@ export function useListingPurchase(listingId) {
       void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
       void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+      // 품절되면 구매자가 보낸 대기 제안과 내 판매 내역도 달라진다.
+      if (receipt.listingRemainingQuantity === 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.exchangeOffers(listingId), exact: true })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
+      }
       if (receipt.totalPrice > 0) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true })
       }

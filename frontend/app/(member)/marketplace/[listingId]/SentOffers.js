@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { getMockOfferInventory } from '../../../../features/marketplace/mocks/sentOffers'
+import { ApiError } from '@/shared/api/client'
 import CardTags from './CardTags'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import detailStyles from './page.module.scss'
@@ -116,19 +116,35 @@ function SentOfferCard({ offer, onChooseCancel }) {
 }
 
 // 교환 희망 정보, 카드 선택과 최종 확인, 내가 제안한 카드 목록을 같은 상세에서 보여준다.
-export default function SentOffers({ listing, offers, onPropose, onCancel, onResult }) {
+export default function SentOffers({
+  listing,
+  offers,
+  offersLoading,
+  offersError,
+  onRetryOffers,
+  inventoryItems,
+  inventoryLoading,
+  inventoryError,
+  onRetryInventory,
+  onPickerOpenChange,
+  onPropose,
+  onCancel,
+  onResult,
+}) {
   const pickerRef = useRef(null)
   const cancelRef = useRef(null)
   const pickerTitleRef = useRef(null)
+  const submittingRef = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [selectedCard, setSelectedCard] = useState(null)
   const [cancelTarget, setCancelTarget] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [cancelError, setCancelError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const canPropose = listing.status === 'ACTIVE' && listing.remainingQuantity > 0
   const { wantedGrade, wantedGenre, wantedDescription } = listing
   const hasWishes = Boolean(wantedGrade || wantedGenre || wantedDescription)
-  const { data: inventory } = getMockOfferInventory(listing, offers)
-  const candidates = inventory.items.filter((item) => (
+  const candidates = inventoryItems.filter((item) => (
     item.card.id !== listing.card.id && item.availableQuantity > 0
   ))
 
@@ -144,11 +160,14 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
 
     setSelectedCard(null)
     setPickerOpen(true)
+    onPickerOpenChange?.(true)
     dialog.showModal()
   }
 
   // 카드 선택이나 제안 확인을 종료하고 상세로 돌아간다.
   function closePicker() {
+    if (submittingRef.current) return
+
     pickerRef.current?.close()
   }
 
@@ -156,6 +175,7 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
   function resetPicker() {
     setSelectedCard(null)
     setPickerOpen(false)
+    onPickerOpenChange?.(false)
   }
 
   // 고른 카드를 확인 화면에 표시한다.
@@ -168,11 +188,32 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
     setSelectedCard(null)
   }
 
-  // 확인 화면에서만 카드를 제안하고, 응답을 같은 주소의 결과 화면에 전달한다.
-  function confirmProposal() {
-    if (!selectedCard || !pickerRef.current?.open) return
+  // 확인 화면에서 제안을 한 번만 보내고 같은 주소에 결과를 보여준다.
+  async function confirmProposal() {
+    if (submittingRef.current || !selectedCard || !pickerRef.current?.open) return
 
-    const response = onPropose({ offeredInventoryId: selectedCard.inventoryId })
+    submittingRef.current = true
+    setIsSubmitting(true)
+    let response
+    try {
+      response = await onPropose({ offeredInventoryId: selectedCard.inventoryId })
+    } catch (error) {
+      if (error.code === 'AUTH_REQUIRED') return
+
+      if (error instanceof ApiError && error.status < 500) {
+        response = { error }
+      } else {
+        response = {
+          outcome: 'unknown',
+          error: { message: '다시 제안하기 전에 보낸 교환 목록을 확인해 주세요.' },
+        }
+      }
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
+    }
+
+    if (!response) return
     closePicker()
     onResult(response)
   }
@@ -182,12 +223,15 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
     const dialog = cancelRef.current
     if (!dialog || dialog.open) return
 
+    setCancelError(null)
     setCancelTarget(offer)
     dialog.showModal()
   }
 
   // 확인창을 닫고 보낸 제안 상태를 그대로 둔다.
   function closeCancel() {
+    if (submittingRef.current) return
+
     cancelRef.current?.close()
   }
 
@@ -196,19 +240,39 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
     setCancelTarget(null)
   }
 
-  // 취소 확정 후 결과를 보낸 제안 목록 근처에 표시한다.
-  function confirmCancel() {
-    if (!cancelTarget || !cancelRef.current?.open) return
+  // 대기 제안을 취소하고, 실패하면 확인창에서 상태를 안내한다.
+  async function confirmCancel() {
+    if (submittingRef.current || !cancelTarget || !cancelRef.current?.open) return
 
-    const response = onCancel(cancelTarget.id)
-    if (response.error) {
-      setNotice({ message: response.error.message, isError: true })
-      closeCancel()
+    submittingRef.current = true
+    setIsSubmitting(true)
+    setCancelError(null)
+    try {
+      const response = await onCancel(cancelTarget.id)
+      if (!response) return
+      if (response.error) {
+        setCancelError(response.error.message)
+        return
+      }
+    } catch (error) {
+      if (error.code === 'AUTH_REQUIRED') return
+
+      setCancelError(error instanceof ApiError && error.status < 500
+        ? error.message
+        : '취소 결과를 확인하지 못했어요. 보낸 교환 목록을 확인해 주세요.')
       return
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
     }
 
-    setNotice({ message: '교환 제안을 취소했어요.' })
+    setNotice('교환 제안을 취소했어요.')
     closeCancel()
+  }
+
+  // 요청이 끝날 때까지 Esc로 확인창을 닫을 수 없게 한다.
+  function handleDialogCancel(event) {
+    if (submittingRef.current) event.preventDefault()
   }
 
   return (
@@ -231,8 +295,16 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
 
       <section className={cardStyles.section} aria-labelledby="sent-offers-title">
         <h2 id="sent-offers-title">내가 제시한 교환 목록</h2>
-        {notice && <p role={notice.isError ? 'alert' : 'status'}>{notice.message}</p>}
-        {offers.length === 0 ? <p>보낸 교환 제안이 없어요.</p> : (
+        {notice && <p role="status">{notice}</p>}
+        {offersLoading && <p role="status">보낸 교환 제안을 불러오고 있어요.</p>}
+        {offersError && (
+          <div role="alert">
+            <p>보낸 교환 제안을 불러오지 못했어요.</p>
+            <button type="button" className={styles.secondary} onClick={onRetryOffers}>다시 불러오기</button>
+          </div>
+        )}
+        {!offersLoading && !offersError && offers.length === 0 && <p>보낸 교환 제안이 없어요.</p>}
+        {offers.length > 0 && (
           <ul className={cardStyles.grid}>
             {offers.map((offer) => <SentOfferCard key={offer.id} offer={offer} onChooseCancel={openCancel} />)}
           </ul>
@@ -240,12 +312,13 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
       </section>
 
       {canPropose && (
-        <dialog ref={pickerRef} className={styles.picker} aria-labelledby="offer-picker-title" onClose={resetPicker}>
+        <dialog ref={pickerRef} className={styles.picker} aria-labelledby="offer-picker-title" onClose={resetPicker} onCancel={handleDialogCancel}>
           <div className={styles.panel}>
             <button
               className={confirmationStyles.close}
               type="button"
               aria-label="교환 카드 선택 닫기"
+              disabled={isSubmitting}
               onClick={closePicker}
             >
               <img src="/marketplace/purchase-close.svg" alt="" />
@@ -254,7 +327,14 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
             <h2 id="offer-picker-title" ref={pickerTitleRef} tabIndex={-1}>{selectedCard ? selectedCard.card.name : '포토카드 교환하기'}</h2>
             {pickerOpen && (
               <div hidden={Boolean(selectedCard)}>
-                <OfferCardPicker candidates={candidates} onPick={pickCard} />
+                {inventoryLoading && <p role="status">보유 카드를 불러오고 있어요.</p>}
+                {inventoryError && (
+                  <div role="alert">
+                    <p>보유 카드를 불러오지 못했어요.</p>
+                    <button type="button" className={styles.secondary} onClick={onRetryInventory}>다시 불러오기</button>
+                  </div>
+                )}
+                {!inventoryLoading && !inventoryError && <OfferCardPicker candidates={candidates} onPick={pickCard} />}
               </div>
             )}
             {selectedCard && (
@@ -264,8 +344,8 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
                   <span className={styles.cardCount}>교환 수량 1장</span>
                 </div>
                 <div className={styles.reviewActions}>
-                  <button type="button" className={styles.secondary} onClick={returnToPicker}>취소하기</button>
-                  <button type="button" className={styles.primary} onClick={confirmProposal}>교환하기</button>
+                  <button type="button" className={styles.secondary} onClick={returnToPicker} disabled={isSubmitting}>취소하기</button>
+                  <button type="button" className={styles.primary} onClick={confirmProposal} disabled={isSubmitting}>{isSubmitting ? '제안 보내는 중…' : '교환하기'}</button>
                 </div>
               </div>
             )}
@@ -279,16 +359,18 @@ export default function SentOffers({ listing, offers, onPropose, onCancel, onRes
         aria-labelledby="offer-cancel-title"
         aria-describedby="offer-cancel-description"
         onClose={resetCancel}
+        onCancel={handleDialogCancel}
       >
         <div className={confirmationStyles.panel}>
-          <button className={confirmationStyles.close} type="button" aria-label="교환 제시 취소 확인 닫기" onClick={closeCancel}>
+          <button className={confirmationStyles.close} type="button" aria-label="교환 제시 취소 확인 닫기" onClick={closeCancel} disabled={isSubmitting}>
             <img src="/marketplace/purchase-close.svg" alt="" />
           </button>
           <h2 id="offer-cancel-title">교환 제시 취소</h2>
           <p className={confirmationStyles.description} id="offer-cancel-description">
             {cancelTarget?.offeredCard.name} 교환 제시를 취소하시겠습니까?
           </p>
-          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel}>취소하기</button>
+          {cancelError && <p role="alert">{cancelError}</p>}
+          <button type="button" className={confirmationStyles.confirm} onClick={confirmCancel} disabled={isSubmitting}>{isSubmitting ? '취소하는 중…' : '취소하기'}</button>
         </div>
       </dialog>
     </>

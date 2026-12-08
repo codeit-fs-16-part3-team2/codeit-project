@@ -7,6 +7,7 @@ import styles from './SentOffers.module.scss'
 export default function ExchangeOfferResult({ result, onClose }) {
   const titleRef = useRef(null)
   const succeeded = Boolean(result.data)
+  const outcomeUnknown = result.outcome === 'unknown'
 
   // 결과 화면을 열면 제목에 초점을 두어 키보드와 화면 낭독기로 바로 확인할 수 있게 한다.
   useEffect(() => {
@@ -24,15 +25,23 @@ export default function ExchangeOfferResult({ result, onClose }) {
       </button>
       <div className={resultStyles.content}>
         <h1 ref={titleRef} tabIndex={-1}>
-          교환 제시 <span className={succeeded ? resultStyles.success : resultStyles.failure}>{succeeded ? '성공' : '실패'}</span>
+          {outcomeUnknown ? '교환 제시 결과를 확인하지 못했어요' : (
+            <>교환 제시 <span className={succeeded ? resultStyles.success : resultStyles.failure}>{succeeded ? '성공' : '실패'}</span></>
+          )}
         </h1>
-        <p className={resultStyles.message}>
-          {succeeded ? '포토카드 교환 제시에 성공했습니다!' : '포토카드 교환 제시에 실패했습니다.'}
-        </p>
+        {!outcomeUnknown && (
+          <p className={resultStyles.message}>
+            {succeeded ? '포토카드 교환 제시에 성공했습니다!' : '포토카드 교환 제시에 실패했습니다.'}
+          </p>
+        )}
         {result.error && <p className={resultStyles.summary}>{result.error.message}</p>}
-        <Link className={`${resultStyles.link} ${styles.resultLink}`} href={succeeded ? '/my-sales' : '/marketplace'}>
-          {succeeded ? '나의 판매 포토카드에서 확인하기' : '마켓플레이스로 돌아가기'}
-        </Link>
+        {outcomeUnknown ? (
+          <button type="button" className={resultStyles.link} onClick={onClose}>보낸 목록 확인하기</button>
+        ) : (
+          <Link className={`${resultStyles.link} ${styles.resultLink}`} href={succeeded ? '/my-sales' : '/marketplace'}>
+            {succeeded ? '나의 판매 포토카드에서 확인하기' : '마켓플레이스로 돌아가기'}
+          </Link>
+        )}
       </div>
     </main>
   )
