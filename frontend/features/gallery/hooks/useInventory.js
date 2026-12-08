@@ -10,5 +10,6 @@ export function useInventory({ q = '' } = {}) {
   return useQuery({
     queryKey: queryKeys.inventory.list(params),
     queryFn: ({ signal }) => getInventory(params, { signal }),
+    staleTime: 30_000,
   })
 }
