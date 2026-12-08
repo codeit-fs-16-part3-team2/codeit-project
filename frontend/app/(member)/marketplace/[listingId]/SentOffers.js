@@ -136,6 +136,7 @@ export default function SentOffers({
   const cancelRef = useRef(null)
   const pickerTitleRef = useRef(null)
   const submittingRef = useRef(false)
+  const canceledOfferIdsRef = useRef(new Set())
   const [pickerOpen, setPickerOpen] = useState(false)
   const [selectedCard, setSelectedCard] = useState(null)
   const [cancelTarget, setCancelTarget] = useState(null)
@@ -143,12 +144,19 @@ export default function SentOffers({
   const [cancelError, setCancelError] = useState(null)
   const [proposalError, setProposalError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [canceledOfferIds, setCanceledOfferIds] = useState(() => new Set())
   const canPropose = listing.status === 'ACTIVE' && listing.remainingQuantity > 0
   const { wantedGrade, wantedGenre, wantedDescription } = listing
   const hasWishes = Boolean(wantedGrade || wantedGenre || wantedDescription)
   // 목록을 다시 읽는 동안 이전에 표시한 대기 상태로 취소하지 않도록 막는다.
   const isCancelBlocked = isSubmitting || offersFetching || offersError
-  const isCancelTargetPending = offers.some((offer) => offer.id === cancelTarget?.id && offer.status === 'PENDING')
+  // 취소 성공이 확인된 제안은 목록 응답이 오기 전에도 취소 상태로 표시한다.
+  const visibleOffers = offers.map((offer) => {
+    if (offer.status !== 'PENDING' || !canceledOfferIds.has(offer.id)) return offer
+
+    return { ...offer, status: 'CANCELED_BY_PROPOSER' }
+  })
+  const isCancelTargetPending = visibleOffers.some((offer) => offer.id === cancelTarget?.id && offer.status === 'PENDING')
   const candidates = inventoryItems.filter((item) => (
     item.card.id !== listing.card.id && item.availableQuantity > 0
   ))
@@ -236,6 +244,7 @@ export default function SentOffers({
   function openCancel(offer) {
     const dialog = cancelRef.current
     if (submittingRef.current || isCancelBlocked || !dialog || dialog.open) return
+    if (canceledOfferIdsRef.current.has(offer.id)) return
 
     setCancelError(null)
     setCancelTarget(offer)
@@ -257,6 +266,7 @@ export default function SentOffers({
   // 대기 제안을 취소하고, 실패하면 확인창에서 상태를 안내한다.
   async function confirmCancel() {
     if (submittingRef.current || isCancelBlocked || !isCancelTargetPending || !cancelRef.current?.open) return
+    if (canceledOfferIdsRef.current.has(cancelTarget.id)) return
 
     submittingRef.current = true
     setIsSubmitting(true)
@@ -268,6 +278,10 @@ export default function SentOffers({
         setCancelError(response.error.message)
         return
       }
+
+      // 화면이 다시 그려지기 전의 클릭도 막도록 성공한 제안 ID를 바로 기록한다.
+      canceledOfferIdsRef.current.add(cancelTarget.id)
+      setCanceledOfferIds(new Set(canceledOfferIdsRef.current))
     } catch (error) {
       if (error.code === 'AUTH_REQUIRED') return
 
@@ -320,7 +334,7 @@ export default function SentOffers({
         {!offersLoading && !offersError && offers.length === 0 && <p>보낸 교환 제안이 없어요.</p>}
         {offers.length > 0 && (
           <ul className={cardStyles.grid}>
-            {offers.map((offer) => (
+            {visibleOffers.map((offer) => (
               <SentOfferCard key={offer.id} offer={offer} onChooseCancel={openCancel} cancelDisabled={isCancelBlocked} />
             ))}
           </ul>
