@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import SearchBar from '../../../shared/components/SearchBar'
+import { SEARCH_DEBOUNCE_DELAY } from '../../../shared/constants/search'
+import { useDebounce } from '../../../shared/hooks/useDebounce'
 import { useInventory } from '../hooks/useInventory'
 import GalleryCard from './GalleryCard'
 import styles from './GalleryView.module.scss'
@@ -10,7 +12,8 @@ import styles from './GalleryView.module.scss'
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
   const [searchInput, setSearchInput] = useState('')
-  const searchQuery = searchInput.trim()
+  const debouncedSearchInput = useDebounce(searchInput, SEARCH_DEBOUNCE_DELAY)
+  const searchQuery = debouncedSearchInput.trim()
   const { data, isPending, isError, isFetching, refetch } = useInventory({ q: searchQuery })
 
   return (
