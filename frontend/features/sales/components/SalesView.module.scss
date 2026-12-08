@@ -65,3 +65,60 @@
   padding: 0;
   list-style: none;
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: tokens.$color-gray-300;
+  font-size: 12px;
+}
+
+.filters select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid tokens.$color-gray-400;
+  background: tokens.$color-black;
+  color: tokens.$color-white;
+  font: inherit;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pagination button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid tokens.$color-gray-300;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  color: tokens.$color-gray-400;
+  cursor: default;
+}
+
+.pageInfo {
+  color: tokens.$color-gray-300;
+  font-size: 13px;
+}
+
+.fetching {
+  color: tokens.$color-main;
+}
