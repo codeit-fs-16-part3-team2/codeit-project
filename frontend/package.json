@@ -10,11 +10,17 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "msw": "2.15.0",
     "sass": "^1.108.2"
   },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }
