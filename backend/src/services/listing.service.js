@@ -1,5 +1,9 @@
 const listingRepository = require('../repositories/listing.repository');
-const { UUID_REGEX } = require('../constants/photo-card.constants');
+const {
+  UUID_REGEX,
+  MIN_PRICE,
+  MAX_PRICE,
+} = require('../constants/photo-card.constants');
 const {
   toListingSummaryDto,
   toListingDetailDto,
@@ -11,24 +15,40 @@ const {
   ForbiddenError,
 } = require('../errors/app-error');
 
-function encodeListingCursor(listing) {
-  const payload = JSON.stringify({
-    createdAt: listing.createdAt.toISOString(),
-    id: listing.id,
-  });
-  return Buffer.from(payload, 'utf8').toString('base64url');
+function encodeListingCursor(listing, sort) {
+  const payload =
+    sort === 'priceAsc' || sort === 'priceDesc'
+      ? { sort, unitPrice: listing.unitPrice, id: listing.id }
+      : { sort, createdAt: listing.createdAt.toISOString(), id: listing.id };
+
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
 }
 
-function decodeListingCursor(cursor) {
+function decodeListingCursor(cursor, expectedSort) {
   try {
     const raw = Buffer.from(cursor, 'base64url').toString('utf8');
     const parsed = JSON.parse(raw);
     if (
       !parsed ||
-      typeof parsed.createdAt !== 'string' ||
+      parsed.sort !== expectedSort ||
       typeof parsed.id !== 'string' ||
       !UUID_REGEX.test(parsed.id)
     ) {
+      return null;
+    }
+
+    if (expectedSort === 'priceAsc' || expectedSort === 'priceDesc') {
+      if (
+        !Number.isInteger(parsed.unitPrice) ||
+        parsed.unitPrice < MIN_PRICE ||
+        parsed.unitPrice > MAX_PRICE
+      ) {
+        return null;
+      }
+      return { unitPrice: parsed.unitPrice, id: parsed.id };
+    }
+
+    if (typeof parsed.createdAt !== 'string') {
       return null;
     }
 
@@ -46,19 +66,17 @@ function decodeListingCursor(cursor) {
 async function listListings(query) {
   let decodedCursor = null;
   if (query.cursor !== undefined) {
-    decodedCursor = decodeListingCursor(query.cursor);
+    decodedCursor = decodeListingCursor(query.cursor, query.sort);
     if (!decodedCursor) {
       throw new BadRequestError('유효하지 않은 커서입니다.', 'VALIDATION_ERROR');
     }
   }
 
-  let soldOut;
-  if (query.filterBy === 'soldOut') {
-    soldOut = query.filterValue === 'true';
-  }
-
   const rows = await listingRepository.findListings({
-    soldOut,
+    q: query.q,
+    filterBy: query.filterBy,
+    filterValue: query.filterValue,
+    sort: query.sort,
     cursor: decodedCursor,
     limit: query.limit,
   });
@@ -66,7 +84,7 @@ async function listListings(query) {
   const hasMore = rows.length > query.limit;
   const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
   const nextCursor = hasMore
-    ? encodeListingCursor(pageRows[pageRows.length - 1])
+    ? encodeListingCursor(pageRows[pageRows.length - 1], query.sort)
     : null;
 
   return {
@@ -197,9 +215,94 @@ async function purchaseListing(listingId, buyerId, input) {
   return purchase;
 }
 
+function assertMutableOwnerListing(listing, userId, forbiddenMessage, unavailableMessage) {
+  if (listing.inventory.userId !== userId) {
+    throw new ForbiddenError(forbiddenMessage);
+  }
+
+  if (listing.canceledAt || listing.remainingQuantity === 0) {
+    throw new ConflictError(unavailableMessage, 'LISTING_UNAVAILABLE');
+  }
+}
+
+async function updateListing(listingId, userId, input) {
+  if (!UUID_REGEX.test(listingId)) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  const updated = await listingRepository.updateListingWithLock({
+    listingId,
+    prepareUpdateData: (listing) => {
+      assertMutableOwnerListing(
+        listing,
+        userId,
+        '자신의 판매글만 수정할 수 있습니다.',
+        '수정할 수 없는 판매글입니다.',
+      );
+
+      if (
+        input.unitPrice !== undefined &&
+        input.unitPrice < listing.inventory.photoCard.minimumPrice
+      ) {
+        throw new BadRequestError(
+          '판매 가격은 카드 최소 가격 이상이어야 합니다.',
+          'VALIDATION_ERROR',
+        );
+      }
+
+      const data = {};
+      if (input.unitPrice !== undefined) {
+        data.unitPrice = input.unitPrice;
+      }
+      if (input.wantedGrade !== undefined) {
+        data.wantedGrade = input.wantedGrade;
+      }
+      if (input.wantedGenre !== undefined) {
+        data.wantedGenre = input.wantedGenre;
+      }
+      if (input.wantedDescription !== undefined) {
+        data.wantedDescription = input.wantedDescription;
+      }
+      return data;
+    },
+  });
+
+  if (!updated) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  return toListingDetailDto(updated, userId);
+}
+
+async function cancelListing(listingId, userId) {
+  if (!UUID_REGEX.test(listingId)) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  const canceled = await listingRepository.cancelListingWithLock({
+    listingId,
+    validateCancel: (listing) => {
+      assertMutableOwnerListing(
+        listing,
+        userId,
+        '자신의 판매글만 취소할 수 있습니다.',
+        '취소할 수 없는 판매글입니다.',
+      );
+    },
+  });
+
+  if (!canceled) {
+    throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
+  }
+
+  return toListingDetailDto(canceled, userId);
+}
+
 module.exports = {
   listListings,
   getListingDetail,
   createListing,
   purchaseListing,
+  updateListing,
+  cancelListing,
 };

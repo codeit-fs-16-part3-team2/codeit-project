@@ -14,7 +14,7 @@
 # 위에서부터 Send Request를 순서대로 실행해 주세요.
 
 @base = http://localhost:10000/api
-@origin = http://localhost:10000
+@origin = http://localhost:3000
 @sellerEmail = seed-seller@example.com
 @sellerPassword = SeedPassword1!
 @buyerEmail = iss-be-03-buyer-{{$timestamp}}@example.com

@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import SharedHeader from '../../shared/components/SharedHeader'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { logout } from '@/features/auth/api/authApi'
+import NotificationMenu from '@/features/notifications/components/NotificationMenu'
 import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
@@ -39,9 +40,7 @@ export default function MemberHeader() {
         <span className={styles.points}>
           {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
         </span>
-        <button type="button" className={styles.notification} aria-label="알림" disabled>
-          <span className={styles.bell} aria-hidden="true" />
-        </button>
+        <NotificationMenu key={me?.id} />
         <details className={styles.profile}>
           <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">

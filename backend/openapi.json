@@ -941,6 +941,11 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/IssuePhotoCardRequest"
+              },
+              "encoding": {
+                "image": {
+                  "contentType": "image/jpeg, image/png, image/webp"
+                }
               }
             }
           }
@@ -996,11 +1001,95 @@
           "403": {
             "$ref": "#/components/responses/ORIGIN_NOT_ALLOWED"
           },
+          "409": {
+            "description": "**PHOTO_CARD_MONTHLY_LIMIT_REACHED** — `Asia/Seoul` 기준 해당 월에 이미 포토카드 3종을 발행함",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "PHOTO_CARD_MONTHLY_LIMIT_REACHED"
+                          ],
+                          "description": "실패 원인을 식별하는 코드입니다."
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "월간 포토카드 발행 종류 한도를 초과했습니다."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "415": {
             "$ref": "#/components/responses/UNSUPPORTED_MEDIA_TYPE"
           },
           "500": {
             "$ref": "#/components/responses/INTERNAL_ERROR"
+          }
+        }
+      }
+    },
+    "/uploads/{fileName}": {
+      "get": {
+        "tags": [
+          "포토카드"
+        ],
+        "summary": "발행된 포토카드 사진 제공",
+        "operationId": "getPhotoCardImage",
+        "security": [],
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f-]+\\.(jpg|png|webp)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "발행 요청에서 업로드한 사진입니다.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "요청한 이미지 파일이 없습니다."
           }
         }
       }
@@ -3453,6 +3542,7 @@
           "issuedQuantity": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 10,
             "description": "처음 발행한 포토카드의 총 장수입니다."
           },
           "genre": {
@@ -3469,7 +3559,7 @@
           },
           "imageUrl": {
             "type": "string",
-            "description": "업로드한 카드 사진을 표시할 때 사용하는 URL입니다."
+            "description": "같은 출처의 /api/uploads 경로에서 제공하는 업로드 사진 URL입니다."
           }
         }
       },
@@ -4118,7 +4208,7 @@
           "image": {
             "type": "string",
             "format": "binary",
-            "description": "회원이 직접 찍은 사진 파일"
+            "description": "JPEG, PNG 또는 WebP 파일. 파일당 최대 5 MB."
           },
           "name": {
             "type": "string"
@@ -4133,7 +4223,8 @@
           },
           "issuedQuantity": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 10
           },
           "genre": {
             "$ref": "#/components/schemas/Genre"

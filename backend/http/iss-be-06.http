@@ -1,0 +1,254 @@
+# ISS-BE-06 확인용 HTTP 요청 가이드 (VS Code REST Client)
+#
+# 사전 조건:
+# 1. 루트 .env 설정(WEB_ORIGIN=http://localhost:3000, PORT=10000)
+# 2. Docker 실행 및 시드 완료
+# 3. 위에서부터 Send Request를 순서대로 실행해 주세요.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@proposer1Email = iss-be-06-p1-{{$timestamp}}@example.com
+@proposer1Nickname = 교환제안1{{$randomInt 10 99}}
+@proposer2Email = iss-be-06-p2-{{$timestamp}}@example.com
+@proposer2Nickname = 교환제안2{{$randomInt 10 99}}
+@password = ExamplePassword1!
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 판매자 마이 갤러리 조회 (기대: 200)
+# @name sellerInventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. 판매자 카드 A 판매 등록 (2장) (기대: 201)
+# @name listingA
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 2,
+  "unitPrice": 5
+}
+
+### 04. 판매자 카드 B 판매 등록 (2장, 제안자 구매용) (기대: 201)
+# @name listingB
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[1].inventoryId}}",
+  "quantity": 2,
+  "unitPrice": 2
+}
+
+### 05. 제안자1 회원가입 (기대: 201)
+# @name proposer1Signup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{proposer1Email}}",
+  "nickname": "{{proposer1Nickname}}",
+  "password": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### 06. 제안자2 회원가입 (기대: 201)
+# @name proposer2Signup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{proposer2Email}}",
+  "nickname": "{{proposer2Nickname}}",
+  "password": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### 07. 제안자1이 카드 B 1장 구매 (기대: 201)
+# @name proposer1BuyB
+POST {{base}}/listings/{{listingB.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 2
+}
+
+### 08. 제안자1이 카드 A 1장 구매 (동일 카드 교환 거절 테스트용) (기대: 201)
+# @name proposer1BuyA
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 5
+}
+
+### 09. 제안자1 마이 갤러리 조회 (카드 A, 카드 B 보유 확인) (기대: 200)
+# @name proposer1Inventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+
+### 10. 제안자2가 카드 B 1장 구매 (기대: 201)
+# @name proposer2BuyB
+POST {{base}}/listings/{{listingB.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{proposer2Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 2
+}
+
+### 11. 제안자2 마이 갤러리 조회 (기대: 200)
+# @name proposer2Inventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{proposer2Signup.response.headers.Set-Cookie}}
+
+### 12. [예외] 본인 판매글에 교환 제안 시도 (기대: 403 FORBIDDEN)
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{sellerInventory.response.body.$.data.items[1].inventoryId}}"
+}
+
+### 13. [예외] 같은 종류의 카드로 교환 제안 시도 (기대: 400 SAME_CARD_EXCHANGE_NOT_ALLOWED)
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{proposer1Inventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 14. 제안자1이 카드 A 판매글에 카드 B로 교환 제안 (기대: 201, status: PENDING)
+# @name offer1
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{proposer1Inventory.response.body.$.data.items[1].inventoryId}}"
+}
+
+### 15. [예외] 제안자1이 이미 대기 중인 카드로 중복 제안 시도 (기대: 409 INSUFFICIENT_AVAILABLE_QUANTITY)
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{proposer1Inventory.response.body.$.data.items[1].inventoryId}}"
+}
+
+### 16. 제안자2가 카드 A 판매글에 카드 B로 교환 제안 (기대: 201, status: PENDING)
+# @name offer2
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{proposer2Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{proposer2Inventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 17. 교환 제안 조회 - 판매자 (받은 제안 2건 모두 조회) (기대: 200)
+GET {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 18. 교환 제안 조회 - 제안자1 (본인이 보낸 제안 1건만 조회) (기대: 200)
+GET {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+
+### 19. [예외] 타인이 제안1 취소 시도 (기대: 403 FORBIDDEN)
+POST {{base}}/exchange-offers/{{offer1.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{proposer2Signup.response.headers.Set-Cookie}}
+
+### 20. 제안자1이 본인의 제안1 취소 (기대: 200, status: CANCELED_BY_PROPOSER)
+POST {{base}}/exchange-offers/{{offer1.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+
+### 21. [예외] 이미 취소된 제안1 재취소 시도 (기대: 409 EXCHANGE_ALREADY_RESOLVED)
+POST {{base}}/exchange-offers/{{offer1.response.body.$.data.id}}/cancel
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+
+### 22. [예외] 제안자2가 본인의 제안2 거절 시도 (판매자만 가능) (기대: 403 FORBIDDEN)
+POST {{base}}/exchange-offers/{{offer2.response.body.$.data.id}}/reject
+Origin: {{origin}}
+Cookie: {{proposer2Signup.response.headers.Set-Cookie}}
+
+### 23. 판매자가 제안2 거절 (기대: 200, status: REJECTED)
+POST {{base}}/exchange-offers/{{offer2.response.body.$.data.id}}/reject
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 24. 제안자1이 취소로 풀린 카드 B로 다시 교환 제안 (기대: 201, status: PENDING)
+# @name offer3
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{proposer1Inventory.response.body.$.data.items[1].inventoryId}}"
+}
+
+### 25. [예외] 제안자1이 본인 제안3 승인 시도 (기대: 403 FORBIDDEN)
+POST {{base}}/exchange-offers/{{offer3.response.body.$.data.id}}/approve
+Origin: {{origin}}
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
+
+### 26. 판매자가 제안3 승인 (기대: 200, status: APPROVED)
+# 남은 수량이 0이 되어 품절 처리 및 양쪽 보유 수량 이전 확인
+POST {{base}}/exchange-offers/{{offer3.response.body.$.data.id}}/approve
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 27. [예외] 이미 승인된 제안3 재승인 시도 (기대: 409 EXCHANGE_ALREADY_RESOLVED)
+POST {{base}}/exchange-offers/{{offer3.response.body.$.data.id}}/approve
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 28. 승인 후 판매 상세 조회 (remainingQuantity: 0, status: SOLD_OUT 확인) (기대: 200)
+GET {{base}}/listings/{{listingA.response.body.$.data.id}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 29. 승인 후 판매자 마이 갤러리 조회 (카드 B 1장 획득 확인) (기대: 200)
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 30. 승인 후 제안자1 마이 갤러리 조회 (카드 A 1장 획득 확인) (기대: 200)
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{proposer1Signup.response.headers.Set-Cookie}}
