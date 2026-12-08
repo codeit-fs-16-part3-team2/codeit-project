@@ -182,7 +182,7 @@ function ApiListingDetail({ listingId }) {
     await update.mutateAsync({ changes, isCurrentSession })
   }
 
-  // 현재 로그인에서 판매 취소를 요청하고 상세의 취소 상태를 다시 읽을 때까지 기다린다.
+  // 현재 로그인에서 판매 취소를 요청하고, 성공 응답을 상세에 반영한다.
   async function handleTakeDownListing() {
     if (!isCurrentSession()) {
       return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
