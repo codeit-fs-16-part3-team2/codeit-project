@@ -173,7 +173,7 @@ function ApiListingDetail({ listingId }) {
       queryClient.getQueryData(meKey)?.id === me.id
   }
 
-  // 현재 로그인 상태에서 수정 요청을 보내고, 훅이 판매 상세를 다시 읽을 때까지 기다린다.
+  // 현재 로그인 상태에서 수정 요청을 보내고, 저장된 항목을 판매 상세에 반영한다.
   async function handleSaveListing(changes) {
     if (!isCurrentSession()) {
       return { error: { message: '로그인 정보를 확인한 뒤 다시 시도해 주세요.' } }
