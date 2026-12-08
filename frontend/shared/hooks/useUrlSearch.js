@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SEARCH_COMPOSITION_DEBOUNCE_DELAY, SEARCH_DEBOUNCE_DELAY } from '../constants/search'
 import { useDebounce } from './useDebounce'
@@ -16,6 +16,7 @@ export function useUrlSearch() {
   const queryString = searchParams.toString()
   const locationKey = `${pathname}?${queryString}`
   const searchQuery = (searchParams.get('q') ?? '').trim()
+  const [isNavigating, startNavigation] = useTransition()
 
   const [draft, setDraft] = useState(() => ({
     value: searchQuery,
@@ -33,15 +34,22 @@ export function useUrlSearch() {
   )
   const previousLocation = useRef(locationKey)
   const pendingNavigation = useRef(null)
+  const ownNavigations = useRef(new Set())
   const replaceClearedSearch = useRef(false)
 
   useEffect(() => {
     const previous = previousLocation.current
-    if (previous === locationKey) return
+    const ownNavigation = ownNavigations.current.has(locationKey)
 
+    // A → B → A가 한 번에 처리되면 URL은 그대로여도 탐색은 완료된다.
+    // URL 변경에만 의존하지 않고 완료 시 대기 상태를 해제해야 다음 검색이 실행된다.
+    if (!isNavigating || (previous !== locationKey && !ownNavigation)) {
+      pendingNavigation.current = null
+      ownNavigations.current.clear()
+    }
+
+    if (previous === locationKey) return
     previousLocation.current = locationKey
-    const ownNavigation = pendingNavigation.current === locationKey
-    pendingNavigation.current = null
     if (!ownNavigation) {
       replaceClearedSearch.current = false
       isComposing.current = false
@@ -60,11 +68,12 @@ export function useUrlSearch() {
 
       return { value: searchQuery, locationKey, editing: false, composing: false }
     })
-  }, [locationKey, searchQuery])
+  }, [locationKey, searchQuery, isNavigating])
 
   useEffect(() => {
     function handlePopState() {
       pendingNavigation.current = null
+      ownNavigations.current.clear()
       replaceClearedSearch.current = false
       isComposing.current = false
       const params = new URLSearchParams(window.location.search)
@@ -89,7 +98,7 @@ export function useUrlSearch() {
     if (isComposing.current !== draft.composing || inputValue.current !== draft.value) return
     if (!draft.editing || debouncedDraft !== draft) return
     if (draft.locationKey !== locationKey) return
-    if (readLocationKey() !== locationKey || pendingNavigation.current) return
+    if (readLocationKey() !== locationKey || isNavigating || pendingNavigation.current) return
 
     const nextQuery = debouncedDraft.value.trim()
     if (nextQuery === searchQuery) return
@@ -103,16 +112,20 @@ export function useUrlSearch() {
 
     const nextQueryString = params.toString()
     pendingNavigation.current = `${pathname}?${nextQueryString}`
+    ownNavigations.current.add(pendingNavigation.current)
     const url = `${pathname}${nextQueryString ? `?${nextQueryString}` : ''}${window.location.hash}`
 
     // 삭제로 생긴 전체 목록 기록은 다음 검색으로 교체해 이전 검색을 보존한다.
-    if (replaceClearedSearch.current) {
-      router.replace(url, { scroll: false })
-    } else {
-      router.push(url, { scroll: false })
-    }
+    const replace = replaceClearedSearch.current
+    startNavigation(() => {
+      if (replace) {
+        router.replace(url, { scroll: false })
+      } else {
+        router.push(url, { scroll: false })
+      }
+    })
     replaceClearedSearch.current = !nextQuery
-  }, [draft, debouncedDraft, locationKey, searchQuery, queryString, pathname, router])
+  }, [draft, debouncedDraft, locationKey, searchQuery, queryString, pathname, router, isNavigating, startNavigation])
 
   function setSearchInput(value) {
     const composing = isComposing.current
@@ -150,6 +163,33 @@ export function useUrlSearch() {
     setSearchInput(event.currentTarget.value)
   }
 
+  // 검색 입력의 디바운스를 유지하면서 같은 화면의 필터·정렬 URL도 갱신한다.
+  function updateSearchParams(changes) {
+    // 연속 선택 시 아직 반영 중인 URL에도 다음 변경을 합쳐 조건 유실을 막는다.
+    const currentKey = pendingNavigation.current ?? readLocationKey()
+    const params = new URLSearchParams(currentKey.slice(currentKey.indexOf('?') + 1))
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === undefined || value === null || value === '') {
+        params.delete(name)
+      } else {
+        params.set(name, value)
+      }
+    }
+
+    const nextQueryString = params.toString()
+    const nextKey = `${pathname}?${nextQueryString}`
+    if (nextKey === currentKey) return
+
+    // 같은 훅이 시작한 이동으로 기록해 아직 입력 중인 검색어를 보존한다.
+    pendingNavigation.current = nextKey
+    ownNavigations.current.add(nextKey)
+    replaceClearedSearch.current = false
+    const url = `${pathname}${nextQueryString ? `?${nextQueryString}` : ''}${window.location.hash}`
+    startNavigation(() => {
+      router.push(url, { scroll: true })
+    })
+  }
+
   return {
     searchInputProps: {
       // 검색 URL이 반영된 순간에도 최신 입력을 이전 q로 덮어쓰지 않는다.
@@ -160,5 +200,13 @@ export function useUrlSearch() {
       onBlur: handleBlur,
     },
     searchQuery,
+    // 입력·디바운스·URL 반영이 끝나기 전에는 중간 검색 결과를 확정하지 않는다.
+    isSearchPending: isNavigating || (
+      draft.locationKey === locationKey && draft.editing && (
+        debouncedDraft !== draft || draft.value.trim() !== searchQuery
+      )
+    ),
+    searchParams,
+    updateSearchParams,
   }
 }
