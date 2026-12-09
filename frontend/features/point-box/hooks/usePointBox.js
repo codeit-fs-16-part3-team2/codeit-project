@@ -9,7 +9,7 @@ import { getPointBoxStatus, openPointBox } from '../api/pointBoxApi'
 const COOLDOWN_RECHECK_MS = 15_000
 
 // 상자 상태를 조회하고, 화면을 보고 있는 동안 대기가 끝나면 서버에 다시 확인한다.
-export function usePointBoxStatus(isOpen, openedNextEligibleAt) {
+export function usePointBoxStatus(isOpen) {
   const status = useQuery({
     queryKey: queryKeys.pointBox,
     queryFn: getPointBoxStatus,
@@ -17,33 +17,21 @@ export function usePointBoxStatus(isOpen, openedNextEligibleAt) {
     retry: false,
   })
 
-  const { refetch } = status
-  const nextEligibleAt = status.data?.nextEligibleAt ?? openedNextEligibleAt
+  const { data, dataUpdatedAt, errorUpdatedAt, fetchStatus, refetch } = status
+  const nextEligibleAt = data?.eligible === false ? data.nextEligibleAt : null
+  const lastCheckedAt = Math.max(dataUpdatedAt, errorUpdatedAt)
 
-  // 후속 조회가 늦거나 실패해도 개봉 응답의 다음 이용 시각을 사용할 수 있다.
+  // 조회가 끝날 때마다 다시 예약하므로 대기 시각이 같거나 조회에 실패해도 복구할 수 있다.
   useEffect(() => {
-    if (!isOpen || !nextEligibleAt) return
+    if (!isOpen || !nextEligibleAt || fetchStatus !== 'idle') return
 
-    let active = true
+    const remainingMs = Date.parse(nextEligibleAt) - Date.now()
+    const delay = remainingMs > 0 ? remainingMs : COOLDOWN_RECHECK_MS
+    const timer = setTimeout(() => void refetch({ cancelRefetch: false }), delay)
 
-    // 기기 시계 때문에 조회가 빨랐다면 같은 대기 시각을 서버에 다시 확인한다.
-    async function checkCooldown() {
-      const result = await refetch({ cancelRefetch: false })
-      if (!active || !result.isSuccess) return
-      if (result.data.eligible || result.data.nextEligibleAt !== nextEligibleAt) return
-
-      timer = setTimeout(checkCooldown, COOLDOWN_RECHECK_MS)
-    }
-
-    const remainingMs = Math.max(0, Date.parse(nextEligibleAt) - Date.now())
-    let timer = setTimeout(checkCooldown, remainingMs)
-
-    // 모달이 닫힌 뒤에는 진행 중인 조회가 끝나도 타이머를 다시 예약하지 않는다.
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [isOpen, nextEligibleAt, refetch])
+    // 모달이 닫히거나 서버가 개봉 가능 상태를 반환하면 타이머를 정리한다.
+    return () => clearTimeout(timer)
+  }, [isOpen, nextEligibleAt, lastCheckedAt, fetchStatus, refetch])
 
   return status
 }
@@ -74,10 +62,11 @@ export function useOpenPointBox() {
     },
     networkMode: 'always',
     retry: false,
-    // 결과는 바로 보여주고, 상자 상태와 잔액은 뒤에서 다시 조회한다.
-    onSuccess: (_result, { isCurrentSession }) => {
+    // 개봉 응답으로 대기 상태를 먼저 반영하고 서버의 최신 상태와 잔액을 다시 조회한다.
+    onSuccess: ({ nextEligibleAt }, { isCurrentSession }) => {
       if (!isCurrentSession()) return
 
+      queryClient.setQueryData(queryKeys.pointBox, { eligible: false, nextEligibleAt })
       void refreshPointBoxAndBalance()
     },
     // 대기 오류나 결과를 알 수 없는 오류가 나면 최신 상태를 확인한다.

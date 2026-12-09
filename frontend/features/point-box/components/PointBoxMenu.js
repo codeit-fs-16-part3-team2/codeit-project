@@ -98,7 +98,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
   const [selectedBox, setSelectedBox] = useState(null)
   const openBox = useOpenPointBox()
   const receipt = openBox.data
-  const status = usePointBoxStatus(isOpen, receipt?.nextEligibleAt)
+  const status = usePointBoxStatus(isOpen)
   const memberId = member.id
 
   // 가입 직후 도착한 회원 화면에서만 자동으로 한 번 보여준다.
@@ -142,10 +142,9 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
 
   const canOpen = isOnline && status.data?.eligible === true &&
     status.fetchStatus === 'idle' && !status.isError && !openBox.isPending
-  const showResult = receipt && (
-    status.data?.eligible !== true || getRemainingSeconds(receipt.nextEligibleAt) > 0
-  )
-  const nextEligibleAt = status.data?.nextEligibleAt ?? (showResult ? receipt.nextEligibleAt : null)
+  const nextEligibleAt = status.data?.eligible === false ? status.data.nextEligibleAt : null
+  // 서버가 개봉 가능 상태를 반환하면 이전 보상 화면을 닫고 상자 선택을 보여준다.
+  const showResult = receipt && nextEligibleAt === receipt.nextEligibleAt
   const openError = openBox.error?.code === 'POINT_BOX_COOLDOWN' && canOpen
     ? null
     : getOpenErrorMessage(openBox.error)
