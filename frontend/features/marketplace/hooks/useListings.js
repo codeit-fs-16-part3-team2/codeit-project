@@ -1,15 +1,18 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/queryKeys'
 import { getListings } from '../api/listings'
 
-export function useListings({ q = '' } = {}) {
-  const params = { q: q || undefined, sort: 'newest', limit: 20 }
+export function useListings({ q = '', filterBy, filterValue, sort = 'newest' } = {}) {
+  const params = { q: q || undefined, filterBy, filterValue, sort, limit: 20 }
 
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.listings.list(params),
-    queryFn: ({ signal }) => getListings(params, { signal }),
-    staleTime: 30_000,
+    queryFn: ({ pageParam, signal }) => getListings({ ...params, cursor: pageParam }, { signal }),
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // 조건별 캐시는 즉시 표시하고, 재사용할 때 첫 묶음부터 백그라운드에서 갱신한다.
+    staleTime: 0,
   })
 }

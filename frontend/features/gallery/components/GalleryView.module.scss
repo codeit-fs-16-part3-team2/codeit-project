@@ -98,17 +98,59 @@
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 20px 0;
 }
 
 .search {
-  flex: 1;
+  flex: 1 1 100%;
+}
+
+.filterControls {
+  position: relative;
 }
 
 .filters {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 12px);
+  left: 0;
   display: none;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 30px));
+  padding: 16px;
+  border: 1px solid tokens.$color-gray-400;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-gray-200;
+  font-size: 12px;
+
+  select {
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    background: tokens.$color-gray-500;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.filtersOpen {
+  display: grid;
+  gap: 16px;
+}
+
+.filterClear {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-gray-300;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .mobileFilter {
@@ -120,6 +162,7 @@
   border: 1px solid tokens.$color-gray-400;
   background: transparent;
   color: tokens.$color-gray-300;
+  cursor: pointer;
 
   svg {
     width: 22px;
@@ -128,6 +171,41 @@
     stroke: currentColor;
     stroke-width: 1.5;
   }
+}
+
+.activeFilter {
+  color: tokens.$color-main;
+}
+
+.sort {
+  margin-left: auto;
+
+  select {
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 0;
+    background: transparent;
+    color: tokens.$color-gray-200;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  option {
+    background: tokens.$color-black;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .grid {
@@ -146,7 +224,7 @@
 .pagination {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   margin-top: 50px;
 
   button {
@@ -158,6 +236,11 @@
     color: tokens.$color-gray-300;
     font: inherit;
     font-size: 12px;
+    cursor: pointer;
+
+    &:disabled:not([aria-current='page']) {
+      opacity: 0.45;
+    }
 
     &[aria-current='page'] {
       border-color: tokens.$color-gray-300;
@@ -213,6 +296,7 @@
 .primaryAction:focus-visible,
 .sellAction:focus-visible,
 .page button:focus-visible,
+.page select:focus-visible,
 .state a:focus-visible {
   outline: 2px solid tokens.$color-white;
   outline-offset: 4px;
@@ -220,6 +304,11 @@
 
 .page button:disabled {
   cursor: not-allowed;
+}
+
+.pagination button:disabled,
+.pagination button[aria-current='page'] {
+  cursor: default;
 }
 
 @media (min-width: tokens.$breakpoint-tablet) {
@@ -271,7 +360,7 @@
   }
 
   .toolbar {
-    gap: 40px;
+    gap: 20px;
     margin-bottom: 40px;
   }
 
@@ -279,29 +368,26 @@
     flex: 0 0 220px;
   }
 
-  .filters {
+  .filters,
+  .filtersOpen {
+    position: static;
     display: flex;
-    gap: 40px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
 
-    button {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: tokens.$color-gray-200;
-      font: inherit;
-      font-size: 14px;
+    select {
+      width: auto;
+      background: tokens.$color-black;
     }
   }
 
-  .chevron {
-    width: 0;
-    height: 0;
-    border-top: 4px solid currentColor;
-    border-right: 3px solid transparent;
-    border-left: 3px solid transparent;
+  .sort select {
+    height: 40px;
   }
 
   .mobileFilter {
@@ -328,6 +414,7 @@
   }
 
   .toolbar {
+    gap: 24px;
     margin-bottom: 60px;
   }
 
