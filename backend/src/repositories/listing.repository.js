@@ -244,6 +244,16 @@ async function purchaseListingWithLocks({
     ];
 
     if (updatedListing.remainingQuantity === 0) {
+      const pendingOffers = await tx.exchangeOffer.findMany({
+        where: { listingId, status: 'PENDING' },
+        select: {
+          offeredInventory: {
+            select: {
+              userId: true,
+            },
+          },
+        },
+      });
       await tx.exchangeOffer.updateMany({
         where: { listingId, status: 'PENDING' },
         data: { status: 'CLOSED_SOLD_OUT', resolvedAt: now },
@@ -254,6 +264,17 @@ async function purchaseListingWithLocks({
         kind: 'SOLD_OUT',
         message: '판매 중인 포토카드가 품절되었습니다.',
       });
+      const proposerIds = [
+        ...new Set(pendingOffers.map((offer) => offer.offeredInventory.userId)),
+      ];
+      notifications.push(
+        ...proposerIds.map((recipientId) => ({
+          recipientId,
+          listingId,
+          kind: 'SOLD_OUT',
+          message: '교환을 제안한 판매글이 품절되었습니다.',
+        })),
+      );
     }
 
     await tx.notification.createMany({ data: notifications });
@@ -347,12 +368,50 @@ async function updateListingWithLock({ listingId, prepareUpdateData }) {
     }
 
     const updateData = prepareUpdateData(listing);
+    const changedFields = [
+      'unitPrice',
+      'wantedGrade',
+      'wantedGenre',
+      'wantedDescription',
+    ].filter((field) =>
+      Object.prototype.hasOwnProperty.call(updateData, field) &&
+      updateData[field] !== listing[field]
+    );
 
-    return tx.listing.update({
+    const updatedListing = await tx.listing.update({
       where: { id: listingId },
       data: updateData,
       include: listingDetailInclude,
     });
+
+    if (changedFields.length > 0) {
+      const pendingOffers = await tx.exchangeOffer.findMany({
+        where: { listingId, status: 'PENDING' },
+        select: {
+          offeredInventory: {
+            select: {
+              userId: true,
+            },
+          },
+        },
+      });
+      const recipientIds = [
+        ...new Set(pendingOffers.map((offer) => offer.offeredInventory.userId)),
+      ];
+
+      if (recipientIds.length > 0) {
+        await tx.notification.createMany({
+          data: recipientIds.map((recipientId) => ({
+            recipientId,
+            listingId,
+            kind: 'LISTING_UPDATED',
+            message: '교환을 기다리는 판매글의 정보가 변경되었습니다.',
+          })),
+        });
+      }
+    }
+
+    return updatedListing;
   });
 }
 
