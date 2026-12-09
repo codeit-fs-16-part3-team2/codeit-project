@@ -1,0 +1,71 @@
+@use '../../../shared/styles/tokens';
+
+.card {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid rgba(tokens.$color-gray-400, 0.35);
+  background-color: tokens.$color-gray-500;
+}
+
+.imageContainer {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: tokens.$color-black;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.name {
+  margin: 10px 0 5px;
+  color: tokens.$color-white;
+  font-size: 12px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.attributes {
+  display: flex;
+  gap: 6px;
+  color: tokens.$color-gray-300;
+  font-size: 10px;
+}
+
+.status {
+  margin: 8px 0;
+  font-size: 11px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.status[data-status='ACTIVE'] { color: tokens.$color-main; }
+.status[data-status='PENDING'] { color: tokens.$color-gray-200; }
+.status[data-status='SOLD_OUT'] { color: tokens.$color-gray-300; }
+.status[data-status='CANCELED'] { color: tokens.$color-red; }
+
+.details {
+  margin: 0;
+  color: tokens.$color-gray-200;
+  font-size: 10px;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.details dt,
+.details dd {
+  margin: 0;
+}
+
+.link {
+  display: inline-block;
+  margin-top: 8px;
+  color: tokens.$color-main;
+  font-size: 10px;
+}
