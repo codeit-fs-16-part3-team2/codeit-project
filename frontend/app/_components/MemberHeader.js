@@ -8,12 +8,13 @@ import SharedHeader from '../../shared/components/SharedHeader'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { logout } from '@/features/auth/api/authApi'
 import NotificationMenu from '@/features/notifications/components/NotificationMenu'
+import PointBoxMenu from '@/features/point-box/components/PointBoxMenu'
 import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
 export default function MemberHeader() {
   const router = useRouter()
-  const { me } = useMe()
+  const { me, error: memberError, refetch: refetchMember } = useMe()
   const queryClient = useQueryClient()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
@@ -40,7 +41,18 @@ export default function MemberHeader() {
         <span className={styles.points}>
           {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
         </span>
-        <NotificationMenu key={me?.id} userId={me?.id} />
+        {me && (
+          <PointBoxMenu
+            key={`point-box-${me.id}`}
+            member={me}
+            memberError={memberError}
+            refetchMember={refetchMember}
+          />
+        )}
+        <NotificationMenu
+          key={`notifications-${me?.id}`}
+          userId={me?.id}
+        />
         <details className={styles.profile}>
           <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">

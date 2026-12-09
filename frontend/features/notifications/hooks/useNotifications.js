@@ -14,7 +14,7 @@ export function useNotifications(userId) {
       const page = index + 1
 
       return {
-        queryKey: queryKeys.notifications.list({ page, pageSize: PAGE_SIZE }),
+        queryKey: queryKeys.notifications.list({ userId, page, pageSize: PAGE_SIZE }),
         queryFn: ({ signal }) =>
           getNotifications({ page, pageSize: PAGE_SIZE }, { signal }),
         enabled: Boolean(userId),
