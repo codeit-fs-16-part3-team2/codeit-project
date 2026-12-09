@@ -1,0 +1,133 @@
+# ISS-BE-12 나의 판매 포토카드 키워드 검색 확인용 요청 (VS Code REST Client)
+#
+# 사전 조건:
+# 1. 루트 .env 설정(WEB_ORIGIN=http://localhost:3000, PORT=10000)
+# 2. Docker 실행 및 시드 완료
+# 3. 초기 시드 기준 첫 카드는 기타 스페셜(RARE, minimumPrice=5), 두 번째는
+#    팬클럽 기념(COMMON, minimumPrice=2)입니다. 02번 응답에서 카드 이름과
+#    availableQuantity를 확인합니다. 순서가 다르면 인덱스, 판매가, 검색어와 필터값도 함께 조정합니다.
+# 4. 카드 A와 B의 photoCardId가 서로 달라야 합니다.
+# 5. 시드 재실행은 거래 이력과 lastAcquiredAt을 초기화하지 않으므로 실행 전 확인합니다.
+# 6. 아래 요청을 위에서부터 순서대로 실행합니다.
+
+@base = http://localhost:10000/api
+@origin = http://localhost:3000
+@sellerEmail = seed-seller@example.com
+@sellerPassword = SeedPassword1!
+@buyerEmail = iss-be-12-buyer-{{$timestamp}}@example.com
+@buyerNickname = 이름검색{{$randomInt 10 99}}
+@buyerPassword = ExamplePassword1!
+@saleNameQuery = %EA%B8%B0%ED%83%80%20%EC%8A%A4%ED%8E%98%EC%85%9C
+@offerNameQuery = %ED%8C%AC%ED%81%B4%EB%9F%BD%20%EA%B8%B0%EB%85%90
+@saleGenre = %EA%B8%B0%ED%83%80
+@offerGenre = %ED%8C%AC%ED%81%B4%EB%9F%BD
+
+### 01. 시드 판매자 로그인 (기대: 200)
+# @name sellerLogin
+POST {{base}}/auth/login
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{sellerEmail}}",
+  "password": "{{sellerPassword}}"
+}
+
+### 02. 판매자 갤러리 조회 (기대: 200)
+# @name sellerInventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 03. 카드 A 판매 등록 (기타 스페셜, 1장) (기대: 201)
+# @name listingA
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[0].inventoryId}}",
+  "quantity": 1,
+  "unitPrice": 5
+}
+
+### 04. 카드 B 판매 등록 (팬클럽 기념, 2장) (기대: 201)
+# @name listingB
+POST {{base}}/listings
+Origin: {{origin}}
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "inventoryId": "{{sellerInventory.response.body.$.data.items[1].inventoryId}}",
+  "quantity": 2,
+  "unitPrice": 2
+}
+
+### 05. 카드 A 이름 부분 검색과 기존 판매 필터 결합 (기대: 200, listingA 포함)
+GET {{base}}/me/sales?q={{saleNameQuery}}&grade=RARE&genre={{saleGenre}}&method=SALE&soldOut=false&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 06. 앞뒤 공백을 포함한 검색어 (기대: 200, listingA 검색 결과)
+GET {{base}}/me/sales?q=%20{{saleNameQuery}}%20&method=SALE&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 07. 공백만 있는 검색어는 무시 (기대: 200, 기존 필터 결과로 listingA 포함)
+GET {{base}}/me/sales?q=%20%20&grade=RARE&genre={{saleGenre}}&method=SALE&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 08. 일치하는 카드 이름이 없는 검색어 (기대: 200, items 빈 배열, totalItems=0)
+GET {{base}}/me/sales?q=NO_SUCH_CARD_NAME&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 09. 검색어는 일치하지만 다른 등급 필터 (기대: 200, items 빈 배열, totalItems=0)
+GET {{base}}/me/sales?q={{saleNameQuery}}&grade=COMMON&method=SALE&page=1&pageSize=20
+Cookie: {{sellerLogin.response.headers.Set-Cookie}}
+
+### 10. 구매자 회원가입 및 자동 로그인 (기대: 201)
+# @name buyerSignup
+POST {{base}}/auth/signup
+Origin: {{origin}}
+Content-Type: application/json
+
+{
+  "email": "{{buyerEmail}}",
+  "nickname": "{{buyerNickname}}",
+  "password": "{{buyerPassword}}",
+  "passwordConfirmation": "{{buyerPassword}}"
+}
+
+### 11. 카드 B 한 장 구매 (기대: 201)
+POST {{base}}/listings/{{listingB.response.body.$.data.id}}/purchases
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "expectedUnitPrice": 2
+}
+
+### 12. 구매자 인벤토리 조회 (기대: 200)
+# @name buyerInventory
+GET {{base}}/me/inventory?page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 13. 카드 B를 카드 A 판매글에 교환 제안 (기대: 201, status=PENDING)
+# @name offer
+POST {{base}}/listings/{{listingA.response.body.$.data.id}}/exchange-offers
+Origin: {{origin}}
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "offeredInventoryId": "{{buyerInventory.response.body.$.data.items[0].inventoryId}}"
+}
+
+### 14. 교환 항목 카드 이름 검색과 기존 필터 결합 (기대: 200, 해당 offerId만 일치)
+GET {{base}}/me/sales?q={{offerNameQuery}}&grade=COMMON&genre={{offerGenre}}&method=EXCHANGE&soldOut=false&page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}
+
+### 15. 검색 결과와 기존 필터가 함께 적용되는지 확인 (기대: 200, items 빈 배열)
+GET {{base}}/me/sales?q={{offerNameQuery}}&grade=RARE&genre={{offerGenre}}&method=EXCHANGE&soldOut=false&page=1&pageSize=20
+Cookie: {{buyerSignup.response.headers.Set-Cookie}}

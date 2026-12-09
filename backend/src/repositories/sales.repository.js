@@ -1,7 +1,12 @@
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 
-function addCardFilters(conditions, { grade, genre }) {
+function addCardFilters(conditions, { q, grade, genre }) {
+  if (q !== undefined) {
+    conditions.push(
+      Prisma.sql`POSITION(LOWER(${q}) IN LOWER(photo_card.name)) > 0`,
+    );
+  }
   if (grade !== undefined) {
     conditions.push(Prisma.sql`photo_card.grade = ${grade}`);
   }
@@ -10,15 +15,24 @@ function addCardFilters(conditions, { grade, genre }) {
   }
 }
 
-async function findMySales(userId, { grade, genre, method, soldOut, canceled, page, pageSize }) {
+async function findMySales(userId, {
+  q,
+  grade,
+  genre,
+  method,
+  soldOut,
+  canceled,
+  page,
+  pageSize,
+}) {
   const saleConditions = [Prisma.sql`inventory.user_id = ${userId}::uuid`];
   const exchangeConditions = [
     Prisma.sql`offered_inventory.user_id = ${userId}::uuid`,
     Prisma.sql`exchange_offer.status = 'PENDING'`,
   ];
 
-  addCardFilters(saleConditions, { grade, genre });
-  addCardFilters(exchangeConditions, { grade, genre });
+  addCardFilters(saleConditions, { q, grade, genre });
+  addCardFilters(exchangeConditions, { q, grade, genre });
 
   if (canceled) {
     saleConditions.push(Prisma.sql`listing.canceled_at IS NOT NULL`);
