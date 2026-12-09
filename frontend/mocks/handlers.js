@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay, passthrough } from 'msw'
 import { mockConfig } from './config'
 import { mockListings, mockInventory } from './data'
+import { mockNotifications } from './notifications'
 
 // docs/api.md 및 백엔드 목록 validator/repository의 허용 값과 정렬 규칙.
 const grades = ['COMMON', 'RARE', 'SUPER RARE', 'LEGENDARY']
@@ -110,6 +111,43 @@ function decodeCursor(value, sort) {
 }
 
 export const handlers = [
+  http.get('/api/me/notifications', async ({ request }) => {
+    await delay(mockConfig.delay)
+    if (mockConfig.scenario === 'error') {
+      return errorResponse(500, 'INTERNAL_ERROR', '서버 오류가 발생했습니다.')
+    }
+
+    const params = new URL(request.url).searchParams
+    const page = positiveInteger(params, 'page', 1)
+    const pageSize = positiveInteger(params, 'pageSize', 20, 50)
+
+    if (hasRepeatedParameter(params, ['page', 'pageSize'])) {
+      return badRequest('목록 쿼리는 항목별로 하나만 제공해 주세요.')
+    }
+    if (page === null || pageSize === null) {
+      return badRequest('유효하지 않은 page 또는 pageSize입니다.')
+    }
+
+    const items = mockConfig.scenario === 'empty' ? [] : [...mockNotifications]
+    // 백엔드와 동일하게 createdAt 내림차순, 동률이면 ID 내림차순이다.
+    items.sort((left, right) => (
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime() ||
+      compareIds(right.id, left.id)
+    ))
+
+    const startIndex = (page - 1) * pageSize
+    return HttpResponse.json({
+      data: {
+        items: items.slice(startIndex, startIndex + pageSize),
+        page,
+        pageSize,
+        totalItems: items.length,
+        // 빈 페이지를 조회해도 전체 알림의 안 읽은 개수는 유지한다.
+        unreadCount: items.filter((item) => item.readAt === null).length,
+      },
+    }, { headers: { 'Cache-Control': 'no-store' } })
+  }),
+
   http.post('/api/listings', guardMockTransaction),
   http.patch('/api/listings/:listingId', guardMockTransaction),
   http.post('/api/listings/:listingId/cancel', guardMockTransaction),
