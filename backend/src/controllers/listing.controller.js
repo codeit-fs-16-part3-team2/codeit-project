@@ -3,8 +3,8 @@ const { success } = require('../utils/http-response');
 
 async function listListings(req, res, next) {
   try {
-    const result = await listingService.listListings(req.validatedQuery);
-    success(res, result);
+    const listingsPage = await listingService.listListings(req.validatedQuery);
+    success(res, listingsPage);
   } catch (error) {
     next(error);
   }
@@ -12,11 +12,11 @@ async function listListings(req, res, next) {
 
 async function getListingDetail(req, res, next) {
   try {
-    const result = await listingService.getListingDetail(
+    const listingDetail = await listingService.getListingDetail(
       req.params.listingId,
       req.user.id,
     );
-    success(res, result);
+    success(res, listingDetail);
   } catch (error) {
     next(error);
   }
@@ -24,8 +24,8 @@ async function getListingDetail(req, res, next) {
 
 async function createListing(req, res, next) {
   try {
-    const result = await listingService.createListing(req.user.id, req.body);
-    success(res, result, 201);
+    const createdListing = await listingService.createListing(req.user.id, req.body);
+    success(res, createdListing, 201);
   } catch (error) {
     next(error);
   }
@@ -33,12 +33,12 @@ async function createListing(req, res, next) {
 
 async function purchaseListing(req, res, next) {
   try {
-    const result = await listingService.purchaseListing(
+    const purchaseReceipt = await listingService.purchaseListing(
       req.params.listingId,
       req.user.id,
       req.body,
     );
-    success(res, result, 201);
+    success(res, purchaseReceipt, 201);
   } catch (error) {
     next(error);
   }
@@ -46,12 +46,12 @@ async function purchaseListing(req, res, next) {
 
 async function updateListing(req, res, next) {
   try {
-    const result = await listingService.updateListing(
+    const updatedListing = await listingService.updateListing(
       req.params.listingId,
       req.user.id,
       req.body,
     );
-    success(res, result);
+    success(res, updatedListing);
   } catch (error) {
     next(error);
   }
@@ -59,11 +59,11 @@ async function updateListing(req, res, next) {
 
 async function cancelListing(req, res, next) {
   try {
-    const result = await listingService.cancelListing(
+    const canceledListing = await listingService.cancelListing(
       req.params.listingId,
       req.user.id,
     );
-    success(res, result);
+    success(res, canceledListing);
   } catch (error) {
     next(error);
   }

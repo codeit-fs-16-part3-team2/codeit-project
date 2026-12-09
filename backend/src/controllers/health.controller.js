@@ -3,8 +3,8 @@ const { success } = require('../utils/http-response');
 
 async function getHealth(req, res, next) {
   try {
-    const data = await healthService.getHealth();
-    success(res, data);
+    const healthStatus = await healthService.getHealth();
+    success(res, healthStatus);
   } catch (error) {
     next(error);
   }

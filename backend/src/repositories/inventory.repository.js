@@ -55,7 +55,7 @@ async function findUserInventories(userId, { q, grade, genre, sort, page, pageSi
     return { rows: [], totalItems };
   }
 
-  const rows = await prisma.inventory.findMany({
+  const inventoryRows = await prisma.inventory.findMany({
     where: {
       id: { in: inventoryIds },
     },
@@ -85,7 +85,7 @@ async function findUserInventories(userId, { q, grade, genre, sort, page, pageSi
     ],
   });
 
-  return { rows, totalItems };
+  return { rows: inventoryRows, totalItems };
 }
 
 module.exports = { findUserInventories };

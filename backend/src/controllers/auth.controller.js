@@ -8,9 +8,9 @@ const {
 
 async function signup(req, res, next) {
   try {
-    const result = await authService.signup(req.body || {});
-    res.set('Set-Cookie', getSessionCookie(result.token));
-    success(res, result.member, 201);
+    const signupResult = await authService.signup(req.body || {});
+    res.set('Set-Cookie', getSessionCookie(signupResult.token));
+    success(res, signupResult.member, 201);
   } catch (error) {
     next(error);
   }
@@ -18,9 +18,9 @@ async function signup(req, res, next) {
 
 async function login(req, res, next) {
   try {
-    const result = await authService.login(req.body || {});
-    res.set('Set-Cookie', getSessionCookie(result.token));
-    success(res, result.member);
+    const loginResult = await authService.login(req.body || {});
+    res.set('Set-Cookie', getSessionCookie(loginResult.token));
+    success(res, loginResult.member);
   } catch (error) {
     next(error);
   }
@@ -29,9 +29,9 @@ async function login(req, res, next) {
 async function logout(req, res, next) {
   try {
     const token = getSessionToken(req);
-    const result = await authService.logout(token);
+    const logoutResult = await authService.logout(token);
     res.set('Set-Cookie', getExpiredSessionCookie());
-    success(res, result);
+    success(res, logoutResult);
   } catch (error) {
     next(error);
   }

@@ -3,8 +3,11 @@ const { success } = require('../utils/http-response');
 
 async function issue(req, res, next) {
   try {
-    const result = await photoCardService.issue(req.user.id, req.photoCardInput);
-    success(res, result, 201);
+    const issuance = await photoCardService.issue(
+      req.user.id,
+      req.photoCardInput,
+    );
+    success(res, issuance, 201);
   } catch (error) {
     next(error);
   }

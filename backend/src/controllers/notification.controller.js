@@ -3,11 +3,11 @@ const { success } = require('../utils/http-response');
 
 async function getMyNotifications(req, res, next) {
   try {
-    const result = await notificationService.getMyNotifications(
+    const notificationPage = await notificationService.getMyNotifications(
       req.user.id,
       req.validatedQuery,
     );
-    success(res, result);
+    success(res, notificationPage);
   } catch (error) {
     next(error);
   }
@@ -15,11 +15,11 @@ async function getMyNotifications(req, res, next) {
 
 async function markNotificationRead(req, res, next) {
   try {
-    const result = await notificationService.markNotificationRead(
+    const markedNotification = await notificationService.markNotificationRead(
       req.user.id,
       req.params.notificationId,
     );
-    success(res, result);
+    success(res, markedNotification);
   } catch (error) {
     next(error);
   }

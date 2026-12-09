@@ -51,7 +51,7 @@ async function createExchangeOffer(listingId, proposerId, input) {
     throw new NotFoundError('보유 카드를 찾을 수 없습니다.', 'INVENTORY_NOT_FOUND');
   }
 
-  const result = await exchangeOfferRepository.createExchangeOfferWithLocks({
+  const creationOutcome = await exchangeOfferRepository.createExchangeOfferWithLocks({
     listingId,
     proposerId,
     offeredInventoryId: input.offeredInventoryId,
@@ -94,15 +94,15 @@ async function createExchangeOffer(listingId, proposerId, input) {
     },
   });
 
-  if (result.status === 'LISTING_NOT_FOUND') {
+  if (creationOutcome.status === 'LISTING_NOT_FOUND') {
     throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
   }
 
-  if (result.status === 'INVENTORY_NOT_FOUND') {
+  if (creationOutcome.status === 'INVENTORY_NOT_FOUND') {
     throw new NotFoundError('보유 카드를 찾을 수 없습니다.', 'INVENTORY_NOT_FOUND');
   }
 
-  return toExchangeOfferDto(result.offer);
+  return toExchangeOfferDto(creationOutcome.offer);
 }
 
 async function approveExchangeOffer(offerId, sellerId) {

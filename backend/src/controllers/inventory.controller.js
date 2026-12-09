@@ -3,8 +3,11 @@ const { success } = require('../utils/http-response');
 
 async function getMyInventory(req, res, next) {
   try {
-    const result = await inventoryService.getMyInventory(req.user.id, req.validatedQuery);
-    success(res, result);
+    const inventoryPage = await inventoryService.getMyInventory(
+      req.user.id,
+      req.validatedQuery,
+    );
+    success(res, inventoryPage);
   } catch (error) {
     next(error);
   }
