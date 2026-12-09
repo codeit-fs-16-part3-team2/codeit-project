@@ -1,5 +1,11 @@
 @use '../../shared/styles/tokens';
 
+.header {
+  // 본문의 고정 버튼과 필터 위에 회원 메뉴를 표시한다.
+  position: relative;
+  z-index: 10;
+}
+
 .account {
   display: flex;
   flex-wrap: wrap;
@@ -43,23 +49,82 @@
 .menu {
   position: absolute;
   z-index: 1;
-  inset-block-start: calc(100% + 12px);
+  inset-block-start: calc(100% + 4px);
   inset-inline-end: 0;
-  padding: 8px;
-  border: 1px solid tokens.$color-gray-400;
-  border-radius: 8px;
+  box-sizing: border-box;
+  width: 262px;
   background-color: tokens.$color-gray-500;
+  color: tokens.$color-white;
+  white-space: normal;
 
   ul {
+    display: grid;
+    gap: 12px;
     margin: 0;
-    padding: 0;
+    padding: 20px 20px 26px;
     list-style: none;
   }
 
   a {
     display: block;
-    padding: 8px;
     color: inherit;
+    font-size: 14px;
+    font-weight: tokens.$font-weight-bold;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}
+
+.profileInfo {
+  padding: 18px 20px 24px;
+  border-bottom: 1px solid #333;
+}
+
+.greeting {
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: tokens.$font-weight-bold;
+  overflow-wrap: anywhere;
+}
+
+.balance {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: tokens.$color-gray-300;
+  font-size: 12px;
+
+  dd {
+    margin: 0;
+    color: tokens.$color-main;
+  }
+}
+
+@media (max-width: (tokens.$breakpoint-tablet - 1px)) {
+  .profile {
+    position: static;
+
+    &[open]::before {
+      position: fixed;
+      z-index: 1;
+      inset: 0;
+      background: rgb(0 0 0 / 80%);
+      content: '';
+    }
+  }
+
+  .menu {
+    z-index: 2;
+    inset-block-start: 100%;
+    inset-inline-end: tokens.$list-gutter-mobile;
+    width: min(262px, calc(100% - 2 * #{tokens.$list-gutter-mobile}));
+    max-height: min(50vh, 360px);
+    overflow: auto;
   }
 }
 
