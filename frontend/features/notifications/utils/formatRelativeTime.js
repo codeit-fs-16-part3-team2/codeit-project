@@ -26,6 +26,8 @@ register(locale, (number, index, totalSeconds) => {
 
 // 기준 시각을 받을 수 있어 경계값을 일정한 시각으로 확인할 수 있다.
 export function formatRelativeTime(createdAt, now = Date.now()) {
+  if (typeof createdAt !== 'string' || !createdAt.trim()) return ''
+
   const date = new Date(createdAt)
   const relativeDate = new Date(now)
 

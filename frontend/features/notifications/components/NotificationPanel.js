@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { formatRelativeTime } from '../utils/formatRelativeTime'
+import { getNotificationHref } from '../utils/getNotificationHref'
 import styles from './NotificationPanel.module.scss'
 
 // 같은 목록을 PC·태블릿에서는 드롭다운, 모바일에서는 전체 화면으로 보여준다.
@@ -134,14 +136,25 @@ export default function NotificationPanel({
             <ul className={styles.list}>
               {notifications.map((notification) => {
                 const isUnread = notification.readAt === null
+                const href = getNotificationHref(notification.type)
+                const relativeTime = formatRelativeTime(notification.createdAt, now)
+                const content = (
+                  <>
+                    <span className={styles.srOnly}>{isUnread ? '읽지 않은 알림. ' : '읽은 알림. '}</span>
+                    <span className={styles.message}>{notification.message}</span>
+                    <time className={styles.time} dateTime={relativeTime ? notification.createdAt : undefined}>
+                      {relativeTime}
+                    </time>
+                  </>
+                )
 
                 return (
                   <li key={notification.id} className={`${styles.item} ${isUnread ? styles.unread : ''}`}>
-                    <span className={styles.srOnly}>{isUnread ? '읽지 않은 알림. ' : '읽은 알림. '}</span>
-                    <span className={styles.message}>{notification.message}</span>
-                    <time className={styles.time} dateTime={notification.createdAt}>
-                      {formatRelativeTime(notification.createdAt, now)}
-                    </time>
+                    {href ? (
+                      <Link href={href} className={styles.itemLink} onNavigate={onClose}>
+                        {content}
+                      </Link>
+                    ) : content}
                   </li>
                 )
               })}
