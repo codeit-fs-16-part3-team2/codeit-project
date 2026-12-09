@@ -14,6 +14,11 @@ const optionalBooleanQuery = z
   .optional();
 
 const listMySalesQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .transform((value) => (value.length === 0 ? undefined : value))
+    .optional(),
   grade: z.enum(GRADES).optional(),
   genre: z.enum(GENRES).optional(),
   method: z.enum(['SALE', 'EXCHANGE']).optional(),
