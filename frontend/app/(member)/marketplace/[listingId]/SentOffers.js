@@ -222,7 +222,7 @@ export default function SentOffers({
       } else {
         response = {
           outcome: 'unknown',
-          error: { message: '다시 제안하기 전에 보낸 교환 목록을 확인해 주세요.' },
+          error: { message: '보낸 교환 목록에서 결과를 확인해 주세요. 결과 확인 전에는 같은 카드로 다시 제안할 수 없어요.' },
         }
       }
     } finally {

@@ -112,18 +112,27 @@ export function useReceivedOfferAction(listingId) {
     return queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
   }
 
-  // 제안을 처리한 뒤에는 받은 목록을 갱신한다. 승인으로 품절됐으면 알림도 다시 읽는다.
-  function handleSuccess(offer, { isCurrentSession }) {
+  // 응답으로 확인한 제안 한 건을 먼저 반영하고 최신 목록은 백그라운드에서 읽는다.
+  async function handleSuccess(offer, { isCurrentSession }) {
     if (!isCurrentSession()) return
 
+    await queryClient.cancelQueries({ queryKey: offerKey, exact: true })
+    if (!isCurrentSession()) return
+
+    queryClient.setQueryData(offerKey, (current) => {
+      if (!current) return current
+
+      return {
+        ...current,
+        items: current.items.map((item) => item.id === offer.id ? offer : item),
+      }
+    })
     void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
     if (offer.status !== 'APPROVED') return
 
-    void refreshSale().then(() => {
-      if (!isCurrentSession() || queryClient.getQueryData(detailKey)?.status !== 'SOLD_OUT') return
-
-      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
-    })
+    void refreshSale()
+    // 마지막 한 장이었다면 서버가 이미 품절 알림을 저장했으므로 상세 조회 결과를 기다리지 않는다.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
   }
 
   // 다른 화면에서 먼저 처리했거나 서버 응답이 끊겼으면 현재 제안 상태를 다시 확인한다.
