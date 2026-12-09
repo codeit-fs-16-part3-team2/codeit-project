@@ -22,6 +22,7 @@ export const queryKeys = {
     all: inventory,
     list: (params = {}) => [...inventory, params],
     sell: [...inventory, 'sell'],
+    exchange: [...inventory, 'exchange'],
   },
   sales: {
     all: sales,
