@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSales } from '../hooks/useSales'
 import SalesCard from './SalesCard'
@@ -39,6 +39,12 @@ export default function SalesView() {
   const hasFilter = grade !== '' || genre !== '' || method !== '' || view !== 'all'
   const totalItems = data ? data.totalItems : 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
+
+  // 마지막 페이지가 비면 유효한 마지막 페이지로 되돌린다.
+  useEffect(() => {
+    if (!data) return
+    if (page > totalPages) setPage(totalPages)
+  }, [data, page, totalPages])
 
   return (
     <main className={styles.page}>

@@ -9,7 +9,5 @@ export function useSales(params = {}) {
   return useQuery({
     queryKey: queryKeys.sales.list(params),
     queryFn: ({ signal }) => getSales(params, { signal }),
-    // 페이지나 필터를 바꾸는 동안 이전 목록을 그대로 보여준다.
-    placeholderData: (previousData) => previousData,
   })
 }
