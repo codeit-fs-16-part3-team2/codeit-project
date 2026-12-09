@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
+import AuthField from '@/features/auth/components/AuthField'
+import AuthForm from '@/features/auth/components/AuthForm'
 import { login } from '@/features/auth/api/authApi'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'
@@ -39,38 +40,25 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
-      <h1>로그인</h1>
-
-      <form onSubmit={handleSubmit} noValidate>
-        <label>
-          이메일
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-
-        <label>
-          비밀번호
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-
-        {errorMessage && <p>{errorMessage}</p>}
-
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? '로그인 중...' : '로그인'}
-        </button>
-      </form>
-
-      <p>
-        계정이 없으세요? <Link href="/signup">회원가입</Link>
-      </p>
-    </main>
+    <AuthForm mode="login" onSubmit={handleSubmit} isLoading={isLoading} errorMessage={errorMessage}>
+      <AuthField
+        name="email"
+        label="이메일"
+        type="email"
+        autoComplete="email"
+        placeholder="이메일을 입력해 주세요"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <AuthField
+        name="password"
+        label="비밀번호"
+        type="password"
+        autoComplete="current-password"
+        placeholder="비밀번호를 입력해 주세요"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+    </AuthForm>
   )
 }

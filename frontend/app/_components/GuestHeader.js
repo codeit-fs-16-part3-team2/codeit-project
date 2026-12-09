@@ -6,7 +6,10 @@ import SharedHeader from '../../shared/components/SharedHeader'
 import styles from './GuestHeader.module.scss'
 
 export default function GuestHeader() {
-  const isLanding = usePathname() === '/'
+  const pathname = usePathname()
+  if (pathname === '/login' || pathname === '/signup') return null
+
+  const isLanding = pathname === '/'
 
   return (
     <SharedHeader className={isLanding ? styles.landing : ''}>
