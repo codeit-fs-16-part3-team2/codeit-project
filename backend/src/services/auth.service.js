@@ -35,7 +35,15 @@ async function signup(input) {
 async function login(input) {
   const user = await authRepository.findUserByEmail(input.email);
 
-  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+  if (!user) {
+    throw new UnauthorizedError(
+      '이메일 또는 비밀번호가 올바르지 않습니다.',
+      'INVALID_CREDENTIALS',
+    );
+  }
+
+  const passwordMatches = await bcrypt.compare(input.password, user.passwordHash);
+  if (!passwordMatches) {
     throw new UnauthorizedError(
       '이메일 또는 비밀번호가 올바르지 않습니다.',
       'INVALID_CREDENTIALS',

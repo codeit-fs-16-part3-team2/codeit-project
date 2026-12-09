@@ -49,10 +49,15 @@ async function findMySales(userId, {
     );
   }
 
-  if (method === 'EXCHANGE' || (canceled && method !== 'SALE')) {
+  const excludeSaleRecords =
+    method === 'EXCHANGE' || (canceled && method !== 'SALE');
+  if (excludeSaleRecords) {
     saleConditions.push(Prisma.sql`FALSE`);
   }
-  if (method === 'SALE' || canceled || soldOut === true) {
+
+  const excludeExchangeRecords =
+    method === 'SALE' || canceled || soldOut === true;
+  if (excludeExchangeRecords) {
     exchangeConditions.push(Prisma.sql`FALSE`);
   }
 
