@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import CardTags from './CardTags'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import styles from './ReceivedOffers.module.scss'
@@ -14,7 +14,7 @@ const statusLabels = {
 }
 
 // 제안 카드와 제안자를 표시하고, 대기 중인 카드에만 거절·승인 버튼을 둔다.
-function ReceivedOfferCard({ offer, onChoose, canResolve }) {
+function ReceivedOfferCard({ offer, onChoose, canResolve, hasLoadError }) {
   const { offeredCard, proposerNickname, status } = offer
 
   // 이 카드의 거절 확인창을 연다.
@@ -44,7 +44,7 @@ function ReceivedOfferCard({ offer, onChoose, canResolve }) {
         <span className={styles.proposer}>{proposerNickname}</span>
       </div>
       <p className={styles.description}>{offeredCard.description}</p>
-      {status === 'PENDING' ? (
+      {status === 'PENDING' && !hasLoadError ? (
         <div className={styles.actions}>
           <button type="button" aria-haspopup="dialog" onClick={chooseReject} disabled={!canResolve}>거절하기</button>
           <button type="button" className={styles.approve} aria-haspopup="dialog" onClick={chooseApprove} disabled={!canResolve}>
@@ -52,7 +52,7 @@ function ReceivedOfferCard({ offer, onChoose, canResolve }) {
           </button>
         </div>
       ) : (
-        <p className={styles.status}>{statusLabels[status]}</p>
+        <p className={styles.status}>{status === 'PENDING' ? '현재 상태 확인 필요' : statusLabels[status]}</p>
       )}
     </li>
   )
@@ -119,9 +119,9 @@ export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadEr
     } catch (requestError) {
       if (requestError.code === 'AUTH_REQUIRED') return
 
-      setError(requestError instanceof ApiError && requestError.status < 500
-        ? requestError.message
-        : '처리 결과를 확인하지 못했어요. 받은 교환 목록을 확인해 주세요.')
+      setError(isMutationOutcomeUnknown(requestError)
+        ? '처리 결과를 확인하지 못했어요. 받은 교환 목록을 확인해 주세요.'
+        : requestError.message)
       return
     } finally {
       submittingRef.current = false
@@ -149,7 +149,13 @@ export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadEr
       {offers.length > 0 && (
         <ul className={styles.grid}>
           {offers.map((offer) => (
-            <ReceivedOfferCard key={offer.id} offer={offer} onChoose={chooseOffer} canResolve={canResolve} />
+            <ReceivedOfferCard
+              key={offer.id}
+              offer={offer}
+              onChoose={chooseOffer}
+              canResolve={canResolve}
+              hasLoadError={hasLoadError}
+            />
           ))}
         </ul>
       )}

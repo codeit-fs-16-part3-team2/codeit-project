@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import CardTags from './CardTags'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import detailStyles from './page.module.scss'
@@ -98,7 +98,10 @@ function OfferCardChoice({ item, onPick }) {
 }
 
 // 보낸 제안을 사진 카드로 표시하고 대기 중이면 취소 확인을 열 수 있게 한다.
-function SentOfferCard({ offer, onChooseCancel, cancelDisabled }) {
+function SentOfferCard({ offer, onChooseCancel, cancelDisabled, hasLoadError }) {
+  const statusLabel = offer.status === 'PENDING' && hasLoadError
+    ? '현재 상태 확인 필요'
+    : statusLabels[offer.status]
   // 이 제안을 취소할지 먼저 확인한다.
   function openCancel() {
     onChooseCancel(offer)
@@ -107,7 +110,7 @@ function SentOfferCard({ offer, onChooseCancel, cancelDisabled }) {
   return (
     <li className={cardStyles.card}>
       <OfferCardPreview card={offer.offeredCard} />
-      <p className={styles.cardCount}>{statusLabels[offer.status]}</p>
+      <p className={styles.cardCount}>{statusLabel}</p>
       {offer.status === 'PENDING' && (
         <button type="button" className={styles.secondary} onClick={openCancel} disabled={cancelDisabled}>취소하기</button>
       )}
@@ -217,7 +220,7 @@ export default function SentOffers({
     } catch (error) {
       if (error.code === 'AUTH_REQUIRED') return
 
-      if (error instanceof ApiError && error.status < 500) {
+      if (!isMutationOutcomeUnknown(error)) {
         response = { error }
       } else {
         response = {
@@ -285,9 +288,9 @@ export default function SentOffers({
     } catch (error) {
       if (error.code === 'AUTH_REQUIRED') return
 
-      setCancelError(error instanceof ApiError && error.status < 500
-        ? error.message
-        : '취소 결과를 확인하지 못했어요. 보낸 교환 목록을 확인해 주세요.')
+      setCancelError(isMutationOutcomeUnknown(error)
+        ? '취소 결과를 확인하지 못했어요. 보낸 교환 목록을 확인해 주세요.'
+        : error.message)
       return
     } finally {
       submittingRef.current = false
@@ -335,7 +338,13 @@ export default function SentOffers({
         {offers.length > 0 && (
           <ul className={cardStyles.grid}>
             {visibleOffers.map((offer) => (
-              <SentOfferCard key={offer.id} offer={offer} onChooseCancel={openCancel} cancelDisabled={isCancelBlocked} />
+              <SentOfferCard
+                key={offer.id}
+                offer={offer}
+                onChooseCancel={openCancel}
+                cancelDisabled={isCancelBlocked}
+                hasLoadError={offersError}
+              />
             ))}
           </ul>
         )}

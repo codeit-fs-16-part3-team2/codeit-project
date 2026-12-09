@@ -2,9 +2,31 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getInventory } from '@/features/gallery/api/inventory'
-import { ApiError } from '@/shared/api/client'
+import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
 import { cancelExchangeOffer, createExchangeOffer, getExchangeOffers, resolveExchangeOffer } from '../api/exchangeOffers'
+
+// 진행 중인 목록 조회가 성공 응답으로 확인한 상태를 덮어쓰지 않게 한다.
+async function applyOffer(queryClient, queryKey, offer, isCurrentSession) {
+  if (!isCurrentSession()) return false
+
+  await queryClient.cancelQueries({ queryKey, exact: true })
+  if (!isCurrentSession()) return false
+
+  queryClient.setQueryData(queryKey, (current) => {
+    if (!current) return current
+
+    const existing = current.items.find((item) => item.id === offer.id)
+    if (!existing) return { ...current, items: [offer, ...current.items] }
+    if (existing.status !== 'PENDING') return current
+
+    return {
+      ...current,
+      items: current.items.map((item) => item.id === offer.id ? offer : item),
+    }
+  })
+  return true
+}
 
 // 이 판매글에서 현재 회원에게 공개된 교환 제안을 조회한다.
 export function useExchangeOffers(listingId) {
@@ -52,11 +74,11 @@ export function useSentOfferActions(listingId) {
     return queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
   }
 
-  // 현재 세션의 제안 목록을 백그라운드에서 갱신해 결과를 바로 보여준다.
-  function handleSuccess(_offer, { isCurrentSession }) {
-    if (!isCurrentSession()) return
-
-    void refreshSentOffers()
+  // 새 제안과 취소가 확정되면 먼저 목록에 표시한다.
+  async function handleSuccess(offer, { isCurrentSession }) {
+    if (await applyOffer(queryClient, offerKey, offer, isCurrentSession) && isCurrentSession()) {
+      void refreshSentOffers()
+    }
   }
 
   // 서버 상태가 달라졌거나 응답을 받지 못했으면 관련 화면의 데이터를 확인한다.
@@ -77,7 +99,7 @@ export function useSentOfferActions(listingId) {
       return
     }
 
-    if (!(error instanceof ApiError) || error.status >= 500) return refreshSentOffers()
+    if (isMutationOutcomeUnknown(error)) return refreshSentOffers()
   }
 
   const propose = useMutation({
@@ -114,19 +136,8 @@ export function useReceivedOfferAction(listingId) {
 
   // 응답으로 확인한 제안 한 건을 먼저 반영하고 최신 목록은 백그라운드에서 읽는다.
   async function handleSuccess(offer, { isCurrentSession }) {
-    if (!isCurrentSession()) return
+    if (!await applyOffer(queryClient, offerKey, offer, isCurrentSession) || !isCurrentSession()) return
 
-    await queryClient.cancelQueries({ queryKey: offerKey, exact: true })
-    if (!isCurrentSession()) return
-
-    queryClient.setQueryData(offerKey, (current) => {
-      if (!current) return current
-
-      return {
-        ...current,
-        items: current.items.map((item) => item.id === offer.id ? offer : item),
-      }
-    })
     void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
     if (offer.status !== 'APPROVED') return
 
@@ -151,7 +162,7 @@ export function useReceivedOfferAction(listingId) {
       return
     }
 
-    if (error instanceof ApiError && error.status < 500) return
+    if (!isMutationOutcomeUnknown(error)) return
 
     void queryClient.invalidateQueries({ queryKey: offerKey, exact: true })
     if (action === 'approve') {

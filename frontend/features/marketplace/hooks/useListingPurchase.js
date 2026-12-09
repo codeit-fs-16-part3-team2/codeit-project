@@ -43,15 +43,29 @@ export function useListingPurchase(listingId) {
     // 구매 요청에 세션 확인 함수를 전달해 이전 세션의 오류가 현재 로그인에 영향을 주지 않게 한다.
     mutationFn: ({ input, isCurrentSession }) => purchaseListing(listingId, input, isCurrentSession),
     retry: false,
-    // 구매가 완료되면 판매 상세, 목록, 갤러리를 갱신한다. 포인트를 쓴 경우 잔액도 갱신한다.
-    onSuccess: (receipt, { isCurrentSession }) => {
+    // 영수증으로 확인한 판매 잔여 수량을 먼저 반영하고 관련 조회를 갱신한다.
+    onSuccess: async (receipt, { isCurrentSession }) => {
       if (!isCurrentSession()) return
 
+      await queryClient.cancelQueries({ queryKey: detailKey, exact: true })
+      if (!isCurrentSession()) return
+
+      const { listingRemainingQuantity } = receipt
+      queryClient.setQueryData(detailKey, (current) => {
+        // 이미 취소됐거나 더 적은 잔여 수량을 읽었다면 해당 상태를 유지한다.
+        if (current?.status !== 'ACTIVE' || current.remainingQuantity <= listingRemainingQuantity) return current
+
+        return {
+          ...current,
+          status: listingRemainingQuantity === 0 ? 'SOLD_OUT' : current.status,
+          remainingQuantity: listingRemainingQuantity,
+        }
+      })
       void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
       void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
       // 품절되면 구매자가 보낸 대기 제안과 내 판매 내역도 달라진다.
-      if (receipt.listingRemainingQuantity === 0) {
+      if (listingRemainingQuantity === 0) {
         refreshClosedListingOffers()
       }
       if (receipt.totalPrice > 0) {

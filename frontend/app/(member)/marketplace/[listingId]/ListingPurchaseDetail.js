@@ -342,7 +342,7 @@ function ApiListingDetail({ listingId }) {
                     <ApiReceivedOffers listing={listing} isCurrentSession={isCurrentSession} />
                   </>
                 ) : (
-                  <ApiSentOffers listing={listing} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
+                  <ApiSentOffers listing={listing} memberId={me?.id} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
                 )}
                 {refreshNotice && meError && (
                   <div className={styles.unavailable} role="alert">
