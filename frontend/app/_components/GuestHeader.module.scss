@@ -6,9 +6,89 @@
   gap: 20px;
 }
 
-.link {
+.link,
+.signup {
   color: tokens.$color-white;
   font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.mobileMenu {
+  display: none;
+}
+
+.landing > div {
+  margin-bottom: 12px;
+}
+
+@media (max-width: (tokens.$breakpoint-tablet - 1px)) {
+  .landing {
+    > div {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0;
+
+      > a {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: 18px;
+      }
+    }
+
+    .nav {
+      display: contents;
+    }
+
+    .nav > .link {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+      font-size: 13px;
+    }
+
+    .signup {
+      display: none;
+    }
+  }
+
+  .mobileMenu {
+    position: relative;
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+
+    summary {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      margin-left: -10px;
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      span {
+        width: 15px;
+        height: 9px;
+        border-block: 1px solid;
+        background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+      }
+    }
+  }
+
+  .menuPanel {
+    position: absolute;
+    z-index: 2;
+    top: 100%;
+    left: 0;
+    padding: 12px 16px;
+    border: 1px solid tokens.$color-gray-400;
+    border-radius: 4px;
+    background: tokens.$color-gray-500;
+  }
 }
