@@ -3947,9 +3947,10 @@
               "PURCHASE_COMPLETED",
               "SALE_COMPLETED",
               "SOLD_OUT",
-              "LISTING_CANCELED"
+              "LISTING_CANCELED",
+              "LISTING_UPDATED"
             ],
-            "description": "알림을 발생시킨 이벤트 종류입니다. 데이터 모델의 Notification.kind에 대응합니다. 화면은 LISTING_CANCELED 알림에 판매 상세 링크를 표시하지 않습니다."
+            "description": "알림을 발생시킨 이벤트 종류입니다. 데이터 모델의 Notification.kind에 대응합니다. LISTING_UPDATED는 대기 제안이 있는 판매글의 가격이나 교환 희망 조건 변경을 나타냅니다. 화면은 LISTING_CANCELED 알림에 판매 상세 링크를 표시하지 않습니다."
           },
           "message": {
             "type": "string",
