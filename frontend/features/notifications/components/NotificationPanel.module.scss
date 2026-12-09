@@ -123,6 +123,18 @@
   }
 }
 
+.itemButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+
+  &[aria-disabled='true'] {
+    cursor: wait;
+  }
+}
+
 .unread {
   background-color: rgba(tokens.$color-white, 0.05);
   color: tokens.$color-white;

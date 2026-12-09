@@ -111,6 +111,30 @@ function decodeCursor(value, sort) {
 }
 
 export const handlers = [
+  http.patch('/api/me/notifications/:notificationId/read', async ({ params }) => {
+    await delay(mockConfig.delay)
+    if (mockConfig.scenario === 'error') {
+      return errorResponse(500, 'INTERNAL_ERROR', '서버 오류가 발생했습니다.')
+    }
+
+    const notification = mockConfig.scenario === 'empty'
+      ? undefined
+      : mockNotifications.find((item) => item.id === params.notificationId)
+
+    if (!notification) {
+      return errorResponse(404, 'NOTIFICATION_NOT_FOUND', '알림을 찾을 수 없습니다.')
+    }
+
+    // 같은 알림을 반복 처리해도 최초 읽은 시각과 전체 안 읽은 개수를 유지한다.
+    if (notification.readAt === null) {
+      notification.readAt = new Date().toISOString()
+    }
+
+    return HttpResponse.json({ data: notification }, {
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }),
+
   http.get('/api/me/notifications', async ({ request }) => {
     await delay(mockConfig.delay)
     if (mockConfig.scenario === 'error') {

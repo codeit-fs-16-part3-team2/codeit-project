@@ -10,6 +10,9 @@ import styles from './NotificationPanel.module.scss'
 export default function NotificationPanel({
   id,
   notifications,
+  onRead,
+  isReading,
+  readError,
   isPending,
   isError,
   isFetching,
@@ -117,6 +120,11 @@ export default function NotificationPanel({
         <h2>알림</h2>
       </header>
       <div ref={listRef} className={styles.scrollArea} aria-busy={isFetching}>
+        {readError && (
+          <p className={styles.error} role="alert">
+            알림을 읽음 처리하지 못했어요. 알림을 다시 선택해 주세요.
+          </p>
+        )}
         {isError && (
           <div className={styles.error} role="alert">
             <p>알림을 불러오지 못했어요. 다시 시도해 주세요.</p>
@@ -151,10 +159,24 @@ export default function NotificationPanel({
                 return (
                   <li key={notification.id} className={`${styles.item} ${isUnread ? styles.unread : ''}`}>
                     {href ? (
-                      <Link href={href} className={styles.itemLink} onNavigate={onClose}>
+                      <Link
+                        href={href}
+                        className={styles.itemLink}
+                        onClick={() => onRead(notification)}
+                        onNavigate={onClose}
+                      >
                         {content}
                       </Link>
-                    ) : content}
+                    ) : (
+                      <button
+                        type="button"
+                        className={`${styles.itemLink} ${styles.itemButton}`}
+                        aria-disabled={isReading(notification.id) && isUnread}
+                        onClick={() => onRead(notification)}
+                      >
+                        {content}
+                      </button>
+                    )}
                   </li>
                 )
               })}

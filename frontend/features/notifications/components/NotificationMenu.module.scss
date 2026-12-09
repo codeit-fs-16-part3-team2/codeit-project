@@ -76,3 +76,39 @@
   line-height: 1;
   pointer-events: none;
 }
+
+.readError {
+  position: fixed;
+  z-index: 1;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 40px));
+  padding: 16px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 8px;
+  background-color: tokens.$color-gray-500;
+  color: tokens.$color-white;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  button {
+    padding: 8px 12px;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 2px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid tokens.$color-main;
+      outline-offset: 4px;
+    }
+  }
+}

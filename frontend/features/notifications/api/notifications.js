@@ -8,3 +8,10 @@ export function getNotifications(
 
   return apiClient(`/me/notifications?${query}`, { signal })
 }
+
+export function markNotificationAsRead(notificationId, isCurrentSession) {
+  return apiClient(`/me/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: 'PATCH',
+    isCurrentSession,
+  })
+}
