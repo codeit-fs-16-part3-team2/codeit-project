@@ -70,8 +70,12 @@ async function logout(token) {
   return { loggedOut: true };
 }
 
+async function getValidSession(token) {
+  return authRepository.findValidSessionByTokenHash(hashSessionToken(token));
+}
+
 function getMe(user) {
   return toMember(user);
 }
 
-module.exports = { signup, login, logout, getMe };
+module.exports = { signup, login, logout, getValidSession, getMe };

@@ -1,5 +1,5 @@
 const photoCardRepository = require('../repositories/photo-card.repository');
-const photoCardStorage = require('../utils/photo-card-storage');
+const photoCardStorage = require('../repositories/photo-card-storage.repository');
 const { toPhotoCardDto } = require('../utils/photo-card.mapper');
 const logger = require('../utils/logger');
 const { ConflictError } = require('../errors/app-error');
