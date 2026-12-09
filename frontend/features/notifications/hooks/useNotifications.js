@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { CancelledError, useQueries, useQueryClient } from '@tanstack/react-query'
+import { getMe } from '@/features/auth/api/authApi'
 import { queryKeys } from '@/shared/queryKeys'
 import { getNotifications } from '../api/notifications'
 
 const PAGE_SIZE = 20
 
 export function useNotifications(userId) {
+  const queryClient = useQueryClient()
   const [pageCount, setPageCount] = useState(1)
   const queries = useQueries({
     queries: Array.from({ length: pageCount }, (_, index) => {
@@ -15,8 +17,39 @@ export function useNotifications(userId) {
 
       return {
         queryKey: queryKeys.notifications.list({ userId, page, pageSize: PAGE_SIZE }),
-        queryFn: ({ signal }) =>
-          getNotifications({ page, pageSize: PAGE_SIZE }, { signal }),
+        queryFn: async ({ signal, queryKey }) => {
+          // 다른 탭에서 쿠키가 바뀌었을 수 있으므로 현재 회원부터 확인한다.
+          // 이미 진행 중인 /me 조회가 있으면 같은 요청의 완료를 기다린다.
+          const member = await queryClient.fetchQuery({
+            queryKey: queryKeys.me,
+            queryFn: getMe,
+            staleTime: 0,
+            retry: false,
+          })
+          const meQuery = queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true })
+          const isCurrentSession = () => !signal.aborted && member.id === userId &&
+            queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true }) === meQuery &&
+            queryClient.getQueryData(queryKeys.me)?.id === userId
+
+          function assertCurrentSession() {
+            if (isCurrentSession()) return
+
+            // 이전 회원 키의 조회를 취소해 캐시와 조회 상태를 함께 복원한다.
+            if (!signal.aborted) {
+              void queryClient.cancelQueries({ queryKey, exact: true })
+            }
+            throw new CancelledError({ revert: true })
+          }
+
+          assertCurrentSession()
+          const result = await getNotifications(
+            { page, pageSize: PAGE_SIZE },
+            { signal, isCurrentSession },
+          )
+          // 조회 중 회원이 바뀌었거나 로그아웃했다면 늦은 응답을 저장하지 않는다.
+          assertCurrentSession()
+          return result
+        },
         enabled: Boolean(userId),
         // 회원 화면 진입·탭 복귀 시 갱신하는 기존 알림 정책을 유지한다.
         staleTime: 0,
