@@ -13,4 +13,16 @@ async function getMyNotifications(req, res, next) {
   }
 }
 
-module.exports = { getMyNotifications };
+async function markNotificationRead(req, res, next) {
+  try {
+    const result = await notificationService.markNotificationRead(
+      req.user.id,
+      req.params.notificationId,
+    );
+    success(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { getMyNotifications, markNotificationRead };
