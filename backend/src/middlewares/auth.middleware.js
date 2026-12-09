@@ -1,5 +1,5 @@
-const authService = require('../services/auth.service');
-const { getSessionToken } = require('../utils/session-cookie');
+const authRepository = require('../repositories/auth.repository');
+const { hashSessionToken, getSessionToken } = require('../utils/session-cookie');
 const {
   UnauthorizedError,
   ConflictError,
@@ -15,14 +15,13 @@ async function requireAuth(req, res, next) {
       throw new UnauthorizedError('로그인이 필요합니다.');
     }
 
-    const session = await authService.getValidSession(token);
+    const session = await authRepository.findValidSessionByTokenHash(hashSessionToken(token));
     if (!session) {
       throw new UnauthorizedError('로그인이 필요합니다.');
     }
 
     req.user = session.user;
     req.session = session;
-    res.set('Cache-Control', 'no-store');
     next();
   } catch (error) {
     next(error);
@@ -33,7 +32,7 @@ async function requireGuest(req, res, next) {
   try {
     const token = getSessionToken(req);
     if (token) {
-      const session = await authService.getValidSession(token);
+      const session = await authRepository.findValidSessionByTokenHash(hashSessionToken(token));
       if (session) {
         throw new ConflictError('이미 로그인된 상태입니다.', 'ALREADY_AUTHENTICATED');
       }

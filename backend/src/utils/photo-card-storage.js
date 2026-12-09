@@ -1,7 +1,13 @@
 const { promises: fs } = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { photoCardImageDirectory } = require('../config/photo-card-storage');
+
+const photoCardImageDirectory = path.join(
+  os.tmpdir(),
+  'codeit-project',
+  'photocards',
+);
 
 async function storeImage(buffer, extension) {
   await fs.mkdir(photoCardImageDirectory, { recursive: true });

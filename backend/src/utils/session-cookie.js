@@ -17,7 +17,8 @@ function getSessionToken(req) {
 
 function getSessionCookie(token) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${secure}`;
+  const maxAgeSeconds = SESSION_DURATION_MS / 1000;
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}${secure}`;
 }
 
 function getExpiredSessionCookie() {
