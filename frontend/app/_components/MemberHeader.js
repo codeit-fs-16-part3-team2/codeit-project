@@ -8,16 +8,19 @@ import SharedHeader from '../../shared/components/SharedHeader'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { logout } from '@/features/auth/api/authApi'
 import NotificationMenu from '@/features/notifications/components/NotificationMenu'
+import PointBoxMenu from '@/features/point-box/components/PointBoxMenu'
 import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
+// 회원의 잔액과 회원 전용 메뉴를 공통 헤더에 표시한다.
 export default function MemberHeader() {
   const router = useRouter()
-  const { me } = useMe()
+  const { me, error: memberError, refetch: refetchMember } = useMe()
   const queryClient = useQueryClient()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
+  // 로그아웃한 뒤 이전 회원의 캐시를 정리하고 로그인 화면으로 이동한다.
   async function handleLogout() {
     setLogoutError('')
     setIsLoggingOut(true)
@@ -40,7 +43,15 @@ export default function MemberHeader() {
         <span className={styles.points}>
           {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
         </span>
-        <NotificationMenu key={me?.id} />
+        {me && (
+          <PointBoxMenu
+            key={`point-box-${me.id}`}
+            member={me}
+            memberError={memberError}
+            refetchMember={refetchMember}
+          />
+        )}
+        <NotificationMenu key={`notifications-${me?.id}`} />
         <details className={styles.profile}>
           <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">

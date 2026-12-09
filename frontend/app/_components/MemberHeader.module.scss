@@ -2,6 +2,7 @@
 
 .account {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: clamp(8px, 3vw, 32px);
   margin-inline-start: auto;
