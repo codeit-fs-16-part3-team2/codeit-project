@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import SearchBar from '@/shared/components/SearchBar'
 import { useSales } from '../hooks/useSales'
 import SalesCard from './SalesCard'
 import styles from './SalesView.module.scss'
@@ -19,8 +20,10 @@ const viewFilters = {
   canceled: { canceled: true },
 }
 
-// 내 판매 등록과 내가 보낸 교환 제안을 필터와 페이지로 나눠 보여준다.
+// 내 판매 등록과 내가 보낸 교환 제안을 검색·필터·페이지로 나눠 보여준다.
 export default function SalesView() {
+  const [keywordInput, setKeywordInput] = useState('')
+  const [keyword, setKeyword] = useState('')
   const [grade, setGrade] = useState('')
   const [genre, setGenre] = useState('')
   const [method, setMethod] = useState('')
@@ -28,6 +31,7 @@ export default function SalesView() {
   const [page, setPage] = useState(1)
 
   const { data, isPending, isError, isFetching, refetch } = useSales({
+    q: keyword,
     grade,
     genre,
     method,
@@ -36,7 +40,8 @@ export default function SalesView() {
     ...viewFilters[view],
   })
 
-  const hasFilter = grade !== '' || genre !== '' || method !== '' || view !== 'all'
+  const hasFilter =
+    keyword !== '' || grade !== '' || genre !== '' || method !== '' || view !== 'all'
   const totalItems = data ? data.totalItems : 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
 
@@ -46,9 +51,26 @@ export default function SalesView() {
     if (page > totalPages) setPage(totalPages)
   }, [data, page, totalPages])
 
+  // 검색 버튼이나 엔터를 누를 때만 조회한다.
+  function handleSearch(event) {
+    event.preventDefault()
+    setKeyword(keywordInput.trim())
+    setPage(1)
+  }
+
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>나의 판매 포토카드</h1>
+
+      <form className={styles.searchForm} onSubmit={handleSearch}>
+        <SearchBar
+          label="내 판매 포토카드 검색"
+          className={styles.search}
+          value={keywordInput}
+          onChange={(event) => setKeywordInput(event.target.value)}
+        />
+        <button type="submit" className={styles.searchButton}>검색</button>
+      </form>
 
       <div className={styles.filters}>
         <label>

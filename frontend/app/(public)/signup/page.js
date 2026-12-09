@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signup } from '@/features/auth/api/authApi'
+import { requestSignupPointBox } from '@/features/point-box/utils/signupPrompt'
 import Link from 'next/link'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'
 
+// 입력한 정보로 회원가입을 요청하고, 성공하면 회원 화면으로 이동한다.
 export default function SignupPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -22,6 +24,7 @@ export default function SignupPage() {
   // 가입 요청을 보내는 중인지
   const [isLoading, setIsLoading] = useState(false)
 
+  // 가입에 성공한 회원에게 마켓플레이스에서 랜덤 상자를 한 번 보여준다.
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -33,6 +36,7 @@ export default function SignupPage() {
       await queryClient.cancelQueries({ queryKey: queryKeys.member })
       queryClient.removeQueries({ queryKey: queryKeys.member })
       queryClient.setQueryData(queryKeys.me, member)
+      requestSignupPointBox(member.id)
       router.push('/marketplace')
     } catch (error) {
       setErrorMessage(error.message)

@@ -12,6 +12,7 @@ import PointBoxMenu from '@/features/point-box/components/PointBoxMenu'
 import { queryKeys } from '@/shared/queryKeys'
 import styles from './MemberHeader.module.scss'
 
+// 회원의 잔액과 회원 전용 메뉴를 공통 헤더에 표시한다.
 export default function MemberHeader() {
   const router = useRouter()
   const { me, error: memberError, refetch: refetchMember } = useMe()
@@ -19,6 +20,7 @@ export default function MemberHeader() {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
+  // 로그아웃한 뒤 이전 회원의 캐시를 정리하고 로그인 화면으로 이동한다.
   async function handleLogout() {
     setLogoutError('')
     setIsLoggingOut(true)
