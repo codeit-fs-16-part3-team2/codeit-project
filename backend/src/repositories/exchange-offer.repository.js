@@ -293,6 +293,17 @@ async function approveExchangeOfferWithLocks({ offerId, validateApprove }) {
     ];
 
     if (updatedListing.remainingQuantity === 0) {
+      const pendingOffers = await tx.exchangeOffer.findMany({
+        where: { listingId: offer.listingId, status: 'PENDING' },
+        select: {
+          id: true,
+          offeredInventory: {
+            select: {
+              userId: true,
+            },
+          },
+        },
+      });
       await tx.exchangeOffer.updateMany({
         where: { listingId: offer.listingId, status: 'PENDING' },
         data: {
@@ -307,6 +318,21 @@ async function approveExchangeOfferWithLocks({ offerId, validateApprove }) {
         kind: 'SOLD_OUT',
         message: '판매 중인 포토카드가 품절되었습니다.',
       });
+      const proposerIds = [
+        ...new Set(
+          pendingOffers
+            .filter((pendingOffer) => pendingOffer.id !== offerId)
+            .map((pendingOffer) => pendingOffer.offeredInventory.userId),
+        ),
+      ];
+      notifications.push(
+        ...proposerIds.map((recipientId) => ({
+          recipientId,
+          listingId: offer.listingId,
+          kind: 'SOLD_OUT',
+          message: '교환을 제안한 판매글이 품절되었습니다.',
+        })),
+      );
     }
 
     await tx.notification.createMany({ data: notifications });

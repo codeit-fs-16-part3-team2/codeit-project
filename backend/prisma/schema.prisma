@@ -37,6 +37,7 @@ enum NotificationKind {
   SALE_COMPLETED
   SOLD_OUT
   LISTING_CANCELED
+  LISTING_UPDATED
 
   @@map("notification_kind")
 }
