@@ -34,7 +34,7 @@
 | 교환 거절 | `POST /api/exchange-offers/:offerId/reject` | 대상 판매글 등록자 | 본문 없음 | `200` 거절된 교환 제안 |
 | 교환 제안 취소 | `POST /api/exchange-offers/:offerId/cancel` | 제안자 | 본문 없음 | `200` 취소된 교환 제안 |
 | 마이 갤러리 | `GET /api/me/inventory` | 회원 | `q, grade, genre, sort, page, pageSize` | `200 { items: 갤러리 항목[], page, pageSize, totalItems }` |
-| 나의 판매 포토카드 | `GET /api/me/sales` | 회원 | `grade, genre, method, soldOut, canceled, page, pageSize` | `200 { items: 내 판매 항목[], page, pageSize, totalItems }`. 판매 등록은 `Listing.createdAt`, 교환 제안은 `ExchangeOffer.createdAt` 기준 최신순 |
+| 나의 판매 포토카드 | `GET /api/me/sales` | 회원 | `q, grade, genre, method, soldOut, canceled, page, pageSize` | `200 { items: 내 판매 항목[], page, pageSize, totalItems }`. 판매 등록은 `Listing.createdAt`, 교환 제안은 `ExchangeOffer.createdAt` 기준 최신순 |
 | 내 알림 | `GET /api/me/notifications` | 회원 | `page, pageSize` | `200 { items: 알림[], page, pageSize, totalItems, unreadCount }`. 최신순 |
 | 알림 읽음 처리 | `PATCH /api/me/notifications/:notificationId/read` | 알림 수신 회원 | 본문 없음 | `200` 읽음 처리된 알림. 이미 읽은 알림도 `200`이며 안 읽은 개수를 다시 줄이지 않음 |
 | 랜덤 상자 상태 | `GET /api/me/point-box` | 회원 | 없음 | `200 { eligible, nextEligibleAt }` |
@@ -56,6 +56,7 @@
 - 마켓플레이스의 `sort`는 `newest, oldest, priceAsc, priceDesc`이며 판매 등록 시각과 장당 가격 기준으로 정렬한다.
 - 마이 갤러리의 `sort`는 `newest, oldest`다. 회원·카드 종류별 마지막 획득 시각(`Inventory.lastAcquiredAt`)을 내림차순 또는 오름차순으로 적용하고 동률은 `inventoryId` 오름차순으로 정렬한다. 두 목록의 기본값은 `newest`다.
 - 나의 판매 포토카드는 기본적으로 최신순이다. 판매 등록은 `Listing.createdAt`, 교환 제안은 `ExchangeOffer.createdAt` 내림차순으로 정렬한다.
+- 나의 판매 포토카드의 `q`는 판매 항목의 카드 이름과 보낸 대기 제안의 카드 이름에 대소문자를 구분하지 않는 부분 일치 검색을 적용한다. 앞뒤 공백은 제거하고, 빈 검색어는 검색 조건에서 제외한다. `q`와 등급·장르·판매 방법·매진 여부·취소 여부 필터는 함께 적용한다.
 - 마켓플레이스 첫 묶음은 `cursor` 없이 요청한다. 이후 응답의 불투명한 `nextCursor`를 `cursor`에 넣는다. 마지막 묶음의 `nextCursor`는 `null`이다. 검색·필터·정렬이 바뀌면 첫 묶음부터 요청한다. 동률은 ID를 보조 정렬 키로 사용한다. 정렬 기준 값이 바뀌는 동안 조회하면 같은 목록을 유지한다는 보장은 없으므로 필요하면 첫 묶음부터 갱신한다.
 - 개인 목록 쿼리는 모두 선택이다. `page`는 1부터 시작한다. `limit` 또는 `pageSize` 기본값은 20, 허용 범위는 1~50이다. 빈 페이지도 `200`과 빈 `items`를 반환한다.
 - 교환 제안은 제안에 사용하는 보유 행의 `photoCardId`와 판매 대상의 `photoCardId`가 달라야 한다. 같은 종류의 카드는 `SAME_CARD_EXCHANGE_NOT_ALLOWED`로 거절한다.

@@ -1,0 +1,150 @@
+@use '../../../../shared/styles/tokens';
+
+.section {
+  margin-top: 60px;
+
+  h2 {
+    margin: 0;
+  }
+
+  > h2 {
+    padding-bottom: 12px;
+    border-bottom: 1px solid tokens.$color-gray-200;
+    font-size: 24px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    margin-top: 100px;
+
+    > h2 {
+      font-size: 32px;
+    }
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    grid-template-columns: repeat(2, minmax(0, 360px));
+    gap: 20px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 32px;
+    margin-top: 32px;
+  }
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: tokens.$color-gray-500;
+  overflow-wrap: anywhere;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    gap: 12px;
+    padding: 16px;
+
+    h3 {
+      font-size: 20px;
+    }
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    padding: 24px;
+  }
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+
+  img {
+    object-fit: cover;
+  }
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: tokens.$color-gray-300;
+  font-size: 12px;
+}
+
+.proposer {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.description {
+  margin: 0 0 auto;
+  padding-block: 8px;
+  border-top: 1px solid tokens.$color-gray-400;
+  font-size: 14px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+
+  button {
+    min-height: 44px;
+    padding: 4px 2px;
+    border: 1px solid tokens.$color-gray-400;
+    border-radius: 2px;
+    background: transparent;
+    color: tokens.$color-white;
+    font: inherit;
+    font-size: clamp(10px, 3vw, 14px);
+    font-weight: tokens.$font-weight-bold;
+    cursor: pointer;
+  }
+
+  .approve {
+    border-color: tokens.$color-main;
+    background: tokens.$color-main;
+    color: tokens.$color-black;
+  }
+
+  @media (min-width: tokens.$breakpoint-tablet) {
+    gap: 8px;
+  }
+}
+
+.status {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  margin: 0;
+  border: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-200;
+  font-size: 14px;
+}
+
+.notice {
+  margin: 16px 0 0;
+  color: tokens.$color-gray-200;
+}
+
+.error {
+  color: tokens.$color-red;
+}
