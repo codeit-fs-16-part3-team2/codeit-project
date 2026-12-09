@@ -1,22 +1,32 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import { useMe } from '@/features/auth/hooks/useMe'
 import { useNotifications } from '../hooks/useNotifications'
 import NotificationPanel from './NotificationPanel'
 import styles from './NotificationMenu.module.scss'
 
 // 헤더의 빨간 점과 패널이 같은 알림 데이터를 사용한다.
-export default function NotificationMenu() {
+export default function NotificationMenu({ userId }) {
   const panelId = useId()
   const triggerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
-  const { me } = useMe()
-  const { data, isPending, isError, isFetching, refetch } = useNotifications({ enabled: !!me })
-  const unreadCount = me ? data?.unreadCount : undefined
+  const {
+    data,
+    isPending,
+    isError,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useNotifications(userId)
+  const items = data?.pages.flatMap((page) => page.items) ?? []
+  const notifications = [...new Map(items.map((item) => [item.id, item])).values()]
+  const unreadCount = userId ? data?.pages[0]?.unreadCount : undefined
 
   function handleToggle() {
-    if (!me) return
+    if (!userId) return
 
     if (!isOpen) {
       // 이미 조회 중이면 같은 요청을 사용한다.
@@ -35,7 +45,7 @@ export default function NotificationMenu() {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        disabled={!me}
+        disabled={!userId}
         onClick={handleToggle}
       >
         <span className={styles.icon} aria-hidden="true">
@@ -43,13 +53,17 @@ export default function NotificationMenu() {
         </span>
         {unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
       </button>
-      {isOpen && me && (
+      {isOpen && userId && (
         <NotificationPanel
           id={panelId}
-          notifications={data?.items ?? []}
+          notifications={notifications}
           isPending={isPending}
-          isError={isError}
+          isError={isError && !isFetchNextPageError}
           isFetching={isFetching}
+          isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
+          hasNextPage={hasNextPage}
+          fetchNextPage={fetchNextPage}
           onRetry={() => refetch({ cancelRefetch: false })}
           triggerRef={triggerRef}
           onClose={() => setIsOpen(false)}

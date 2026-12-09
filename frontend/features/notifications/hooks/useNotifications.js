@@ -1,16 +1,31 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'
 import { getNotifications } from '../api/notifications'
 
-export function useNotifications({ page = 1, pageSize = 20, enabled = true } = {}) {
-  const params = { page, pageSize }
+const PAGE_SIZE = 20
 
-  return useQuery({
-    queryKey: queryKeys.notifications.list(params),
-    queryFn: ({ signal }) => getNotifications(params, { signal }),
-    enabled,
+export function getNextNotificationPage(lastPage) {
+  if (
+    lastPage.items.length === 0 ||
+    lastPage.page * lastPage.pageSize >= lastPage.totalItems
+  ) {
+    return undefined
+  }
+
+  return lastPage.page + 1
+}
+
+export function useNotifications(userId) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.notifications.infinite({ userId, pageSize: PAGE_SIZE }),
+    queryFn: ({ pageParam, signal }) =>
+      getNotifications({ page: pageParam, pageSize: PAGE_SIZE }, { signal }),
+    initialPageParam: 1,
+    getNextPageParam: getNextNotificationPage,
+    enabled: Boolean(userId),
+    // 회원 화면 진입·탭 복귀 시 갱신하는 기존 알림 정책을 유지한다.
     staleTime: 0,
     retry: false,
   })

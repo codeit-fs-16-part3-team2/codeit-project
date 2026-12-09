@@ -40,7 +40,7 @@ export default function MemberHeader() {
         <span className={styles.points}>
           {me ? `${me.pointBalance.toLocaleString()} P` : '- P'}
         </span>
-        <NotificationMenu key={me?.id} />
+        <NotificationMenu key={me?.id} userId={me?.id} />
         <details className={styles.profile}>
           <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">
