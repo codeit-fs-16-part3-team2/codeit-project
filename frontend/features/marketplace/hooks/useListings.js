@@ -12,6 +12,7 @@ export function useListings({ q = '', filterBy, filterValue, sort = 'newest' } =
     queryFn: ({ pageParam, signal }) => getListings({ ...params, cursor: pageParam }, { signal }),
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    staleTime: 30_000,
+    // 조건별 캐시는 즉시 표시하고, 재사용할 때 첫 묶음부터 백그라운드에서 갱신한다.
+    staleTime: 0,
   })
 }

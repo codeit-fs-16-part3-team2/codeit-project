@@ -203,11 +203,9 @@ export function useUrlSearch({ resetPageOnSearch = false } = {}) {
       onBlur: handleBlur,
     },
     searchQuery,
-    // 입력·디바운스·URL 반영이 끝나기 전에는 중간 검색 결과를 확정하지 않는다.
+    // 입력값이 URL 검색어와 다르거나 URL 이동 중일 때만 검색을 대기 상태로 본다.
     isSearchPending: isNavigating || (
-      draft.locationKey === locationKey && draft.editing && (
-        debouncedDraft !== draft || draft.value.trim() !== searchQuery
-      )
+      draft.locationKey === locationKey && draft.editing && draft.value.trim() !== searchQuery
     ),
     searchParams,
     updateSearchParams,

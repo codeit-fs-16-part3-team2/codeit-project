@@ -13,6 +13,7 @@ import styles from './MarketplaceView.module.scss'
 export default function MarketplaceView() {
   const { searchInputProps, searchQuery, isSearchPending, searchParams, updateSearchParams } = useUrlSearch()
   const { filterBy, filterValue, sort } = readListingOptions(searchParams)
+  const previousSearchQuery = useRef(searchQuery)
   const sentinelRef = useRef(null)
   const [settledData, setSettledData] = useState(null)
   const {
@@ -40,6 +41,14 @@ export default function MarketplaceView() {
       setSettledData(data)
     }
   }, [data, isSearchPending, isError])
+
+  useEffect(() => {
+    if (previousSearchQuery.current === searchQuery) return
+    previousSearchQuery.current = searchQuery
+
+    // 입력 중에는 위치를 유지하고, URL에 검색어가 반영되면 새 목록의 맨 위로 이동한다.
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [searchQuery])
 
   useEffect(() => {
     const target = sentinelRef.current
