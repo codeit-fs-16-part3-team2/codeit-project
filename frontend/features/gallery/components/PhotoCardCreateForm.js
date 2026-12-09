@@ -25,42 +25,48 @@ export default function PhotoCardCreateForm() {
   const [description, setDescription] = useState('')
 
   const [errorMessage, setErrorMessage] = useState('')
+  const [errorField, setErrorField] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isResultUnknown, setIsResultUnknown] = useState(false)
   const [result, setResult] = useState(null)
+
+  function showError(field, message) {
+    setErrorField(field)
+    setErrorMessage(message)
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
 
     // 사진을 고르지 않았으면 서버에 보내지 않는다.
     if (!image) {
-      setErrorMessage('사진을 선택해 주세요.')
+      showError('image', '사진을 선택해 주세요.')
       return
     }
 
     // 이름이 비었거나 공백뿐이면 보내지 않는다.
     if (name.trim() === '') {
-      setErrorMessage('카드 이름을 입력해 주세요.')
+      showError('name', '카드 이름을 입력해 주세요.')
       return
     }
 
     // 가격은 0부터 10000까지의 정수만 보낼 수 있다.
     const price = Number(minimumPrice)
     if (minimumPrice === '' || !Number.isInteger(price) || price < 0 || price > 10000) {
-      setErrorMessage('장당 최소 가격은 0에서 10000 사이의 정수로 입력해 주세요.')
+      showError('minimumPrice', '장당 최소 가격은 0에서 10000 사이의 정수로 입력해 주세요.')
       return
     }
 
     // 발행량은 1장부터 10장까지의 정수만 보낼 수 있다.
     const quantity = Number(issuedQuantity)
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-      setErrorMessage('총 발행량은 1에서 10 사이의 정수로 입력해 주세요.')
+      showError('issuedQuantity', '총 발행량은 1에서 10 사이의 정수로 입력해 주세요.')
       return
     }
 
     // 회원 정보를 아직 못 불러왔으면 보내지 않는다.
     if (!me) {
-      setErrorMessage('회원 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.')
+      showError('', '회원 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.')
       return
     }
 
@@ -75,13 +81,14 @@ export default function PhotoCardCreateForm() {
     }
 
     setErrorMessage('')
+    setErrorField('')
     setIsLoading(true)
 
     try {
       // 사진과 글자를 함께 담는 상자를 만듭니다.
       const formData = new FormData()
       formData.append('image', image)
-      formData.append('name', name)
+      formData.append('name', name.trim())
       formData.append('grade', grade)
       formData.append('genre', genre)
       formData.append('minimumPrice', String(price))
@@ -143,9 +150,14 @@ export default function PhotoCardCreateForm() {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={(event) => setImage(event.target.files[0] ?? null)}
+          aria-invalid={errorField === 'image'}
+          aria-describedby={errorField === 'image' ? 'image-error' : undefined}
         />
         <span className={styles.hint}>JPEG · PNG · WebP, 5MB 이하</span>
       </label>
+      {errorField === 'image' && (
+        <p id="image-error" className={styles.error}>{errorMessage}</p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.label}>카드 이름</span>
@@ -153,8 +165,13 @@ export default function PhotoCardCreateForm() {
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
+          aria-invalid={errorField === 'name'}
+          aria-describedby={errorField === 'name' ? 'name-error' : undefined}
         />
       </label>
+      {errorField === 'name' && (
+        <p id="name-error" className={styles.error}>{errorMessage}</p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.label}>등급</span>
@@ -182,8 +199,13 @@ export default function PhotoCardCreateForm() {
           max="10000"
           value={minimumPrice}
           onChange={(event) => setMinimumPrice(event.target.value)}
+          aria-invalid={errorField === 'minimumPrice'}
+          aria-describedby={errorField === 'minimumPrice' ? 'minimumPrice-error' : undefined}
         />
       </label>
+      {errorField === 'minimumPrice' && (
+        <p id="minimumPrice-error" className={styles.error}>{errorMessage}</p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.label}>총 발행량</span>
@@ -193,8 +215,13 @@ export default function PhotoCardCreateForm() {
           max="10"
           value={issuedQuantity}
           onChange={(event) => setIssuedQuantity(event.target.value)}
+          aria-invalid={errorField === 'issuedQuantity'}
+          aria-describedby={errorField === 'issuedQuantity' ? 'issuedQuantity-error' : undefined}
         />
       </label>
+      {errorField === 'issuedQuantity' && (
+        <p id="issuedQuantity-error" className={styles.error}>{errorMessage}</p>
+      )}
 
       <label className={styles.field}>
         <span className={styles.label}>카드 설명</span>
@@ -205,10 +232,15 @@ export default function PhotoCardCreateForm() {
         />
       </label>
 
-      {errorMessage && <p className={styles.error}>{errorMessage}</p>}
+      {errorMessage && errorField === '' && <p className={styles.error}>{errorMessage}</p>}
       {isResultUnknown && (
         <div className={styles.recovery}>
-          <Link href="/my-gallery" className={styles.recoveryLink}>
+          <Link
+            href="/my-gallery"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.recoveryLink}
+          >
             마이 갤러리에서 발행 여부 확인하기
           </Link>
           <button type="button" className={styles.recoveryRetry} onClick={handleRetry}>
