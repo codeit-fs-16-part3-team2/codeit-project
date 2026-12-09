@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { CancelledError, onlineManager, useQueryClient } from '@tanstack/react-query'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
 import { useOpenPointBox, usePointBoxStatus } from '../hooks/usePointBox'
@@ -9,10 +9,37 @@ import { takeSignupPointBox } from '../utils/signupPrompt'
 import styles from './PointBoxMenu.module.scss'
 
 const boxOptions = [
-  { id: 'blue', label: '파란 상자' },
-  { id: 'purple', label: '보라 상자' },
-  { id: 'pink', label: '분홍 상자' },
+  { id: 'blue', label: '파란 상자', small: [98, 76], medium: [165, 128], large: [246, 191] },
+  { id: 'purple', label: '보라 상자', small: [90, 79], medium: [150, 133], large: [224, 199] },
+  { id: 'pink', label: '분홍 상자', small: [98, 76], medium: [165, 128], large: [246, 191] },
 ]
+
+const rewardArtwork = { id: 'reward', small: [240, 229], large: [340, 325] }
+
+// 브라우저가 화면 크기에 맞는 원본 PNG를 골라 받도록 한다.
+function PointBoxArtwork({ artwork, className }) {
+  const { id, small, medium, large } = artwork
+
+  return (
+    <picture className={className}>
+      <source
+        media={medium ? '(min-width: 1024px)' : '(min-width: 768px)'}
+        srcSet={`/point-box/${id}-lg.png`}
+        width={large[0]}
+        height={large[1]}
+      />
+      {medium && (
+        <source
+          media="(min-width: 768px)"
+          srcSet={`/point-box/${id}-md.png`}
+          width={medium[0]}
+          height={medium[1]}
+        />
+      )}
+      <img src={`/point-box/${id}-sm.png`} alt="" width={small[0]} height={small[1]} />
+    </picture>
+  )
+}
 
 // 다음 이용 시각까지 남은 초를 계산한다.
 function getRemainingSeconds(nextEligibleAt) {
@@ -45,9 +72,14 @@ function PointBoxCountdown({ nextEligibleAt }) {
   )
 }
 
+// 온라인 상태가 바뀌면 개봉 버튼을 갱신한다.
+function getPointBoxOnlineStatus() {
+  return onlineManager.isOnline()
+}
+
 // 오류 원인에 따라 회원에게 보여줄 개봉 안내를 정한다.
 function getOpenErrorMessage(error) {
-  if (!error || error.code === 'AUTH_REQUIRED') return null
+  if (!error || error instanceof CancelledError || error.code === 'AUTH_REQUIRED') return null
   if (error.code === 'POINT_BOX_COOLDOWN') return '아직 상자를 다시 열 수 없어요.'
   if (isMutationOutcomeUnknown(error)) return '개봉 결과를 확인하지 못했어요. 현재 잔액과 상자 상태를 확인해 주세요.'
 
@@ -61,6 +93,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
   const openingRef = useRef(false)
   const titleId = useId()
   const dialogId = useId()
+  const isOnline = useSyncExternalStore(onlineManager.subscribe, getPointBoxOnlineStatus, getPointBoxOnlineStatus)
   const [isOpen, setIsOpen] = useState(false)
   const [selectedBox, setSelectedBox] = useState(null)
   const openBox = useOpenPointBox()
@@ -107,8 +140,8 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
     void refetchMember()
   }
 
-  const canOpen = status.data?.eligible === true &&
-    !status.isFetching && !status.isError && !openBox.isPending
+  const canOpen = isOnline && status.data?.eligible === true &&
+    status.fetchStatus === 'idle' && !status.isError && !openBox.isPending
   const showResult = receipt && (
     status.data?.eligible !== true || getRemainingSeconds(receipt.nextEligibleAt) > 0
   )
@@ -126,7 +159,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
 
   // 선택한 상자가 있고 개봉할 수 있을 때만 요청을 한 번 전송한다.
   async function handleOpenBox() {
-    if (!selectedBox || !canOpen || openingRef.current) return
+    if (!selectedBox || !canOpen || !onlineManager.isOnline() || openingRef.current) return
 
     const memberQuery = queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true })
 
@@ -175,6 +208,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
         <h2 id={titleId} className={styles.title}>랜덤<span>포인트</span></h2>
         {showResult ? (
           <div className={styles.result} role="status">
+            <PointBoxArtwork artwork={rewardArtwork} className={styles.rewardArtwork} />
             <p className={styles.reward}><strong>{receipt.awardedPoints}P</strong> 획득!</p>
             <p className={styles.balance}>개봉 직후 잔액 {receipt.pointBalance.toLocaleString('ko-KR')}P</p>
           </div>
@@ -190,22 +224,24 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
         {isOpen && nextEligibleAt && (
           <PointBoxCountdown key={nextEligibleAt} nextEligibleAt={nextEligibleAt} />
         )}
-        {!showResult && (
+        {isOpen && !showResult && (
           <fieldset className={styles.boxes} disabled={!canOpen} aria-label="랜덤 상자 선택">
-            {boxOptions.map(({ id, label }) => (
-              <label key={id} className={styles.box} data-color={id} data-dimmed={Boolean(selectedBox && selectedBox !== id)}>
+            {boxOptions.map((box) => (
+              <label key={box.id} className={styles.box} data-dimmed={Boolean(selectedBox && selectedBox !== box.id)}>
                 <input
                   type="radio"
                   name={dialogId}
-                  value={id}
-                  checked={selectedBox === id}
+                  value={box.id}
+                  aria-label={box.label}
+                  checked={selectedBox === box.id}
                   onChange={handleSelectBox}
                 />
-                <span className={styles.boxLabel}>{label}</span>
+                <PointBoxArtwork artwork={box} className={styles.boxArtwork} />
               </label>
             ))}
           </fieldset>
         )}
+        {!isOnline && <p role="status">인터넷에 연결되면 상자를 열 수 있어요.</p>}
         {openError && <p role="alert">{openError}</p>}
         {openError && isMutationOutcomeUnknown(openBox.error) && !memberError && (
           <p>현재 잔액 {member.pointBalance.toLocaleString('ko-KR')}P</p>
