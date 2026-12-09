@@ -1,0 +1,136 @@
+@use '../../../shared/styles/tokens';
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 24px tokens.$auth-form-gutter-mobile;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$auth-label-gap;
+}
+
+.label {
+  color: tokens.$color-gray-200;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.field input,
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 4px;
+  background-color: tokens.$color-black;
+  color: tokens.$color-white;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.error {
+  margin: 0;
+  color: tokens.$color-red;
+  font-size: 14px;
+}
+
+.submit {
+  padding: 14px;
+  border: none;
+  border-radius: 4px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hint {
+  font-size: 12px;
+  color: tokens.$color-gray-300;
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 24px tokens.$auth-form-gutter-mobile;
+}
+
+.successTitle {
+  margin: 0;
+  color: tokens.$color-white;
+  font-size: 20px;
+}
+
+.successImage {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.successName {
+  margin: 0;
+  color: tokens.$color-white;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.successMeta,
+.successCount {
+  margin: 0;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+}
+
+.successLink {
+  padding: 14px;
+  border-radius: 4px;
+  background-color: tokens.$color-main;
+  color: tokens.$color-black;
+  font-size: 16px;
+  font-weight: tokens.$font-weight-bold;
+  text-align: center;
+  text-decoration: none;
+}
+
+.recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recoveryLink {
+  color: tokens.$color-main;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.recoveryRetry {
+  padding: 12px;
+  border: 1px solid tokens.$color-gray-400;
+  border-radius: 4px;
+  background-color: transparent;
+  color: tokens.$color-white;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
