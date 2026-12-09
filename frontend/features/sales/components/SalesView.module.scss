@@ -122,3 +122,25 @@
 .fetching {
   color: tokens.$color-main;
 }
+
+.searchForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 200px;
+}
+
+.searchButton {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid tokens.$color-gray-300;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  cursor: pointer;
+}
