@@ -51,7 +51,10 @@ export default function MemberHeader() {
             refetchMember={refetchMember}
           />
         )}
-        <NotificationMenu key={`notifications-${me?.id}`} />
+        <NotificationMenu
+          key={`notifications-${me?.id}`}
+          userId={me?.id}
+        />
         <details className={styles.profile}>
           <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
           <nav className={styles.menu} aria-label="회원 메뉴">

@@ -25,6 +25,8 @@ export default function LoginPage() {
 
     try {
       const member = await login({ email, password })
+      await queryClient.cancelQueries({ queryKey: queryKeys.member })
+      queryClient.removeQueries({ queryKey: queryKeys.member })
       queryClient.setQueryData(queryKeys.me, member)
       router.push('/marketplace')
     } catch (error) {
