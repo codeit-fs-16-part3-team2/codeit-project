@@ -2,5 +2,5 @@
 export const mockConfig = {
   dataSize: 100, // 100 또는 1000
   delay: 300, // 300 또는 1000 (ms)
-  scenario: 'success', // 'success', 'empty', 'error'
-}
+  scenario: "success", // 'success', 'empty', 'error'
+};
