@@ -116,7 +116,35 @@
   text-align: center;
 }
 
-.back:focus-visible {
+.error {
+  flex-shrink: 0;
+  padding: 20px;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
+  text-align: center;
+
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+.retry {
+  padding: 8px 12px;
+  border: 1px solid tokens.$color-gray-300;
+  border-radius: 2px;
+  background: transparent;
+  color: tokens.$color-white;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+}
+
+.back:focus-visible,
+.retry:focus-visible {
   outline: 2px solid tokens.$color-main;
   outline-offset: -3px;
 }

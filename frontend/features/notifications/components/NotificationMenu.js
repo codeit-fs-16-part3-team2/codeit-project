@@ -1,7 +1,8 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import { createNotificationResponse } from '../mocks/notifications'
+import { useMe } from '@/features/auth/hooks/useMe'
+import { useNotifications } from '../hooks/useNotifications'
 import NotificationPanel from './NotificationPanel'
 import styles from './NotificationMenu.module.scss'
 
@@ -10,7 +11,19 @@ export default function NotificationMenu() {
   const panelId = useId()
   const triggerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
-  const [notifications] = useState(() => createNotificationResponse().data)
+  const { me } = useMe()
+  const { data, isPending, isError, isFetching, refetch } = useNotifications({ enabled: !!me })
+  const unreadCount = me ? data?.unreadCount : undefined
+
+  function handleToggle() {
+    if (!me) return
+
+    if (!isOpen) {
+      // 이미 조회 중이면 같은 요청을 사용한다.
+      void refetch({ cancelRefetch: false })
+    }
+    setIsOpen(!isOpen)
+  }
 
   return (
     <>
@@ -18,21 +31,26 @@ export default function NotificationMenu() {
         ref={triggerRef}
         type="button"
         className={styles.trigger}
-        aria-label={`알림${notifications.unreadCount > 0 ? `, 읽지 않은 알림 ${notifications.unreadCount}개` : ', 읽지 않은 알림 없음'}`}
+        aria-label={unreadCount === undefined ? '알림' : `알림, 읽지 않은 알림 ${unreadCount}개`}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        onClick={() => setIsOpen(!isOpen)}
+        disabled={!me}
+        onClick={handleToggle}
       >
         <span className={styles.icon} aria-hidden="true">
           <span className={styles.bell} />
         </span>
-        {notifications.unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
+        {unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
       </button>
-      {isOpen && (
+      {isOpen && me && (
         <NotificationPanel
           id={panelId}
-          notifications={notifications.items}
+          notifications={data?.items ?? []}
+          isPending={isPending}
+          isError={isError}
+          isFetching={isFetching}
+          onRetry={() => refetch({ cancelRefetch: false })}
           triggerRef={triggerRef}
           onClose={() => setIsOpen(false)}
         />

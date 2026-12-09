@@ -5,7 +5,16 @@ import { formatRelativeTime } from '../utils/formatRelativeTime'
 import styles from './NotificationPanel.module.scss'
 
 // 같은 목록을 PC·태블릿에서는 드롭다운, 모바일에서는 전체 화면으로 보여준다.
-export default function NotificationPanel({ id, notifications, triggerRef, onClose }) {
+export default function NotificationPanel({
+  id,
+  notifications,
+  isPending,
+  isError,
+  isFetching,
+  onRetry,
+  triggerRef,
+  onClose,
+}) {
   const dialogRef = useRef(null)
   const now = Date.now()
 
@@ -60,10 +69,22 @@ export default function NotificationPanel({ id, notifications, triggerRef, onClo
         </button>
         <h2>알림</h2>
       </header>
-      {notifications.length === 0 ? (
+      {isError && (
+        <div className={styles.error} role="alert">
+          <p>알림을 불러오지 못했어요. 다시 시도해 주세요.</p>
+          <button type="button" className={styles.retry} disabled={isFetching} onClick={onRetry}>
+            {isFetching ? '불러오는 중...' : '다시 시도'}
+          </button>
+        </div>
+      )}
+      {isPending && (
+        <p className={styles.empty} role="status">알림을 불러오고 있어요.</p>
+      )}
+      {!isPending && !isError && notifications.length === 0 && (
         <p className={styles.empty} role="status">아직 받은 알림이 없어요.</p>
-      ) : (
-        <ul className={styles.list}>
+      )}
+      {!isPending && notifications.length > 0 && (
+        <ul className={styles.list} aria-busy={isFetching}>
           {notifications.map((notification) => {
             const isUnread = notification.readAt === null
 

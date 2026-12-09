@@ -37,13 +37,14 @@ export function useListingPurchase(listingId) {
     // 구매 요청에 세션 확인 함수를 전달해 이전 세션의 오류가 현재 로그인에 영향을 주지 않게 한다.
     mutationFn: ({ input, isCurrentSession }) => purchaseListing(listingId, input, isCurrentSession),
     retry: false,
-    // 구매가 완료되면 판매 상세, 목록, 갤러리를 갱신한다. 포인트를 쓴 경우 잔액도 갱신한다.
+    // 구매가 완료되면 판매 상세, 목록, 갤러리, 알림을 갱신한다. 포인트를 쓴 경우 잔액도 갱신한다.
     onSuccess: (receipt, { isCurrentSession }) => {
       if (!isCurrentSession()) return
 
       void queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
       void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
       if (receipt.totalPrice > 0) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true })
       }
