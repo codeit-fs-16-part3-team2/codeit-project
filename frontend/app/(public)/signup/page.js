@@ -30,6 +30,8 @@ export default function SignupPage() {
 
     try {
       const member = await signup({ email, nickname, password, passwordConfirmation })
+      await queryClient.cancelQueries({ queryKey: queryKeys.member })
+      queryClient.removeQueries({ queryKey: queryKeys.member })
       queryClient.setQueryData(queryKeys.me, member)
       router.push('/marketplace')
     } catch (error) {

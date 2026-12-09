@@ -12,7 +12,8 @@ export default function NotificationMenu({ userId }) {
   const triggerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const {
-    data,
+    pages,
+    unreadCount,
     isPending,
     isError,
     isFetching,
@@ -23,9 +24,8 @@ export default function NotificationMenu({ userId }) {
     refetch,
   } = useNotifications(userId)
   const { readNotification, isReading, error: readError } = useReadNotification(userId)
-  const items = data?.pages.flatMap((page) => page.items) ?? []
+  const items = pages.flatMap((page) => page.items)
   const notifications = [...new Map(items.map((item) => [item.id, item])).values()]
-  const unreadCount = userId ? data?.pages[0]?.unreadCount : undefined
 
   function handleToggle() {
     if (!userId) return
@@ -73,7 +73,7 @@ export default function NotificationMenu({ userId }) {
           isReading={isReading}
           readError={readError}
           isPending={isPending}
-          isError={isError && !isFetchNextPageError}
+          isError={isError}
           isFetching={isFetching}
           isFetchingNextPage={isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}

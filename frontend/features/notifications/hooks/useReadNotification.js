@@ -31,8 +31,25 @@ export function useReadNotification(userId) {
     mutationFn: ({ notificationId, isCurrentSession }) =>
       markNotificationAsRead(notificationId, isCurrentSession),
     retry: false,
-    onSuccess: (_notification, { notificationId, isCurrentSession, readState }) => {
+    onSuccess: async (notification, { notificationId, isCurrentSession, readState }) => {
       if (!isCurrentSession()) return
+
+      // 읽음 처리 전에 시작한 조회가 PATCH 응답을 덮어쓰지 않게 한다.
+      await queryClient.cancelQueries({ queryKey: queryKeys.notifications.all })
+      if (!isCurrentSession()) return
+
+      const cachedPages = queryClient.getQueriesData({ queryKey: queryKeys.notifications.all })
+      for (const [queryKey, page] of cachedPages) {
+        if (!page?.items?.some((item) => item.id === notificationId)) continue
+
+        // 해당 페이지의 재조회가 실패해도 서버가 확인한 읽음 상태를 표시한다.
+        queryClient.setQueryData(queryKey, (current) => ({
+          ...current,
+          items: current.items.map((item) => item.id === notificationId
+            ? { ...item, readAt: notification.readAt }
+            : item),
+        }))
+      }
 
       // 재조회가 늦거나 실패해도 이미 읽음 처리한 알림을 다시 요청하지 않는다.
       readState.completed.add(notificationId)

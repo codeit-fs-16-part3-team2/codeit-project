@@ -31,12 +31,6 @@ export const queryKeys = {
   exchangeOffers: (listingId) => [...member, 'exchangeOffers', listingId],
   notifications: {
     all: notifications,
-    // 페이지 번호는 pageParam으로 전달하고 단일 페이지 캐시와 구분한다.
-    infinite: ({ userId, pageSize = 20 } = {}) => [
-      ...notifications,
-      'infinite',
-      { userId, pageSize },
-    ],
     list: ({ page = 1, pageSize = 20 } = {}) => [
       ...notifications,
       { page, pageSize },
