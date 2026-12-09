@@ -7,6 +7,9 @@ const {
   NotFoundError,
   ConflictError,
 } = require('../errors/app-error');
+const {
+  calculateAvailableQuantity,
+} = require('../utils/inventory-quantity');
 
 function assertPendingOffer(offer) {
   if (offer.status !== 'PENDING') {
@@ -75,15 +78,7 @@ async function createExchangeOffer(listingId, proposerId, input) {
         );
       }
 
-      const activeListingQuantity = offeredInventory.listings.reduce(
-        (sum, item) => sum + item.remainingQuantity,
-        0,
-      );
-      const pendingExchangeQuantity = offeredInventory.exchangeOffers.length;
-      const availableQuantity =
-        offeredInventory.ownedQuantity -
-        activeListingQuantity -
-        pendingExchangeQuantity;
+      const availableQuantity = calculateAvailableQuantity(offeredInventory);
 
       if (availableQuantity < 1) {
         throw new ConflictError(

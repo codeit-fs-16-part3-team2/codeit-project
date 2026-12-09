@@ -73,34 +73,43 @@ const listListingsQuerySchema = z
       return;
     }
 
-    if (query.filterBy === 'grade' && !GRADES.includes(query.filterValue)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: '유효하지 않은 카드 등급 필터 값입니다.',
-        path: ['filterValue'],
-      });
-    } else if (query.filterBy === 'genre' && !GENRES.includes(query.filterValue)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: '유효하지 않은 카드 장르 필터 값입니다.',
-        path: ['filterValue'],
-      });
-    } else if (query.filterBy === 'description' && query.filterValue.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: '설명 검색어를 입력해 주세요.',
-        path: ['filterValue'],
-      });
-    } else if (
-      query.filterBy === 'soldOut' &&
-      query.filterValue !== 'true' &&
-      query.filterValue !== 'false'
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: '매진 여부 필터 값은 true 또는 false여야 합니다.',
-        path: ['filterValue'],
-      });
+    switch (query.filterBy) {
+      case 'grade':
+        if (!GRADES.includes(query.filterValue)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: '유효하지 않은 카드 등급 필터 값입니다.',
+            path: ['filterValue'],
+          });
+        }
+        break;
+      case 'genre':
+        if (!GENRES.includes(query.filterValue)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: '유효하지 않은 카드 장르 필터 값입니다.',
+            path: ['filterValue'],
+          });
+        }
+        break;
+      case 'description':
+        if (query.filterValue.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: '설명 검색어를 입력해 주세요.',
+            path: ['filterValue'],
+          });
+        }
+        break;
+      case 'soldOut':
+        if (query.filterValue !== 'true' && query.filterValue !== 'false') {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: '매진 여부 필터 값은 true 또는 false여야 합니다.',
+            path: ['filterValue'],
+          });
+        }
+        break;
     }
   });
 

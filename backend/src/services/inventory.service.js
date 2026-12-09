@@ -1,11 +1,11 @@
 const inventoryRepository = require('../repositories/inventory.repository');
 const { toPhotoCardDto } = require('../utils/photo-card.mapper');
+const {
+  sumRemainingListingQuantity,
+} = require('../utils/inventory-quantity');
 
 function toInventoryItemDto(row) {
-  const activeListingQuantity = row.listings.reduce(
-    (sum, listing) => sum + listing.remainingQuantity,
-    0,
-  );
+  const activeListingQuantity = sumRemainingListingQuantity(row.listings);
   const visibleQuantity = row.ownedQuantity - activeListingQuantity;
   const pendingExchangeQuantity = row.exchangeOffers.length;
   const availableQuantity = Math.max(0, visibleQuantity - pendingExchangeQuantity);
