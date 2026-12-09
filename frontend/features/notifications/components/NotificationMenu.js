@@ -5,7 +5,7 @@ import { useNotifications } from '../hooks/useNotifications'
 import NotificationPanel from './NotificationPanel'
 import styles from './NotificationMenu.module.scss'
 
-// 헤더의 빨간 점과 패널이 같은 알림 데이터를 사용한다.
+// 헤더의 숫자 배지와 패널이 같은 알림 데이터를 사용한다.
 export default function NotificationMenu({ userId }) {
   const panelId = useId()
   const triggerRef = useRef(null)
@@ -51,7 +51,11 @@ export default function NotificationMenu({ userId }) {
         <span className={styles.icon} aria-hidden="true">
           <span className={styles.bell} />
         </span>
-        {unreadCount > 0 && <span className={styles.dot} aria-hidden="true" />}
+        {unreadCount > 0 && (
+          <span className={styles.badge} aria-hidden="true">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
       </button>
       {isOpen && userId && (
         <NotificationPanel
