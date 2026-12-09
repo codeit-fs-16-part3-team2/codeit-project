@@ -14,6 +14,9 @@ const {
   ConflictError,
   ForbiddenError,
 } = require('../errors/app-error');
+const {
+  calculateAvailableQuantity,
+} = require('../utils/inventory-quantity');
 
 function encodeListingCursor(listing, sort) {
   const cursorPayload =
@@ -132,13 +135,7 @@ async function createListing(userId, input) {
         );
       }
 
-      const activeListingQuantity = inventory.listings.reduce(
-        (sum, item) => sum + item.remainingQuantity,
-        0,
-      );
-      const pendingExchangeQuantity = inventory.exchangeOffers.length;
-      const availableQuantity =
-        inventory.ownedQuantity - activeListingQuantity - pendingExchangeQuantity;
+      const availableQuantity = calculateAvailableQuantity(inventory);
 
       if (input.quantity > availableQuantity) {
         throw new ConflictError(
