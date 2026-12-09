@@ -3,8 +3,8 @@ const { success } = require('../utils/http-response');
 
 async function getStatus(req, res, next) {
   try {
-    const boxStatus = await pointBoxService.getStatus(req.user.id);
-    success(res, boxStatus);
+    const result = await pointBoxService.getStatus(req.user.id);
+    success(res, result);
   } catch (error) {
     next(error);
   }
@@ -12,8 +12,8 @@ async function getStatus(req, res, next) {
 
 async function open(req, res, next) {
   try {
-    const openResult = await pointBoxService.open(req.user.id);
-    success(res, openResult);
+    const result = await pointBoxService.open(req.user.id);
+    success(res, result);
   } catch (error) {
     next(error);
   }

@@ -19,12 +19,12 @@ const {
 } = require('../utils/inventory-quantity');
 
 function encodeListingCursor(listing, sort) {
-  const cursorPayload =
+  const payload =
     sort === 'priceAsc' || sort === 'priceDesc'
       ? { sort, unitPrice: listing.unitPrice, id: listing.id }
       : { sort, createdAt: listing.createdAt.toISOString(), id: listing.id };
 
-  return Buffer.from(JSON.stringify(cursorPayload), 'utf8').toString('base64url');
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
 }
 
 function decodeListingCursor(cursor, expectedSort) {
@@ -67,36 +67,31 @@ function decodeListingCursor(cursor, expectedSort) {
 }
 
 async function listListings(query) {
-  let listingCursor = null;
+  let decodedCursor = null;
   if (query.cursor !== undefined) {
-    listingCursor = decodeListingCursor(query.cursor, query.sort);
-    if (!listingCursor) {
+    decodedCursor = decodeListingCursor(query.cursor, query.sort);
+    if (!decodedCursor) {
       throw new BadRequestError('유효하지 않은 커서입니다.', 'VALIDATION_ERROR');
     }
   }
 
-  const matchedListings = await listingRepository.findListings({
+  const rows = await listingRepository.findListings({
     q: query.q,
     filterBy: query.filterBy,
     filterValue: query.filterValue,
     sort: query.sort,
-    cursor: listingCursor,
+    cursor: decodedCursor,
     limit: query.limit,
   });
 
-  const hasMore = matchedListings.length > query.limit;
-  const currentPageListings = hasMore
-    ? matchedListings.slice(0, query.limit)
-    : matchedListings;
+  const hasMore = rows.length > query.limit;
+  const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
   const nextCursor = hasMore
-    ? encodeListingCursor(
-        currentPageListings[currentPageListings.length - 1],
-        query.sort,
-      )
+    ? encodeListingCursor(pageRows[pageRows.length - 1], query.sort)
     : null;
 
   return {
-    items: currentPageListings.map(toListingSummaryDto),
+    items: pageRows.map(toListingSummaryDto),
     nextCursor,
   };
 }
@@ -252,20 +247,20 @@ async function updateListing(listingId, userId, input) {
         );
       }
 
-      const listingChanges = {};
+      const data = {};
       if (input.unitPrice !== undefined) {
-        listingChanges.unitPrice = input.unitPrice;
+        data.unitPrice = input.unitPrice;
       }
       if (input.wantedGrade !== undefined) {
-        listingChanges.wantedGrade = input.wantedGrade;
+        data.wantedGrade = input.wantedGrade;
       }
       if (input.wantedGenre !== undefined) {
-        listingChanges.wantedGenre = input.wantedGenre;
+        data.wantedGenre = input.wantedGenre;
       }
       if (input.wantedDescription !== undefined) {
-        listingChanges.wantedDescription = input.wantedDescription;
+        data.wantedDescription = input.wantedDescription;
       }
-      return listingChanges;
+      return data;
     },
   });
 

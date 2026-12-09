@@ -3,11 +3,8 @@ const { success } = require('../utils/http-response');
 
 async function listMySales(req, res, next) {
   try {
-    const salesPage = await salesService.listMySales(
-      req.user.id,
-      req.validatedQuery,
-    );
-    success(res, salesPage);
+    const result = await salesService.listMySales(req.user.id, req.validatedQuery);
+    success(res, result);
   } catch (error) {
     next(error);
   }

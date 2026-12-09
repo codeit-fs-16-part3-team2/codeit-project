@@ -28,13 +28,13 @@ async function getStatus(userId) {
 }
 
 async function open(userId) {
-  const openOutcome = await pointBoxRepository.openWithUserLock({
+  const result = await pointBoxRepository.openWithUserLock({
     userId,
     cooldownMs: COOLDOWN_MS,
     selectReward,
   });
 
-  if (!openOutcome.eligible) {
+  if (!result.eligible) {
     throw new ConflictError(
       '랜덤 상자는 마지막 개봉 후 한 시간이 지나야 다시 열 수 있습니다.',
       'POINT_BOX_COOLDOWN',
@@ -42,9 +42,9 @@ async function open(userId) {
   }
 
   return {
-    awardedPoints: openOutcome.awardedPoints,
-    pointBalance: openOutcome.pointBalance,
-    nextEligibleAt: openOutcome.nextEligibleAt.toISOString(),
+    awardedPoints: result.awardedPoints,
+    pointBalance: result.pointBalance,
+    nextEligibleAt: result.nextEligibleAt.toISOString(),
   };
 }
 
