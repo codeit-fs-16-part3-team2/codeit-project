@@ -28,6 +28,7 @@ export const queryKeys = {
   sales: {
     all: sales,
     list: (params = {}) => [...sales, params],
+    summary: [...sales, 'summary'],
   },
   exchangeOffers: (listingId) => [...member, 'exchangeOffers', listingId],
   notifications: {

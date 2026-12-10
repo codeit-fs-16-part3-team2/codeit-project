@@ -6,6 +6,7 @@ import { useMe } from '@/features/auth/hooks/useMe'
 import ListFilters from '@/shared/components/ListFilters'
 import ListToolbar from '@/shared/components/ListToolbar'
 import { useSales } from '../hooks/useSales'
+import { useSalesSummary } from '../hooks/useSalesSummary'
 import SalesCard from './SalesCard'
 import styles from './SalesView.module.scss'
 
@@ -41,6 +42,12 @@ const viewFilters = {
 // 내 판매 등록과 내가 보낸 교환 제안을 검색·필터·페이지로 나눠 보여준다.
 export default function SalesView() {
   const { me } = useMe()
+  const {
+    data: summary,
+    isError: isSummaryError,
+    isFetching: isSummaryFetching,
+    refetch: refetchSummary,
+  } = useSalesSummary()
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const [filters, setFilters] = useState({})
@@ -89,12 +96,14 @@ export default function SalesView() {
         <h1 className={styles.title}>나의 판매 포토카드</h1>
       </header>
 
-      <section className={styles.summary} aria-label="판매 포토카드 현황">
+      <section className={styles.summary} aria-label="판매 포토카드 현황" aria-busy={isSummaryFetching}>
         <p>
           {me?.nickname ? `${me.nickname}님의 판매 포토카드` : '판매 포토카드'}
-          {data && <span className={styles.total}> ({hasFilter ? '검색 결과 ' : ''}{totalItems.toLocaleString('ko-KR')}건)</span>}
+          <span className={styles.total}>
+            {summary ? ` (${summary.totalQuantity.toLocaleString('ko-KR')}장)` : isSummaryError ? ' (집계 실패)' : ' (집계 중)'}
+          </span>
         </p>
-        <ul className={styles.grades} aria-label="등급별로 보기">
+        <ul className={styles.grades} aria-label="등급별 판매·교환 대기 장수">
           {grades.map((value) => (
             <li key={value}>
               <button
@@ -103,11 +112,18 @@ export default function SalesView() {
                 aria-pressed={grade === value}
                 onClick={() => handleFilterChange({ ...filters, grade: grade === value ? '' : value })}
               >
-                {value}
+                <span>{value}</span>
+                <span>{summary ? `${(summary.gradeQuantities[value] ?? 0).toLocaleString('ko-KR')}장` : '—'}</span>
               </button>
             </li>
           ))}
         </ul>
+        {isSummaryError && (
+          <div className={styles.summaryError} role="alert">
+            <span>{summary ? '판매 장수를 새로 불러오지 못했어요.' : '판매 장수를 불러오지 못했어요.'}</span>
+            <button type="button" onClick={() => refetchSummary()} disabled={isSummaryFetching}>다시 불러오기</button>
+          </div>
+        )}
       </section>
 
       <ListToolbar

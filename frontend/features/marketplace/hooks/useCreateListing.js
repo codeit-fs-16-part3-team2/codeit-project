@@ -20,6 +20,7 @@ export function useCreateListing() {
       queryClient.setQueryData(queryKeys.listings.detail(listing.id), listing)
       void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
     },
     // 등록 결과를 알 수 없으면 판매 목록과 보유 카드를 다시 조회한다.
     onError: (error, { isCurrentSession }) => {
@@ -28,6 +29,7 @@ export function useCreateListing() {
       if (isMutationOutcomeUnknown(error)) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.listings.lists })
         void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all })
         return
       }
 
