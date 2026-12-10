@@ -127,11 +127,6 @@ export default function ListFilters({ groups, values, onChange, single = false }
             />
           </details>
         ))}
-        {firstSelectedGroup && (
-          <button type="button" className={styles.clear} aria-label="필터 해제" onClick={() => onChange({})}>
-            ×
-          </button>
-        )}
       </div>
       <dialog
         ref={dialogRef}
