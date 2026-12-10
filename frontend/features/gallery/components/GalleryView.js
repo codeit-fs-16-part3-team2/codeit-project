@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import ListToolbar from '../../../shared/components/ListToolbar'
 import ListFilters from '../../../shared/components/ListFilters'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useMe } from '../../auth/hooks/useMe'
-import { useInventory } from '../hooks/useInventory'
+import { useInventory, useInventorySuggestions } from '../hooks/useInventory'
 import { useInventorySummary } from '../hooks/useInventorySummary'
 import { inventoryGrades, inventoryGenres, inventorySortOptions, readInventoryOptions } from '../constants/inventoryOptions'
 import GalleryCard from './GalleryCard'
@@ -19,8 +20,13 @@ const filterGroups = [
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
   const { me } = useMe()
-  const { searchInputProps, searchQuery, searchParams, updateSearchParams, isSearchPending } = useUrlSearch({ resetPageOnSearch: true })
+  const {
+    searchInputProps, searchQuery, searchParams, updateSearchParams, isKeepingResults,
+    suggestionQuery, onSearchSubmit, onSuggestionSelect,
+  } = useUrlSearch({ resetPageOnSearch: true })
   const { grade, genre, sort } = readInventoryOptions(searchParams)
+  const { data: suggestions, isFetching: isSuggestionsLoading } = useInventorySuggestions({ q: suggestionQuery, grade, genre, sort })
+  const [settledData, setSettledData] = useState(null)
   const {
     data: summary,
     isError: isSummaryError,
@@ -30,16 +36,26 @@ export default function GalleryView() {
   const pageValue = searchParams.get('page')
   const parsedPage = Number(pageValue)
   const page = /^\d+$/.test(pageValue ?? '') && Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1
-  const { data, isPending, isError, isFetching, isPlaceholderData, refetch } = useInventory({ q: searchQuery, grade, genre, sort, page })
-  const totalPages = data ? Math.ceil(data.totalItems / data.pageSize) : 0
-  const displayedPage = data?.page ?? page
+  const { data, isPending, isSuccess, isError, isFetching, isPlaceholderData, refetch } = useInventory({ q: searchQuery, grade, genre, sort, page })
+  const displayedData = isKeepingResults ? settledData : data ?? settledData
+  const items = displayedData?.items ?? []
+  const totalPages = displayedData ? Math.ceil(displayedData.totalItems / displayedData.pageSize) : 0
+  const displayedPage = displayedData?.page ?? page
   const pageGroupStart = Math.floor((displayedPage - 1) / 5) * 5 + 1
   const pageNumbers = Array.from(
     { length: Math.max(0, Math.min(5, totalPages - pageGroupStart + 1)) },
     (_, index) => pageGroupStart + index,
   )
-  const isPageOutOfRange = Boolean(data) && !isPlaceholderData && page > Math.max(totalPages, 1)
-  const isPageChangeBlocked = isFetching || isPlaceholderData || isSearchPending
+  const canShowEmpty = isSuccess && !isFetching && !isPlaceholderData && !isKeepingResults && displayedData === data
+  const isPageOutOfRange = canShowEmpty && page > Math.max(totalPages, 1)
+  const isInitialLoading = !displayedData && (isPending || isKeepingResults)
+  const isPageChangeBlocked = isFetching || isPlaceholderData || isKeepingResults || isError || displayedData !== data
+
+  useEffect(() => {
+    if (isSuccess && !isFetching && !isPlaceholderData && !isKeepingResults) {
+      setSettledData(data)
+    }
+  }, [data, isSuccess, isFetching, isPlaceholderData, isKeepingResults])
 
   function handlePageChange(nextPage) {
     if (isPageChangeBlocked || nextPage === page || nextPage < 1 || nextPage > Math.max(totalPages, 1)) return
@@ -97,6 +113,8 @@ export default function GalleryView() {
         label="보유 목록 탐색"
         searchLabel="보유 포토카드 검색"
         searchInputProps={searchInputProps}
+        onSearchSubmit={onSearchSubmit}
+        searchSuggestionsProps={{ suggestions, isSuggestionsLoading, onSuggestionSelect }}
         sortLabel="보유 카드 정렬"
         sort={sort}
         sortOptions={inventorySortOptions}
@@ -105,41 +123,41 @@ export default function GalleryView() {
       >
         <ListFilters groups={filterGroups} values={{ grade, genre }} onChange={handleFilterChange} />
       </ListToolbar>
-      <section aria-label="보유 포토카드 목록" aria-busy={isFetching || isSearchPending}>
-        {isPending ? (
+      <section aria-label="보유 포토카드 목록" aria-busy={isFetching || isKeepingResults}>
+        {isInitialLoading ? (
           <p className={styles.state} role="status">보유 카드를 불러오고 있어요.</p>
-        ) : isError && !data ? (
+        ) : isError && !displayedData ? (
           <div className={styles.state} role="alert">
             <p>보유 카드를 불러오지 못했어요.</p>
             <button type="button" onClick={() => refetch()} disabled={isFetching}>다시 불러오기</button>
           </div>
         ) : (
           <>
-            {isError && (
+            {isError && !isKeepingResults && (
               <div className={styles.refreshError} role="alert">
-                <span>보유 목록을 새로 불러오지 못했어요.</span>
+                <span>{data ? '보유 목록을 새로 불러오지 못했어요.' : '검색 결과를 불러오지 못했어요. 이전 목록을 표시하고 있어요.'}</span>
                 <button type="button" onClick={() => refetch()} disabled={isFetching}>다시 불러오기</button>
               </div>
             )}
-            {data.items.length === 0 ? (
+            {items.length === 0 ? (
               <div className={styles.state}>
-                {isPageOutOfRange ? (
+                {canShowEmpty && (isPageOutOfRange ? (
                   <>
                     <p>요청한 페이지에 보유 카드가 없어요.</p>
                     <button type="button" onClick={() => handlePageChange(1)} disabled={isPageChangeBlocked}>첫 페이지로 이동</button>
                   </>
                 ) : searchQuery || grade || genre ? (
-                  <p>검색 결과가 없어요.</p>
+                  <p>검색 결과가 없습니다.</p>
                 ) : (
                   <>
                     <p>아직 보유한 포토카드가 없어요.</p>
                     <Link href="/marketplace">마켓플레이스 둘러보기</Link>
                   </>
-                )}
+                ))}
               </div>
             ) : (
               <ul className={styles.grid}>
-                {data.items.map((item, index) => (
+                {items.map((item, index) => (
                   <li key={item.inventoryId}>
                     <GalleryCard item={item} variant="gallery" imageLoading={index === 0 ? 'eager' : 'lazy'} />
                   </li>
