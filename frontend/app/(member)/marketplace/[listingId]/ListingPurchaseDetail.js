@@ -54,25 +54,6 @@ function ListingAction({ listing, ...purchaseProps }) {
   return <PurchaseQuantity listing={listing} {...purchaseProps} />
 }
 
-// 판매자가 작성한 교환 희망 조건을 보여준다. 조건이 없으면 영역을 숨긴다.
-function ExchangeInfo({ listing }) {
-  const { wantedDescription, wantedGrade, wantedGenre } = listing
-  if (!wantedDescription && !wantedGrade && !wantedGenre) return null
-
-  return (
-    <section className={styles.exchange} aria-labelledby="exchange-title">
-      <h2 id="exchange-title">교환 희망 정보</h2>
-      <div className={styles.exchangeDetails}>
-        {wantedDescription && <p>{wantedDescription}</p>}
-        <CardTags grade={wantedGrade} genre={wantedGenre} />
-      </div>
-      {!listing.isOwner && (
-        <button type="button" className={styles.exchangeButton} disabled>포토카드 교환하기</button>
-      )}
-    </section>
-  )
-}
-
 // 모바일 뒤로가기 버튼과 데스크톱 마켓플레이스 링크를 보여준다.
 function ListingNavigation() {
   return (
@@ -95,7 +76,12 @@ function SellerExchangeInfo({ listing }) {
 
   return (
     <section className={styles.sellerExchange} aria-labelledby="exchange-title">
-      <h2 id="exchange-title">교환 희망 정보</h2>
+      <h2 id="exchange-title">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M20 4v5h-5M4 20v-5h5M4 10a8 8 0 0 1 13-4l3 3M4 15l3 3a8 8 0 0 0 13-4" />
+        </svg>
+        교환 희망 정보
+      </h2>
       {(wantedGrade || wantedGenre) && <CardTags grade={wantedGrade} genre={wantedGenre} />}
       {wantedDescription && <p>{wantedDescription}</p>}
     </section>
@@ -105,15 +91,18 @@ function SellerExchangeInfo({ listing }) {
 // 판매 카드의 사진과 현재 가격·수량을 보여주고 역할에 맞는 버튼을 배치한다.
 function ListingDetails({ listing, children }) {
   const { card } = listing
+  const [failedImage, setFailedImage] = useState(null)
+
   return (
     <>
       <h1 className={styles.title}>{card.name}</h1>
-      <article className={styles.layout}>
+      <article className={`${styles.layout} ${listing.isOwner ? styles.sellerLayout : styles.buyerLayout}`}>
         <div className={styles.photo}>
-          <img
-            src={card.imageUrl}
-            alt={card.name}
-          />
+          {failedImage === card.imageUrl ? (
+            <span className={styles.imageFallback}>사진을 불러오지 못했어요.</span>
+          ) : (
+            <img src={card.imageUrl} alt={card.name} onError={() => setFailedImage(card.imageUrl)} />
+          )}
         </div>
         <div className={styles.detail}>
           <div className={styles.metadata}>
@@ -321,7 +310,10 @@ function ApiListingDetail({ listingId }) {
               <>
                 <ListingDetails listing={listing}>
                   {listing.isOwner ? (
-                    <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} />
+                    <>
+                      <SellerExchangeInfo listing={listing} />
+                      <SellerActions listing={listing} onSave={handleSaveListing} onTakeDown={handleTakeDownListing} />
+                    </>
                   ) : (
                     <ListingAction
                       listing={listing}
@@ -337,12 +329,9 @@ function ApiListingDetail({ listingId }) {
                   )}
                 </ListingDetails>
                 {listing.isOwner ? (
-                  <>
-                    <ExchangeInfo listing={listing} />
-                    <ApiReceivedOffers listing={listing} isCurrentSession={isCurrentSession} />
-                  </>
+                  <ApiReceivedOffers listing={listing} isCurrentSession={isCurrentSession} />
                 ) : (
-                  <ApiSentOffers listing={listing} memberId={me?.id} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
+                  <ApiSentOffers listing={listing} memberId={me?.id} memberNickname={me?.nickname} isCurrentSession={isCurrentSession} onResult={setExchangeResult} />
                 )}
                 {refreshNotice && meError && (
                   <div className={styles.unavailable} role="alert">

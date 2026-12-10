@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import styles from './ListingCard.module.scss'
+import styles from '@/shared/components/PhotoCardTile.module.scss'
 
 const gradeStyles = {
   COMMON: styles.common,
@@ -51,7 +51,13 @@ export default function ListingCard({ listing, imageLoading = 'lazy' }) {
       </div>
       <dl className={styles.details}>
         <div><dt>가격</dt><dd>{unitPrice.toLocaleString('ko-KR')} P</dd></div>
-        <div><dt>잔여</dt><dd>{remainingQuantity.toLocaleString('ko-KR')}장</dd></div>
+        <div>
+          <dt>잔여</dt>
+          <dd>
+            {remainingQuantity.toLocaleString('ko-KR')}
+            <span className={styles.issuedQuantity}>{' / '}{card.issuedQuantity.toLocaleString('ko-KR')}</span>
+          </dd>
+        </div>
       </dl>
       <p className={styles.brand} aria-hidden="true">최애<span>의</span>포토</p>
     </Link>

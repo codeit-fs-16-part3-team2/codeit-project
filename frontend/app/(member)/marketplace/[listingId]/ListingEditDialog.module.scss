@@ -1,90 +1,175 @@
 @use '../../../../shared/styles/tokens';
 
+$detail-tablet: 744px;
+
 .dialog {
-  box-sizing: border-box;
+  --edit-gutter: #{tokens.$list-gutter-mobile};
+
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
   width: 100%;
   max-width: none;
   height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   border: 0;
   background: tokens.$color-black;
   color: tokens.$color-white;
-  overscroll-behavior: contain;
 
-  &::backdrop {
-    background: rgba(0, 0, 0, 0.8);
+  &[open] {
+    display: flex;
+    flex-direction: column;
   }
 
-  @media (min-width: tokens.$breakpoint-tablet) {
-    top: auto;
-    width: min(720px, 100%);
-    height: auto;
-    max-height: calc(100dvh - 32px);
-    margin-inline: auto;
+  &::backdrop {
+    background: rgb(0 0 0 / 80%);
+  }
+
+  @media (min-width: $detail-tablet) {
+    --edit-gutter: #{tokens.$list-gutter-tablet};
+
+    inset: auto 0 0;
+    height: calc(100dvh - 56px);
     background: tokens.$color-gray-500;
   }
 
   @media (min-width: tokens.$breakpoint-desktop) {
-    top: 0;
-    width: min(960px, calc(100% - 48px));
+    --edit-gutter: clamp(76px, 9vw, 120px);
+
+    inset: 0;
+    width: min(1160px, calc(100% - 48px));
+    height: min(1000px, calc(100dvh - 80px));
     margin: auto;
   }
 }
 
-.form {
-  display: grid;
-  gap: 22px;
-  padding: 12px 15px 28px;
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
 
-  @media (min-width: tokens.$breakpoint-tablet) {
-    gap: 26px;
-    padding: 20px 36px 36px;
+.header {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  min-height: 56px;
+  padding: env(safe-area-inset-top, 0px) 52px 0;
+  place-items: center;
+
+  h2 {
+    margin: 0;
+    font-family: tokens.$font-family-heading;
+    font-size: 18px;
+  }
+
+  @media (min-width: $detail-tablet) {
+    min-height: 0;
+    padding: 48px var(--edit-gutter) 0;
+    place-items: start;
+
+    &::before {
+      position: absolute;
+      top: 12px;
+      left: calc(50% - 24px);
+      width: 48px;
+      height: 5px;
+      border-radius: 4px;
+      background: tokens.$color-gray-400;
+      content: '';
+    }
+
+    h2 {
+      color: tokens.$color-gray-300;
+      font-size: 14px;
+    }
   }
 
   @media (min-width: tokens.$breakpoint-desktop) {
-    padding: 24px 52px 44px;
+    padding-top: 56px;
+
+    &::before {
+      display: none;
+    }
+
+    h2 {
+      font-size: 20px;
+    }
   }
 }
 
-.header,
-.row,
-.metadata {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.header h2 {
-  margin: 0;
-  color: tokens.$color-gray-300;
-  font-size: 16px;
-}
-
 .close {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
   display: grid;
   width: 44px;
   height: 44px;
-  place-items: center;
   padding: 0;
+  place-items: center;
   border: 0;
   background: transparent;
   cursor: pointer;
+
+  img {
+    display: block;
+  }
+
+  @media (min-width: $detail-tablet) {
+    inset: 10px 8px auto auto;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    top: 24px;
+    right: 24px;
+  }
+}
+
+.form {
+  --edit-field-height: 45px;
+
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  gap: 24px;
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+  padding: 16px var(--edit-gutter) 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: tokens.$color-gray-400 transparent;
+  scrollbar-width: thin;
+
+  @media (min-width: $detail-tablet) {
+    gap: 40px;
+    padding-block: 32px 56px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    --edit-field-height: 52px;
+
+    margin-inline-end: calc(var(--edit-gutter) / 2);
+    margin-bottom: 56px;
+    padding-block: 36px 0;
+    padding-inline-end: calc(var(--edit-gutter) / 2);
+  }
 }
 
 .cardName {
   margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid tokens.$color-gray-200;
+  padding-bottom: 8px;
+  border-bottom: 2px solid tokens.$color-gray-200;
+  font-family: tokens.$font-family-heading;
   font-size: 24px;
   overflow-wrap: anywhere;
 
-  @media (min-width: tokens.$breakpoint-desktop) {
+  @media (min-width: $detail-tablet) {
+    padding-bottom: 16px;
     font-size: 32px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 40px;
   }
 }
 
@@ -93,36 +178,74 @@
 .wishChoices,
 .field {
   display: grid;
-  gap: 14px;
+  min-width: 0;
+}
+
+.summary {
+  gap: 18px;
+  align-items: start;
 }
 
 .summary,
 .wishChoices {
-  @media (min-width: tokens.$breakpoint-tablet) {
+  @media (min-width: $detail-tablet) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    gap: 40px;
   }
 }
 
 .photo {
   position: relative;
   aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: tokens.$color-gray-500;
 
   img {
     object-fit: cover;
-    object-position: center 77.78%;
   }
 }
 
 .sale {
+  gap: 16px;
   align-content: start;
-  min-width: 0;
 }
 
 .metadata {
-  padding-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 24px;
   border-bottom: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-200;
+  font-weight: tokens.$font-weight-bold;
   overflow-wrap: anywhere;
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    font-size: 20px;
+  }
+}
+
+.seller {
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.remaining {
+  text-align: right;
 }
 
 .quantity,
@@ -137,26 +260,21 @@
 
 .quantityControls {
   box-sizing: border-box;
+  flex: 1;
   justify-content: space-between;
-  min-width: 104px;
-  min-height: 44px;
+  min-width: 0;
+  min-height: var(--edit-field-height);
   border: 1px solid tokens.$color-gray-300;
-  border-radius: 2px;
 
   button {
     display: grid;
-    width: 36px;
-    min-height: 44px;
-    place-items: center;
+    width: min(32px, 34%);
+    min-height: calc(var(--edit-field-height) - 2px);
     padding: 0;
+    place-items: center;
     border: 0;
     background: transparent;
     cursor: pointer;
-
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
   }
 }
 
@@ -171,10 +289,27 @@
 }
 
 .price {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(140px, 48%);
+  position: relative;
+
+  input {
+    min-height: var(--edit-field-height);
+    padding-right: 36px;
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+    }
+  }
+
+  span {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    font-weight: tokens.$font-weight-bold;
+    pointer-events: none;
+  }
 }
 
 .form input,
@@ -182,41 +317,67 @@
 .form textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid tokens.$color-gray-400;
+  padding: 12px 16px;
+  border: 1px solid tokens.$color-gray-300;
   border-radius: 2px;
-  background: tokens.$color-black;
+  background: transparent;
   color: tokens.$color-white;
   font: inherit;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-regular;
+}
+
+.form select {
+  min-height: 55px;
+  color-scheme: dark;
+
+  option {
+    background: tokens.$color-gray-500;
+  }
 }
 
 .form textarea {
-  min-height: 96px;
+  min-height: 140px;
   resize: vertical;
 }
 
 .wishes {
   display: grid;
-  gap: 14px;
-  min-inline-size: 0;
-  margin: 0;
+  gap: 28px;
+  min-width: 0;
+  margin: 84px 0 0;
   padding: 0;
   border: 0;
 
   legend {
     box-sizing: border-box;
     width: 100%;
-    margin-bottom: 14px;
+    margin-bottom: 36px;
     padding: 0 0 10px;
-    border-bottom: 1px solid tokens.$color-gray-200;
-    font-size: 18px;
+    border-bottom: 2px solid tokens.$color-gray-200;
+    font-size: 22px;
     font-weight: tokens.$font-weight-bold;
   }
+
+  @media (min-width: $detail-tablet) {
+    margin-top: 40px;
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    legend {
+      padding-bottom: 16px;
+      font-size: 26px;
+    }
+  }
+}
+
+.wishChoices {
+  row-gap: 24px;
 }
 
 .field {
   gap: 8px;
+  font-weight: tokens.$font-weight-bold;
 }
 
 .error {
@@ -227,12 +388,13 @@
 .actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
+  margin-top: 16px;
 
   button {
-    min-height: 48px;
+    min-height: 56px;
     padding: 8px;
-    border: 1px solid tokens.$color-gray-400;
+    border: 1px solid tokens.$color-gray-300;
     border-radius: 2px;
     background: transparent;
     color: tokens.$color-white;
@@ -246,4 +408,24 @@
     background: tokens.$color-main;
     color: tokens.$color-black;
   }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    gap: 40px;
+    padding-top: 24px;
+    border-top: 1px solid tokens.$color-gray-400;
+
+    button {
+      min-height: 60px;
+    }
+  }
+}
+
+.dialog :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid tokens.$color-main;
+  outline-offset: 2px;
+}
+
+.dialog button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

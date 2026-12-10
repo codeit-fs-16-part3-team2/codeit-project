@@ -1,91 +1,128 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe } from '@/features/auth/hooks/useMe'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
 import { createPhotoCard } from '../api/photoCards'
+import { inventoryGrades, inventoryGenres } from '../constants/inventoryOptions'
 import styles from './PhotoCardCreateForm.module.scss'
 
-const grades = ['COMMON', 'RARE', 'SUPER RARE', 'LEGENDARY']
-const genres = ['앨범', '특전', '팬싸', '시즌그리팅', '팬미팅', '콘서트', 'MD', '콜라보', '팬클럽', '기타']
+const maxImageSize = 5 * 1024 * 1024
+
+function PhotoCardCreateResult({ result, onRetry }) {
+  const headingRef = useRef(null)
+  const succeeded = result.outcome === 'success'
+  const unknown = result.outcome === 'unknown'
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    headingRef.current?.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <main className={styles.result}>
+      <Link href="/my-gallery" className={styles.resultBack} aria-label="마이 갤러리로 돌아가기">
+        <picture>
+          <source media="(min-width: 744px)" srcSet="/marketplace/purchase-result-close.svg" width="24" height="24" />
+          <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+        </picture>
+      </Link>
+      <div className={styles.resultContent}>
+        <h1 ref={headingRef} tabIndex={-1}>
+          포토카드 생성{' '}
+          {unknown ? '결과 확인 필요' : <span className={succeeded ? styles.success : styles.failure}>{succeeded ? '성공' : '실패'}</span>}
+        </h1>
+        {!unknown && (
+          <p className={styles.resultMessage}>
+            [{result.card.grade} | {result.card.name}] {succeeded
+              ? `${result.quantity.toLocaleString('ko-KR')}장 생성에 성공했습니다!`
+              : '포토카드 생성에 실패했습니다.'}
+          </p>
+        )}
+        {result.message && <p className={styles.resultNote}>{result.message}</p>}
+        <div className={styles.resultActions}>
+          <Link href="/my-gallery" target={unknown ? '_blank' : undefined} rel={unknown ? 'noopener noreferrer' : undefined}>
+            {succeeded ? '마이갤러리에서 확인하기' : unknown ? '마이갤러리에서 발행 여부 확인하기' : '마이갤러리로 돌아가기'}
+          </Link>
+          {!succeeded && (
+            <button type="button" onClick={onRetry}>
+              {unknown ? '발행되지 않았어요. 다시 시도하기' : '입력 화면으로 돌아가기'}
+            </button>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}
 
 export default function PhotoCardCreateForm() {
   const queryClient = useQueryClient()
   const { me } = useMe()
+  const fileInputRef = useRef(null)
+  const submittingRef = useRef(false)
+  const fileId = useId()
 
   const [image, setImage] = useState(null)
   const [name, setName] = useState('')
-  const [grade, setGrade] = useState('COMMON')
-  const [genre, setGenre] = useState('앨범')
+  const [grade, setGrade] = useState('')
+  const [genre, setGenre] = useState('')
   const [minimumPrice, setMinimumPrice] = useState('')
   const [issuedQuantity, setIssuedQuantity] = useState('')
   const [description, setDescription] = useState('')
-
-  const [errorMessage, setErrorMessage] = useState('')
-  const [errorField, setErrorField] = useState('')
+  const [imageError, setImageError] = useState('')
+  const [submitError, setSubmitError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [isResultUnknown, setIsResultUnknown] = useState(false)
   const [result, setResult] = useState(null)
 
-  function showError(field, message) {
-    setErrorField(field)
-    setErrorMessage(message)
+  const price = Number(minimumPrice)
+  const quantity = Number(issuedQuantity)
+  const priceInvalid = minimumPrice !== '' && (!Number.isInteger(price) || price < 0 || price > 10000)
+  const quantityInvalid = issuedQuantity !== '' && (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)
+  const canSubmit = Boolean(me && image && name.trim() && grade && genre && minimumPrice !== '' && issuedQuantity !== ''
+    && !priceInvalid && !quantityInvalid && !isLoading)
+
+  function changeImage(event) {
+    const file = event.currentTarget.files[0]
+    if (!file) return
+
+    if (file.size > maxImageSize) {
+      event.currentTarget.value = ''
+      setImage(null)
+      setImageError('사진 파일은 5MB 이하로 선택해 주세요.')
+      return
+    }
+
+    setImage(file)
+    setImageError('')
+  }
+
+  function clearImage() {
+    fileInputRef.current.value = ''
+    fileInputRef.current.focus()
+    setImage(null)
+    setImageError('')
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!canSubmit || submittingRef.current) return
 
-    // 사진을 고르지 않았으면 서버에 보내지 않는다.
-    if (!image) {
-      showError('image', '사진을 선택해 주세요.')
-      return
-    }
-
-    // 이름이 비었거나 공백뿐이면 보내지 않는다.
-    if (name.trim() === '') {
-      showError('name', '카드 이름을 입력해 주세요.')
-      return
-    }
-
-    // 가격은 0부터 10000까지의 정수만 보낼 수 있다.
-    const price = Number(minimumPrice)
-    if (minimumPrice === '' || !Number.isInteger(price) || price < 0 || price > 10000) {
-      showError('minimumPrice', '장당 최소 가격은 0에서 10000 사이의 정수로 입력해 주세요.')
-      return
-    }
-
-    // 발행량은 1장부터 10장까지의 정수만 보낼 수 있다.
-    const quantity = Number(issuedQuantity)
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-      showError('issuedQuantity', '총 발행량은 1에서 10 사이의 정수로 입력해 주세요.')
-      return
-    }
-
-    // 회원 정보를 아직 못 불러왔으면 보내지 않는다.
-    if (!me) {
-      showError('', '회원 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.')
-      return
-    }
-
-    // 요청을 보내는 시점의 로그인 세션을 기억해 둔다.
     const meQuery = queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true })
     const memberId = me.id
 
-    // 응답이 왔을 때 아직 같은 세션인지 확인한다.
     function isCurrentSession() {
       return queryClient.getQueryCache().find({ queryKey: queryKeys.me, exact: true }) === meQuery
         && queryClient.getQueryData(queryKeys.me)?.id === memberId
     }
 
-    setErrorMessage('')
-    setErrorField('')
+    submittingRef.current = true
+    setSubmitError('')
     setIsLoading(true)
 
     try {
-      // 사진과 글자를 함께 담는 상자를 만듭니다.
       const formData = new FormData()
       formData.append('image', image)
       formData.append('name', name.trim())
@@ -95,163 +132,129 @@ export default function PhotoCardCreateForm() {
       formData.append('issuedQuantity', String(quantity))
       formData.append('description', description)
 
-      // 201 응답에는 발행된 카드와 갤러리 항목이 들어 있다.
       const created = await createPhotoCard(formData, { isCurrentSession })
-
-      // 그 사이 세션이 바뀌었으면 아무것도 하지 않는다.
       if (!isCurrentSession()) return
 
-      // 받은 결과를 바로 보여주고, 갤러리는 백그라운드에서 갱신한다.
-      setResult(created)
+      setResult({ outcome: 'success', card: created.card, quantity: created.inventory.visibleQuantity })
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
     } catch (error) {
-      if (!isCurrentSession()) return
+      if (!isCurrentSession() || error.code === 'AUTH_REQUIRED') return
 
-      // 서버가 저장했는데 응답만 유실됐을 수 있다.
-      // 다시 보내면 카드가 두 장 생기고 월 발행 한도도 한 번 더 깎인다.
       if (isMutationOutcomeUnknown(error)) {
-        setErrorMessage('발행 결과를 확인하지 못했어요. 마이 갤러리에서 카드가 만들어졌는지 확인한 뒤 다시 시도해 주세요.')
-        setIsResultUnknown(true)
+        setResult({
+          outcome: 'unknown',
+          message: '발행 결과를 확인하지 못했어요. 마이 갤러리에서 카드가 만들어졌는지 확인해 주세요.',
+        })
         queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
-        return
+      } else if (error.status === 400 || error.code === 'PHOTO_CARD_MONTHLY_LIMIT_REACHED') {
+        setSubmitError(error.message)
+      } else {
+        setResult({ outcome: 'failure', card: { name: name.trim(), grade }, message: error.message })
       }
-
-      setErrorMessage(error.message)
     } finally {
+      submittingRef.current = false
       setIsLoading(false)
     }
   }
-  function handleRetry() {
-    setIsResultUnknown(false)
-    setErrorMessage('')
-  }
 
-  // 발행에 성공하면 서버가 돌려준 카드와 수량을 바로 보여준다.
-  if (result) {
-    return (
-      <div className={styles.success}>
-        <h2 className={styles.successTitle}>포토카드를 발행했어요</h2>
-        <img className={styles.successImage} src={result.card.imageUrl} alt={result.card.name} />
-        <p className={styles.successName}>{result.card.name}</p>
-        <p className={styles.successMeta}>{result.card.grade} · {result.card.genre}</p>
-        <p className={styles.successCount}>
-          마이 갤러리에 {result.inventory.visibleQuantity}장이 추가되었습니다.
-        </p>
-        <Link href="/my-gallery" className={styles.successLink}>마이 갤러리로 가기</Link>
-      </div>
-    )
-  }
+  if (result) return <PhotoCardCreateResult result={result} onRetry={() => setResult(null)} />
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <label className={styles.field}>
-        <span className={styles.label}>사진</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(event) => setImage(event.target.files[0] ?? null)}
-          aria-invalid={errorField === 'image'}
-          aria-describedby={errorField === 'image' ? 'image-error' : undefined}
-        />
-        <span className={styles.hint}>JPEG · PNG · WebP, 5MB 이하</span>
-      </label>
-      {errorField === 'image' && (
-        <p id="image-error" className={styles.error}>{errorMessage}</p>
-      )}
+    <main className={styles.page}>
+      <header className={styles.heading}>
+        <Link href="/my-gallery" className={styles.backLink} aria-label="마이 갤러리로 돌아가기">
+          <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+        </Link>
+        <h1>포토카드 생성</h1>
+      </header>
+      <form className={styles.form} onSubmit={handleSubmit} onChange={() => submitError && setSubmitError('')} noValidate>
+        <label className={styles.field}>
+          <span className={styles.label}>포토카드 이름</span>
+          <input type="text" value={name} onChange={(event) => setName(event.target.value)} placeholder="포토카드 이름을 입력해 주세요" required />
+        </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>카드 이름</span>
-        <input
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={errorField === 'name'}
-          aria-describedby={errorField === 'name' ? 'name-error' : undefined}
-        />
-      </label>
-      {errorField === 'name' && (
-        <p id="name-error" className={styles.error}>{errorMessage}</p>
-      )}
+        <label className={styles.field}>
+          <span className={styles.label}>등급</span>
+          <select value={grade} onChange={(event) => setGrade(event.target.value)} required>
+            <option value="" disabled>등급을 선택해 주세요</option>
+            {inventoryGrades.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>등급</span>
-        <select value={grade} onChange={(event) => setGrade(event.target.value)}>
-          {grades.map((item) => (
-            <option key={item} value={item}>{item}</option>
-          ))}
-        </select>
-      </label>
+        <label className={styles.field}>
+          <span className={styles.label}>장르</span>
+          <select value={genre} onChange={(event) => setGenre(event.target.value)} required>
+            <option value="" disabled>장르를 선택해 주세요</option>
+            {inventoryGenres.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>장르</span>
-        <select value={genre} onChange={(event) => setGenre(event.target.value)}>
-          {genres.map((item) => (
-            <option key={item} value={item}>{item}</option>
-          ))}
-        </select>
-      </label>
+        <label className={styles.field}>
+          <span className={styles.label}>장당 최소 가격</span>
+          <input
+            type="number"
+            min="0"
+            max="10000"
+            value={minimumPrice}
+            onChange={(event) => setMinimumPrice(event.target.value)}
+            placeholder="가격을 입력해 주세요"
+            aria-invalid={priceInvalid}
+            aria-describedby={priceInvalid ? 'minimumPrice-error' : undefined}
+            required
+          />
+          {priceInvalid && <span id="minimumPrice-error" className={styles.error}>장당 최소 가격은 0에서 10,000 사이의 정수로 입력해 주세요.</span>}
+        </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>장당 최소 가격</span>
-        <input
-          type="number"
-          min="0"
-          max="10000"
-          value={minimumPrice}
-          onChange={(event) => setMinimumPrice(event.target.value)}
-          aria-invalid={errorField === 'minimumPrice'}
-          aria-describedby={errorField === 'minimumPrice' ? 'minimumPrice-error' : undefined}
-        />
-      </label>
-      {errorField === 'minimumPrice' && (
-        <p id="minimumPrice-error" className={styles.error}>{errorMessage}</p>
-      )}
+        <label className={styles.field}>
+          <span className={styles.label}>총 발행량</span>
+          <input
+            type="number"
+            min="1"
+            max="10"
+            value={issuedQuantity}
+            onChange={(event) => setIssuedQuantity(event.target.value)}
+            placeholder="총 발행량을 입력해 주세요"
+            aria-invalid={quantityInvalid}
+            aria-describedby={quantityInvalid ? 'issuedQuantity-error' : undefined}
+            required
+          />
+          {quantityInvalid && <span id="issuedQuantity-error" className={styles.error}>총 발행량은 1장에서 10장까지 입력할 수 있어요.</span>}
+        </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>총 발행량</span>
-        <input
-          type="number"
-          min="1"
-          max="10"
-          value={issuedQuantity}
-          onChange={(event) => setIssuedQuantity(event.target.value)}
-          aria-invalid={errorField === 'issuedQuantity'}
-          aria-describedby={errorField === 'issuedQuantity' ? 'issuedQuantity-error' : undefined}
-        />
-      </label>
-      {errorField === 'issuedQuantity' && (
-        <p id="issuedQuantity-error" className={styles.error}>{errorMessage}</p>
-      )}
-
-      <label className={styles.field}>
-        <span className={styles.label}>카드 설명</span>
-        <textarea
-          rows={4}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </label>
-
-      {errorMessage && errorField === '' && <p className={styles.error}>{errorMessage}</p>}
-      {isResultUnknown && (
-        <div className={styles.recovery}>
-          <Link
-            href="/my-gallery"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.recoveryLink}
-          >
-            마이 갤러리에서 발행 여부 확인하기
-          </Link>
-          <button type="button" className={styles.recoveryRetry} onClick={handleRetry}>
-            발행되지 않았어요. 다시 시도하기
-          </button>
+        <div className={styles.field}>
+          <span className={styles.label} id={fileId + '-label'}>사진 업로드</span>
+          <div className={styles.upload}>
+            <div className={styles.filename} data-invalid={Boolean(imageError)}>
+              <span data-placeholder={!image} title={image?.name}>{image?.name ?? '사진 업로드'}</span>
+              {image && <button type="button" className={styles.removeFile} aria-label="선택한 사진 제거" onClick={clearImage}>×</button>}
+            </div>
+            <input
+              ref={fileInputRef}
+              id={fileId}
+              className={styles.fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-labelledby={fileId + '-label'}
+              aria-invalid={Boolean(imageError)}
+              aria-describedby={imageError ? fileId + '-error' : fileId + '-hint'}
+              onChange={changeImage}
+            />
+            <label className={styles.chooseFile} htmlFor={fileId}>파일 선택</label>
+          </div>
+          <span className={styles.fileHint} id={fileId + '-hint'}>JPEG · PNG · WebP, 5MB 이하</span>
+          {imageError && <span className={styles.error} id={fileId + '-error'} role="alert">{imageError}</span>}
         </div>
-      )}
 
-      <button type="submit" className={styles.submit} disabled={isLoading || isResultUnknown}>
-        {isLoading ? '발행 중...' : '포토카드 발행하기'}
-      </button>
-    </form>
+        <label className={styles.field}>
+          <span className={styles.label}>포토카드 설명</span>
+          <textarea rows={4} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="카드 설명을 입력해 주세요" />
+        </label>
+
+        {submitError && <p className={styles.error} role="alert">{submitError}</p>}
+        <button type="submit" className={styles.submit} disabled={!canSubmit}>
+          {isLoading ? '생성 중…' : '생성하기'}
+        </button>
+      </form>
+    </main>
   )
 }

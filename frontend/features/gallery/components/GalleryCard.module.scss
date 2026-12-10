@@ -168,3 +168,72 @@
     font-size: clamp(12px, 1.1vw, 16px);
   }
 }
+
+.salePicker {
+  .attributes {
+    flex-wrap: nowrap;
+  }
+
+  .genre,
+  .seller {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .seller {
+    margin-inline-start: auto;
+    max-width: 40%;
+    color: tokens.$color-gray-200;
+    font-weight: tokens.$font-weight-bold;
+    text-decoration: underline;
+  }
+
+  .details dd {
+    font-weight: tokens.$font-weight-bold;
+  }
+}
+
+@media (max-width: tokens.$breakpoint-tablet - 1px) {
+  .salePicker,
+  .gallery {
+    .name {
+      font-size: 14px;
+    }
+
+    .details {
+      gap: 4px;
+      margin-top: 8px;
+      padding-top: 8px;
+    }
+
+    .brand {
+      display: none;
+    }
+  }
+
+  .tradeReview {
+    padding: 20px;
+
+    .name {
+      margin-top: 18px;
+      font-size: 20px;
+    }
+
+    .attributes,
+    .details {
+      font-size: 14px;
+    }
+
+    .details {
+      margin-top: 16px;
+      padding-top: 16px;
+    }
+
+    .brand {
+      display: block;
+      margin-top: 36px;
+      font-size: 16px;
+    }
+  }
+}

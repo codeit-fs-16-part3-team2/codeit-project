@@ -1,136 +1,393 @@
 @use '../../../shared/styles/tokens';
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 520px;
+$create-tablet: 744px;
+
+.page {
+  width: calc(100% - 2 * #{tokens.$list-gutter-mobile});
+  max-width: tokens.$list-max-width;
   margin-inline: auto;
-  padding: 24px tokens.$auth-form-gutter-mobile;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  min-height: 56px;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-family: tokens.$font-family-heading;
+    font-size: 20px;
+    letter-spacing: tokens.$letter-spacing-heading;
+  }
+}
+
+.backLink {
+  display: grid;
+  min-height: 44px;
+  align-items: center;
+  justify-items: start;
+}
+
+.form {
+  --create-control-height: 55px;
+
+  display: grid;
+  gap: 32px;
+  width: 100%;
+  margin: 20px auto 0;
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: tokens.$auth-label-gap;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+
+  :is(input:not([type='file']), select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--create-control-height);
+    padding: 12px 18px;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 2px;
+    background: tokens.$color-black;
+    color: tokens.$color-white;
+    font: inherit;
+    font-size: 14px;
+
+    &[aria-invalid='true'] {
+      border-color: tokens.$color-red;
+    }
+
+    &::placeholder {
+      color: tokens.$color-gray-300;
+      opacity: 1;
+    }
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+    }
+  }
+
+  select {
+    appearance: none;
+    padding-right: 42px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, tokens.$color-gray-200 50%),
+      linear-gradient(135deg, tokens.$color-gray-200 50%, transparent 50%);
+    background-position: right 22px center, right 17px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+
+    &:invalid {
+      color: tokens.$color-gray-300;
+    }
+
+    option {
+      background: tokens.$color-black;
+      color: tokens.$color-white;
+    }
+  }
+
+  textarea {
+    min-height: 140px;
+    resize: vertical;
+  }
 }
 
 .label {
-  color: tokens.$color-gray-200;
-  font-size: 14px;
+  color: tokens.$color-white;
   font-weight: tokens.$font-weight-bold;
 }
 
-.field input,
-.field select,
-.field textarea {
+.upload {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.filename,
+.chooseFile,
+.submit {
   box-sizing: border-box;
-  padding: 12px;
-  border: 1px solid tokens.$color-gray-400;
-  border-radius: 4px;
-  background-color: tokens.$color-black;
-  color: tokens.$color-white;
-  font-family: inherit;
+  min-height: var(--create-control-height);
+  border-radius: 2px;
+}
+
+.filename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid tokens.$color-gray-300;
   font-size: 14px;
+
+  &[data-invalid='true'] {
+    border-color: tokens.$color-red;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-placeholder='true'] {
+    color: tokens.$color-gray-300;
+  }
+}
+
+.removeFile {
+  flex-shrink: 0;
+  width: 32px;
+  height: 36px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-gray-200;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.chooseFile {
+  display: grid;
+  min-width: 106px;
+  padding: 0 12px;
+  place-items: center;
+  border: 1px solid tokens.$color-main;
+  color: tokens.$color-main;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-bold;
+  cursor: pointer;
+}
+
+.fileHint,
+.error {
+  margin: 0;
+  color: tokens.$color-gray-300;
+  font-size: 12px;
 }
 
 .error {
-  margin: 0;
   color: tokens.$color-red;
-  font-size: 14px;
 }
 
 .submit {
-  padding: 14px;
-  border: none;
-  border-radius: 4px;
-  background-color: tokens.$color-main;
+  padding: 0 16px;
+  border: 0;
+  background: tokens.$color-main;
   color: tokens.$color-black;
-  font-family: inherit;
-  font-size: 16px;
+  font: inherit;
   font-weight: tokens.$font-weight-bold;
   cursor: pointer;
+
+  &:disabled {
+    background: tokens.$color-gray-400;
+    color: tokens.$color-gray-300;
+    cursor: not-allowed;
+  }
 }
 
-.submit:disabled {
-  opacity: 0.5;
-  cursor: default;
+.result {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding: 64px 20px 96px;
+  place-items: center;
 }
 
-.hint {
-  font-size: 12px;
-  color: tokens.$color-gray-300;
+.resultBack {
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+
+  img {
+    display: block;
+  }
+}
+
+.resultContent {
+  width: min(100%, 560px);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-family: tokens.$font-family-heading;
+    font-size: 28px;
+    line-height: 1.2;
+
+    &:focus {
+      outline: none;
+    }
+  }
 }
 
 .success {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-  padding: 24px tokens.$auth-form-gutter-mobile;
-}
-
-.successTitle {
-  margin: 0;
-  color: tokens.$color-white;
-  font-size: 20px;
-}
-
-.successImage {
-  display: block;
-  width: 100%;
-  border-radius: 4px;
-}
-
-.successName {
-  margin: 0;
-  color: tokens.$color-white;
-  font-size: 16px;
-  font-weight: tokens.$font-weight-bold;
-}
-
-.successMeta,
-.successCount {
-  margin: 0;
-  color: tokens.$color-gray-300;
-  font-size: 14px;
-}
-
-.successLink {
-  padding: 14px;
-  border-radius: 4px;
-  background-color: tokens.$color-main;
-  color: tokens.$color-black;
-  font-size: 16px;
-  font-weight: tokens.$font-weight-bold;
-  text-align: center;
-  text-decoration: none;
-}
-
-.recovery {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.recoveryLink {
   color: tokens.$color-main;
-  font-size: 14px;
-  text-decoration: underline;
 }
 
-.recoveryRetry {
-  padding: 12px;
-  border: 1px solid tokens.$color-gray-400;
-  border-radius: 4px;
-  background-color: transparent;
-  color: tokens.$color-white;
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
+.failure,
+.resultNote {
+  color: tokens.$color-gray-300;
+}
+
+.resultMessage {
+  margin: 24px 0 0;
+  font-weight: tokens.$font-weight-bold;
+  overflow-wrap: anywhere;
+}
+
+.resultNote {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.resultActions {
+  display: grid;
+  width: min(100%, 226px);
+  gap: 12px;
+  margin: 32px auto 0;
+
+  :is(a, button) {
+    display: grid;
+    box-sizing: border-box;
+    min-height: 55px;
+    padding: 8px 12px;
+    place-items: center;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 2px;
+    background: transparent;
+    color: tokens.$color-white;
+    font: inherit;
+    font-weight: tokens.$font-weight-bold;
+    text-decoration: none;
+    cursor: pointer;
+  }
+}
+
+.page :is(a, input, select, textarea, button):focus-visible,
+.result :is(a, button):focus-visible,
+.fileInput:focus-visible + .chooseFile {
+  outline: 2px solid tokens.$color-white;
+  outline-offset: 3px;
+}
+
+@media (max-width: $create-tablet - 1px) {
+  :global(body):has(.page, .result) :global(.member-header) {
+    display: none;
+  }
+}
+
+@media (min-width: $create-tablet) {
+  .page {
+    width: calc(100% - 2 * #{tokens.$list-gutter-tablet});
+    padding-block: 40px 60px;
+  }
+
+  .heading {
+    display: block;
+    min-height: 0;
+    padding-bottom: 20px;
+    border-bottom: 2px solid tokens.$color-gray-200;
+    text-align: left;
+
+    h1 {
+      font-size: 48px;
+    }
+  }
+
+  .backLink {
+    display: none;
+  }
+
+  .form {
+    gap: 64px;
+    max-width: tokens.$auth-form-width-tablet;
+    margin-top: 80px;
+  }
+
+  .chooseFile {
+    min-width: 120px;
+  }
+
+  .result {
+    min-height: calc(100svh - 80px);
+    padding-bottom: 134px;
+  }
+
+  .resultBack {
+    top: max(8px, calc(50% - 235px));
+    right: max(20px, calc(50% - 300px));
+    left: auto;
+  }
+
+  .resultContent h1 {
+    font-size: 32px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .page {
+    padding-block: 60px 175px;
+  }
+
+  .heading h1 {
+    font-size: 56px;
+  }
+
+  .form {
+    --create-control-height: 60px;
+
+    gap: 64px;
+    max-width: tokens.$auth-form-width-desktop;
+  }
+
+  .label,
+  .submit {
+    font-size: 20px;
+  }
+
+  .field textarea {
+    min-height: 180px;
+  }
+
+  .resultBack {
+    top: max(8px, calc(50% - 250px));
+    right: max(24px, calc(50% - 464px));
+  }
+
+  .resultContent h1 {
+    font-size: 40px;
+  }
+
+  .resultActions {
+    width: min(100%, 440px);
+
+    :is(a, button) {
+      min-height: 60px;
+    }
+  }
 }

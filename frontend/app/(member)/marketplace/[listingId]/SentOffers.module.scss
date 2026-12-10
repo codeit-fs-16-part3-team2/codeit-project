@@ -6,18 +6,23 @@
   box-sizing: border-box;
   min-height: 48px;
   padding: 8px 12px;
-  border: 1px solid tokens.$color-gray-400;
+  border: 1px solid tokens.$color-gray-300;
   border-radius: 2px;
   background: transparent;
   color: tokens.$color-white;
   font: inherit;
   font-weight: tokens.$font-weight-bold;
   cursor: pointer;
-}
 
-.secondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 3px;
+  }
 }
 
 .propose,
@@ -29,159 +34,205 @@
 
 .propose {
   width: 100%;
-  margin-top: 24px;
+  min-height: 55px;
+  margin-top: 36px;
 
   @media (min-width: 744px) {
     grid-area: 1 / 2;
+    min-height: 60px;
     margin-top: 0;
   }
 }
 
-.picker {
-  box-sizing: border-box;
-  position: fixed;
-  inset: auto 0 0;
-  width: 100%;
-  max-width: none;
-  max-height: calc(100dvh - 28px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: tokens.$color-gray-500;
-  color: tokens.$color-white;
-  overscroll-behavior: contain;
-
-  &::backdrop {
-    background: rgba(0, 0, 0, 0.8);
-  }
-
-  @media (min-width: tokens.$breakpoint-tablet) {
-    width: min(100%, 760px);
-    margin-inline: auto;
-  }
-
-  @media (min-width: tokens.$breakpoint-desktop) {
-    inset: 0;
-    width: min(920px, calc(100% - 48px));
-    max-height: calc(100dvh - 48px);
-    margin: auto;
-  }
+.picker .pickerBody {
+  flex: 1;
+  padding-top: 0;
 }
 
-.panel {
-  position: relative;
-  padding: 24px 15px 32px;
-
-  h2 {
-    margin: 12px 0 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid tokens.$color-gray-200;
-    font-size: 22px;
-    overflow-wrap: anywhere;
-  }
-
-  @media (min-width: tokens.$breakpoint-tablet) {
-    padding: 32px 40px 46px;
-
-    h2 {
-      font-size: 28px;
-    }
-  }
+.picker .pickerToolbar {
+  margin-inline: 0;
 }
 
-.context {
-  margin: 0 48px 0 0;
-  color: tokens.$color-gray-300;
-  font-weight: tokens.$font-weight-bold;
+.picker .pickerGrid {
+  margin-top: 18px;
 }
 
-.filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px;
-
-  input,
-  select {
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 8px;
-    border: 1px solid tokens.$color-gray-400;
-    border-radius: 2px;
-    background: tokens.$color-gray-500;
-    color: tokens.$color-white;
-    font: inherit;
-  }
-
-  @media (min-width: tokens.$breakpoint-tablet) {
-    grid-template-columns: minmax(0, 250px) auto auto;
-    justify-content: start;
-    gap: 14px;
-  }
+.pickerHeader h2:focus {
+  outline: none;
 }
 
-.pickerGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-
-  @media (min-width: tokens.$breakpoint-tablet) {
-    gap: 20px;
-    margin-top: 24px;
-  }
+.reviewNavigation {
+  display: none;
 }
 
-.cardChoice {
-  display: grid;
-  width: 100%;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid tokens.$color-gray-400;
-  background: transparent;
-  color: tokens.$color-white;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    border-color: tokens.$color-main;
-  }
-
-  @media (min-width: tokens.$breakpoint-tablet) {
-    padding: 18px;
-  }
-}
-
-.cardName {
-  overflow-wrap: anywhere;
-}
-
-.cardCount {
-  margin: auto 0 0;
-  padding-top: 8px;
-  border-top: 1px solid tokens.$color-gray-400;
-  color: tokens.$color-gray-300;
-  font-size: 14px;
+.picker.reviewDialog .pickerBody {
+  padding-top: 24px;
 }
 
 .review {
   display: grid;
-  gap: 24px;
+  gap: 48px;
+  align-items: start;
+}
 
-  @media (min-width: tokens.$breakpoint-tablet) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.reviewSummary {
+  display: grid;
+  min-width: 0;
+  gap: 24px;
+  align-content: start;
+
+  > p {
+    margin: 0;
+  }
+
+  > p:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid tokens.$color-gray-400;
   }
 }
 
 .reviewActions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-self: start;
   gap: 12px;
+
+  button {
+    min-height: 55px;
+  }
+}
+
+.sentSection {
+  margin-top: 100px;
+
+  > h2 {
+    border-bottom-width: 2px;
+  }
+}
+
+.sentSection .sentGrid {
+  margin-top: 32px;
+}
+
+.sentCard {
+  border: 1px solid rgba(tokens.$color-gray-400, 0.4);
+
+  .secondary {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+}
+
+.cardCount {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid tokens.$color-gray-400;
+  color: tokens.$color-gray-300;
+  font-size: 14px;
 }
 
 .resultLink {
   margin-top: 24px;
+}
+
+@media (max-width: tokens.$breakpoint-tablet - 1px) {
+  .picker.reviewDialog {
+    inset: 0;
+    height: 100dvh;
+    background-color: tokens.$color-black;
+  }
+
+  .reviewDialog .pickerHeader {
+    padding-top: 12px;
+
+    &::before {
+      display: none;
+    }
+
+    h2 {
+      padding: 0 0 8px;
+      border-bottom: 2px solid tokens.$color-gray-200;
+    }
+  }
+
+  .reviewDialog .pickerClose,
+  .reviewDialog .pickerContext {
+    display: none;
+  }
+
+  .reviewNavigation {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    min-height: 56px;
+    padding: env(safe-area-inset-top, 0px) 52px 0;
+    place-items: center;
+    font-weight: tokens.$font-weight-bold;
+    text-align: center;
+
+    button {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      display: grid;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .picker .pickerGrid {
+    margin-top: 36px;
+  }
+
+  .picker.reviewDialog {
+    height: min(780px, calc(100dvh - 56px));
+
+    .pickerBody {
+      padding-top: 36px;
+    }
+  }
+
+  .review {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .sentSection .sentGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 40px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .picker.reviewDialog {
+    height: min(900px, calc(100dvh - 80px));
+  }
+
+  .review,
+  .reviewActions {
+    gap: 24px;
+  }
+
+  .reviewActions button {
+    min-height: 60px;
+  }
+
+  .sentSection .sentGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 80px;
+    margin-top: 60px;
+  }
+
+  .sentGrid .sentCard {
+    padding: clamp(20px, 2.6vw, 40px);
+  }
 }

@@ -1,20 +1,25 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useState } from 'react'
-import SearchBar from '../../../shared/components/SearchBar'
+import { useMe } from '@/features/auth/hooks/useMe'
+import ListToolbar from '../../../shared/components/ListToolbar'
+import ListFilters from '../../../shared/components/ListFilters'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useInventory } from '../hooks/useInventory'
 import { inventoryGrades, inventoryGenres, inventorySortOptions, readInventoryOptions } from '../constants/inventoryOptions'
 import GalleryCard from './GalleryCard'
 import styles from './GalleryView.module.scss'
 
+const filterGroups = [
+  { key: 'grade', label: '등급', options: inventoryGrades.map((value) => ({ value, label: value })) },
+  { key: 'genre', label: '장르', options: inventoryGenres.map((value) => ({ value, label: value })) },
+]
+
 // 보유 카드 목록과 카드 발행·판매 등록 진입 링크를 보여준다.
 export default function GalleryView() {
+  const { me } = useMe()
   const { searchInputProps, searchQuery, searchParams, updateSearchParams, isSearchPending } = useUrlSearch({ resetPageOnSearch: true })
   const { grade, genre, sort } = readInventoryOptions(searchParams)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const filtersId = useId()
   const pageValue = searchParams.get('page')
   const parsedPage = Number(pageValue)
   const page = /^\d+$/.test(pageValue ?? '') && Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1
@@ -35,27 +40,26 @@ export default function GalleryView() {
     updateSearchParams({ page: nextPage === 1 ? null : nextPage })
   }
 
-  function handleFilterChange(name, value) {
-    updateSearchParams({ [name]: value || null, page: null })
+  function handleFilterChange(nextFilters) {
+    updateSearchParams({ grade: nextFilters.grade || null, genre: nextFilters.genre || null, page: null })
   }
 
-  function handleSortChange(event) {
-    updateSearchParams({ sort: event.target.value, page: null })
-  }
-
-  function clearFilters() {
-    updateSearchParams({ grade: null, genre: null, page: null })
+  function handleSortChange(nextSort) {
+    updateSearchParams({ sort: nextSort, page: null })
   }
 
   return (
     <main className={styles.page}>
       <div className={styles.heading}>
+        <Link href="/marketplace" aria-label="마켓플레이스로 돌아가기" className={styles.backLink}>
+          <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+        </Link>
         <h1 className={styles.title}>마이갤러리</h1>
         <Link href="/marketplace/sell" className={styles.sellAction}>나의 포토카드 판매하기</Link>
         <Link href="/my-gallery/create" className={styles.primaryAction}>포토카드 생성하기</Link>
       </div>
       <section className={styles.summary} aria-label="보유 포토카드 현황">
-        <p>보유한 포토카드{data && <span className={styles.total}> ({data.totalItems.toLocaleString('ko-KR')}종)</span>}</p>
+        <p>{me?.nickname ? `${me.nickname}님이 보유한 포토카드` : '보유한 포토카드'}{data && <span className={styles.total}> ({data.totalItems.toLocaleString('ko-KR')}종)</span>}</p>
         <ul className={styles.grades} aria-label="포토카드 등급 안내">
           <li className={styles.common}>COMMON</li>
           <li className={styles.rare}>RARE</li>
@@ -63,48 +67,18 @@ export default function GalleryView() {
           <li className={styles.legendary}>LEGENDARY</li>
         </ul>
       </section>
-      <div className={styles.toolbar} aria-label="보유 목록 탐색">
-        <SearchBar
-          label="보유 포토카드 검색"
-          className={styles.search}
-          {...searchInputProps}
-        />
-        <div className={styles.filterControls}>
-          <button
-            type="button"
-            className={`${styles.mobileFilter} ${grade || genre ? styles.activeFilter : ''}`}
-            aria-label={`보유 카드 필터 ${filtersOpen ? '닫기' : '열기'}${grade || genre ? ', 필터 적용 중' : ''}`}
-            aria-expanded={filtersOpen}
-            aria-controls={filtersId}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M8 15v6" /></svg>
-          </button>
-          <div id={filtersId} className={`${styles.filters} ${filtersOpen ? styles.filtersOpen : ''}`}>
-            <label className={grade ? styles.activeFilter : ''}>
-              <span className={styles.srOnly}>보유 카드 등급 필터</span>
-              <select value={grade ?? ''} onChange={(event) => handleFilterChange('grade', event.target.value)}>
-                <option value="">등급 전체</option>
-                {inventoryGrades.map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-            <label className={genre ? styles.activeFilter : ''}>
-              <span className={styles.srOnly}>보유 카드 장르 필터</span>
-              <select value={genre ?? ''} onChange={(event) => handleFilterChange('genre', event.target.value)}>
-                <option value="">장르 전체</option>
-                {inventoryGenres.map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-            {(grade || genre) && <button type="button" className={styles.filterClear} onClick={clearFilters}>필터 해제</button>}
-          </div>
-        </div>
-        <label className={styles.sort}>
-          <span className={styles.srOnly}>보유 카드 정렬</span>
-          <select value={sort} onChange={handleSortChange}>
-            {inventorySortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      </div>
+      <ListToolbar
+        label="보유 목록 탐색"
+        searchLabel="보유 포토카드 검색"
+        searchInputProps={searchInputProps}
+        sortLabel="보유 카드 정렬"
+        sort={sort}
+        sortOptions={inventorySortOptions}
+        onSortChange={handleSortChange}
+        filterFirstOnMobile
+      >
+        <ListFilters groups={filterGroups} values={{ grade, genre }} onChange={handleFilterChange} />
+      </ListToolbar>
       <section aria-label="보유 포토카드 목록" aria-busy={isFetching || isSearchPending}>
         {isPending ? (
           <p className={styles.state} role="status">보유 카드를 불러오고 있어요.</p>
@@ -141,7 +115,7 @@ export default function GalleryView() {
               <ul className={styles.grid}>
                 {data.items.map((item, index) => (
                   <li key={item.inventoryId}>
-                    <GalleryCard item={item} imageLoading={index === 0 ? 'eager' : 'lazy'} />
+                    <GalleryCard item={item} variant="gallery" imageLoading={index === 0 ? 'eager' : 'lazy'} />
                   </li>
                 ))}
               </ul>

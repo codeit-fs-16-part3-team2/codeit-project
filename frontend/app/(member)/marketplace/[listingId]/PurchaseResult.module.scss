@@ -108,8 +108,10 @@
 }
 
 .summary {
-  margin: 10px 0 24px;
+  margin: 12px auto 24px;
   font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .link {
@@ -124,6 +126,8 @@
   background: transparent;
   color: tokens.$color-white;
   font: inherit;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1.4;
   text-decoration: none;
   cursor: pointer;
 
@@ -131,4 +135,10 @@
     width: min(100%, 440px);
     min-height: 60px;
   }
+}
+
+.back:focus-visible,
+.link:focus-visible {
+  outline: 2px solid tokens.$color-main;
+  outline-offset: 4px;
 }

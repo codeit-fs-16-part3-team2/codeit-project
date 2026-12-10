@@ -1,0 +1,334 @@
+@use '../styles/tokens';
+
+.mobileToggle {
+  display: grid;
+  place-items: center;
+  width: var(--list-filter-toggle-size, 36px);
+  height: var(--list-filter-toggle-size, 36px);
+  padding: 6px;
+  border: 1px solid tokens.$color-gray-300;
+  background: transparent;
+  color: tokens.$color-gray-200;
+  cursor: pointer;
+}
+
+.mobileToggle svg,
+.reset svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.desktopFilters {
+  display: none;
+}
+
+.dialog {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-white;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 55%);
+  }
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  height: min(480px, 82dvh);
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.sheetHeader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  button {
+    position: absolute;
+    top: 6px;
+    right: tokens.$list-gutter-mobile;
+    width: 36px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: tokens.$color-gray-300;
+    font-size: 24px;
+  }
+}
+
+.groups {
+  display: flex;
+  gap: 4px;
+  padding: 0 tokens.$list-gutter-mobile;
+  border-bottom: 1px solid rgba(tokens.$color-gray-400, 0.4);
+
+  button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: tokens.$color-gray-300;
+    font-size: 14px;
+
+    &[aria-pressed='true'] {
+      border-bottom-color: tokens.$color-white;
+      color: tokens.$color-white;
+    }
+  }
+}
+
+.sheetContent {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.options button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 32px;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-gray-200;
+  font-size: 14px;
+  text-align: left;
+
+  &[aria-pressed='true'] {
+    background: tokens.$color-black;
+  }
+
+  &[data-grade='COMMON'] {
+    color: tokens.$color-main;
+  }
+
+  &[data-grade='RARE'] {
+    color: tokens.$color-blue;
+  }
+
+  &[data-grade='SUPER RARE'] {
+    color: tokens.$color-purple;
+  }
+
+  &[data-grade='LEGENDARY'] {
+    color: tokens.$color-pink;
+  }
+}
+
+.sheetDescription,
+.descriptionForm label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 0;
+    background: tokens.$color-black;
+    color: tokens.$color-white;
+    font: inherit;
+  }
+}
+
+.sheetDescription {
+  margin: 16px tokens.$list-gutter-mobile;
+
+  input {
+    font-size: 16px;
+  }
+}
+
+.sheetActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px tokens.$list-gutter-mobile calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.reset {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: tokens.$color-gray-200;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.apply,
+.descriptionForm button {
+  min-height: 40px;
+  border: 0;
+  background: tokens.$color-main;
+  color: tokens.$color-black;
+  cursor: pointer;
+}
+
+.sheet .apply {
+  flex: 1;
+  min-height: 55px;
+  font-size: 14px;
+  font-weight: tokens.$font-weight-bold;
+}
+
+.controls .active {
+  color: tokens.$color-main;
+}
+
+.controls :is(select, summary, input):focus-visible {
+  outline: 2px solid tokens.$color-white;
+  outline-offset: 4px;
+}
+
+.sheet :is(button, input):focus-visible {
+  outline: 2px solid tokens.$color-white;
+  outline-offset: -3px;
+}
+
+.sheet .apply:focus-visible {
+  outline-color: tokens.$color-black;
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .mobileToggle {
+    display: none;
+  }
+
+  .desktopFilters {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 1.9vw, 36px);
+    color: tokens.$color-gray-200;
+    font-size: 14px;
+    font-weight: tokens.$font-weight-bold;
+    white-space: nowrap;
+  }
+
+  .desktopFilter,
+  .description summary {
+    position: relative;
+
+    &::after {
+      position: absolute;
+      top: 50%;
+      right: 2px;
+      border: 3px solid transparent;
+      border-bottom: 0;
+      border-top-color: currentColor;
+      content: '';
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+  }
+
+  .desktopFilter select,
+  .description summary {
+    min-height: 44px;
+    padding: 0 15px 0 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .desktopFilter select {
+    appearance: none;
+    field-sizing: content;
+
+    option {
+      background: tokens.$color-black;
+    }
+  }
+
+  .desktopFilter.active select {
+    color: inherit;
+  }
+
+  .description {
+    position: relative;
+
+    summary {
+      display: flex;
+      align-items: center;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+  }
+
+  .descriptionForm {
+    position: absolute;
+    z-index: 6;
+    top: 100%;
+    right: 0;
+    display: grid;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 260px;
+    padding: 16px;
+    border: 1px solid tokens.$color-gray-400;
+    background: tokens.$color-gray-500;
+    color: tokens.$color-gray-200;
+    font-weight: tokens.$font-weight-regular;
+  }
+
+  .clear {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 28px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: tokens.$color-black;
+    color: tokens.$color-gray-200;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .desktopFilters {
+    font-size: 16px;
+  }
+}

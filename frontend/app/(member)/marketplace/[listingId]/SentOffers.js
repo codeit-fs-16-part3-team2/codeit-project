@@ -1,6 +1,9 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import GalleryCard from '@/features/gallery/components/GalleryCard'
+import SearchBar from '@/shared/components/SearchBar'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
+import pickerStyles from '@/features/marketplace/components/SellCardPicker.module.scss'
 import CardTags from './CardTags'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import detailStyles from './page.module.scss'
@@ -18,22 +21,10 @@ const statusLabels = {
 
 const emptyFilters = { query: '', grade: '', genre: '' }
 
-// 보유 카드나 이미 제안한 카드의 사진, 이름, 등급과 장르를 공통으로 표시한다.
-function OfferCardPreview({ card }) {
-  return (
-    <>
-      <div className={cardStyles.photo}>
-        <Image src={card.imageUrl} alt="" fill sizes="(min-width: 768px) 330px, 50vw" unoptimized />
-      </div>
-      <strong className={styles.cardName}>{card.name}</strong>
-      <CardTags grade={card.grade} genre={card.genre} />
-    </>
-  )
-}
-
 // 카드 이름 검색과 등급·장르 필터로 지금 제안할 수 있는 카드를 보여준다.
-function OfferCardPicker({ candidates, onPick }) {
+function OfferCardPicker({ candidates, onPick, sellerNickname }) {
   const [filters, setFilters] = useState(emptyFilters)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const query = filters.query.trim().toLocaleLowerCase()
   const grades = [...new Set(candidates.map(({ card }) => card.grade))]
   const genres = [...new Set(candidates.map(({ card }) => card.genre))]
@@ -51,28 +42,47 @@ function OfferCardPicker({ candidates, onPick }) {
 
   return (
     <>
-      <div className={styles.filters}>
-        <input
-          type="search"
+      <div className={`${pickerStyles.toolbar} ${styles.pickerToolbar}`} role="group" aria-label="교환할 카드 검색 및 필터">
+        <button
+          type="button"
+          className={pickerStyles.filterToggle}
+          aria-label={filters.grade || filters.genre ? '교환 카드 필터, 적용 중' : '교환 카드 필터'}
+          aria-expanded={filtersOpen}
+          aria-controls="offer-card-filters"
+          data-active={Boolean(filters.grade || filters.genre)}
+          onClick={() => setFiltersOpen((isOpen) => !isOpen)}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M3 6h5m4 0h9M3 12h12m4 0h2M3 18h5m4 0h9M8 3v6m7 0v6M8 15v6" />
+          </svg>
+        </button>
+        <SearchBar
           name="query"
-          aria-label="보유 카드 검색"
-          placeholder="검색"
+          label="보유 카드 검색"
+          className={pickerStyles.search}
           value={filters.query}
           onChange={changeFilter}
+          onFocus={() => setFiltersOpen(false)}
         />
-        <select name="grade" aria-label="등급" value={filters.grade} onChange={changeFilter}>
-          <option value="">등급</option>
-          {grades.map((grade) => <option key={grade}>{grade}</option>)}
-        </select>
-        <select name="genre" aria-label="장르" value={filters.genre} onChange={changeFilter}>
-          <option value="">장르</option>
-          {genres.map((genre) => <option key={genre}>{genre}</option>)}
-        </select>
+        <div id="offer-card-filters" className={pickerStyles.filters} data-open={filtersOpen}>
+          {[
+            { name: 'grade', label: '등급', options: grades },
+            { name: 'genre', label: '장르', options: genres },
+          ].map(({ name, label, options }) => (
+            <label key={name} className={pickerStyles.filter}>
+              <select name={name} aria-label={label} value={filters[name]} onChange={changeFilter}>
+                <option value="">{label}</option>
+                {options.map((value) => <option key={value}>{value}</option>)}
+              </select>
+              <span className={pickerStyles.chevron} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
       </div>
       {matching.length === 0 ? <p>선택할 수 있는 포토카드가 없어요.</p> : (
-        <ul className={styles.pickerGrid}>
+        <ul className={`${pickerStyles.options} ${styles.pickerGrid}`}>
           {matching.map((item) => (
-            <OfferCardChoice key={item.inventoryId} item={item} onPick={onPick} />
+            <OfferCardChoice key={item.inventoryId} item={item} onPick={onPick} sellerNickname={sellerNickname} />
           ))}
         </ul>
       )}
@@ -81,24 +91,24 @@ function OfferCardPicker({ candidates, onPick }) {
 }
 
 // 보유 카드 한 장을 다음 확인 단계에서 볼 수 있도록 선택한다.
-function OfferCardChoice({ item, onPick }) {
+function OfferCardChoice({ item, onPick, sellerNickname }) {
   // 누른 보유 카드를 선택한 카드로 전달한다.
   function chooseCard() {
     onPick(item)
   }
 
   return (
-    <li>
-      <button type="button" className={styles.cardChoice} onClick={chooseCard}>
-        <OfferCardPreview card={item.card} />
-        <span className={styles.cardCount}>교환 가능 {item.availableQuantity}장</span>
-      </button>
+    <li className={pickerStyles.option}>
+      <GalleryCard item={item} variant="salePicker" showAvailableQuantity sellerNickname={sellerNickname} />
+      <button type="button" aria-label={`${item.card.name}, 교환 가능 ${item.availableQuantity}장`} onClick={chooseCard} />
     </li>
   )
 }
 
 // 보낸 제안을 사진 카드로 표시하고 대기 중이면 취소 확인을 열 수 있게 한다.
 function SentOfferCard({ offer, onChooseCancel, cancelDisabled, hasLoadError }) {
+  const { offeredCard: card, proposerNickname } = offer
+  const [failedImage, setFailedImage] = useState(null)
   const statusLabel = offer.status === 'PENDING' && hasLoadError
     ? '현재 상태 확인 필요'
     : statusLabels[offer.status]
@@ -108,8 +118,19 @@ function SentOfferCard({ offer, onChooseCancel, cancelDisabled, hasLoadError }) 
   }
 
   return (
-    <li className={cardStyles.card}>
-      <OfferCardPreview card={offer.offeredCard} />
+    <li className={`${cardStyles.card} ${styles.sentCard}`}>
+      <div className={cardStyles.photo}>
+        {failedImage === card.imageUrl ? (
+          <span className={detailStyles.imageFallback}>사진을 불러오지 못했어요.</span>
+        ) : (
+          <Image src={card.imageUrl} alt="" fill sizes="(min-width: 1024px) 360px, 50vw" unoptimized onError={() => setFailedImage(card.imageUrl)} />
+        )}
+      </div>
+      <h3>{card.name}</h3>
+      <div className={cardStyles.metadata}>
+        <CardTags grade={card.grade} genre={card.genre} />
+        {proposerNickname && <span className={cardStyles.proposer}>{proposerNickname}</span>}
+      </div>
       <p className={styles.cardCount}>{statusLabel}</p>
       {offer.status === 'PENDING' && (
         <button type="button" className={styles.secondary} onClick={openCancel} disabled={cancelDisabled}>취소하기</button>
@@ -121,6 +142,7 @@ function SentOfferCard({ offer, onChooseCancel, cancelDisabled, hasLoadError }) 
 // 교환 희망 정보, 카드 선택과 최종 확인, 내가 제안한 카드 목록을 같은 상세에서 보여준다.
 export default function SentOffers({
   listing,
+  memberNickname,
   offers,
   offersLoading,
   offersFetching,
@@ -138,6 +160,7 @@ export default function SentOffers({
   const pickerRef = useRef(null)
   const cancelRef = useRef(null)
   const pickerTitleRef = useRef(null)
+  const pickerBodyRef = useRef(null)
   const submittingRef = useRef(false)
   const canceledOfferIdsRef = useRef(new Set())
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -166,7 +189,10 @@ export default function SentOffers({
 
   // 선택 단계가 바뀌면 제목으로 초점을 옮겨 현재 화면을 바로 읽을 수 있게 한다.
   useEffect(() => {
-    if (pickerOpen) pickerTitleRef.current?.focus()
+    if (!pickerOpen) return
+
+    pickerTitleRef.current?.focus({ preventScroll: true })
+    if (selectedCard && pickerBodyRef.current) pickerBodyRef.current.scrollTop = 0
   }, [pickerOpen, selectedCard])
 
   // 제안에 쓸 보유 카드를 고르는 화면을 연다.
@@ -324,7 +350,7 @@ export default function SentOffers({
         </section>
       )}
 
-      <section className={cardStyles.section} aria-labelledby="sent-offers-title">
+      <section className={`${cardStyles.section} ${styles.sentSection}`} aria-labelledby="sent-offers-title">
         <h2 id="sent-offers-title">내가 제시한 교환 목록</h2>
         {notice && <p role="status">{notice}</p>}
         {offersLoading && <p role="status">보낸 교환 제안을 불러오고 있어요.</p>}
@@ -336,7 +362,7 @@ export default function SentOffers({
         )}
         {!offersLoading && !offersError && offers.length === 0 && <p>보낸 교환 제안이 없어요.</p>}
         {offers.length > 0 && (
-          <ul className={cardStyles.grid}>
+          <ul className={`${cardStyles.grid} ${styles.sentGrid}`}>
             {visibleOffers.map((offer) => (
               <SentOfferCard
                 key={offer.id}
@@ -351,19 +377,29 @@ export default function SentOffers({
       </section>
 
       {canPropose && (
-        <dialog ref={pickerRef} className={styles.picker} aria-labelledby="offer-picker-title" onClose={resetPicker} onCancel={handleDialogCancel}>
-          <div className={styles.panel}>
+        <dialog ref={pickerRef} className={`${pickerStyles.dialog} ${styles.picker} ${selectedCard ? styles.reviewDialog : ''}`} aria-labelledby="offer-picker-title" onClose={resetPicker} onCancel={handleDialogCancel}>
+          {selectedCard && (
+            <div className={styles.reviewNavigation}>
+              <button type="button" aria-label="교환 카드 선택으로 돌아가기" onClick={returnToPicker} disabled={isSubmitting}>
+                <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+              </button>
+              <span>포토카드 교환하기</span>
+            </div>
+          )}
+          <header className={`${pickerStyles.dialogHeader} ${styles.pickerHeader}`}>
             <button
-              className={confirmationStyles.close}
+              className={`${pickerStyles.closeButton} ${styles.pickerClose}`}
               type="button"
               aria-label="교환 카드 선택 닫기"
               disabled={isSubmitting}
               onClick={closePicker}
             >
-              <img src="/marketplace/purchase-close.svg" alt="" />
+              <img src="/marketplace/purchase-close.svg" width="28" height="28" alt="" />
             </button>
-            <p className={styles.context}>{selectedCard ? '포토카드 교환하기' : '마이갤러리'}</p>
-            <h2 id="offer-picker-title" ref={pickerTitleRef} tabIndex={-1}>{selectedCard ? selectedCard.card.name : '포토카드 교환하기'}</h2>
+            <p className={`${pickerStyles.breadcrumb} ${styles.pickerContext}`}>{selectedCard ? '포토카드 교환하기' : '마이갤러리'}</p>
+            <h2 id="offer-picker-title" className={pickerStyles.title} ref={pickerTitleRef} tabIndex={-1}>{selectedCard ? selectedCard.card.name : '포토카드 교환하기'}</h2>
+          </header>
+          <div ref={pickerBodyRef} className={`${pickerStyles.dialogBody} ${styles.pickerBody}`}>
             {pickerOpen && (
               <div hidden={Boolean(selectedCard)}>
                 {inventoryLoading && <p role="status">보유 카드를 불러오고 있어요.</p>}
@@ -373,19 +409,19 @@ export default function SentOffers({
                     <button type="button" className={styles.secondary} onClick={onRetryInventory}>다시 불러오기</button>
                   </div>
                 )}
-                {!inventoryLoading && !inventoryError && <OfferCardPicker candidates={candidates} onPick={pickCard} />}
+                {!inventoryLoading && !inventoryError && <OfferCardPicker candidates={candidates} onPick={pickCard} sellerNickname={memberNickname} />}
               </div>
             )}
             {selectedCard && (
               <div className={styles.review}>
-                <div className={cardStyles.card}>
-                  <OfferCardPreview card={selectedCard.card} />
-                  <span className={styles.cardCount}>교환 수량 1장</span>
-                </div>
-                {proposalError && <p role="alert">{proposalError}</p>}
-                <div className={styles.reviewActions}>
-                  <button type="button" className={styles.secondary} onClick={returnToPicker} disabled={isSubmitting}>취소하기</button>
-                  <button type="button" className={styles.primary} onClick={confirmProposal} disabled={isSubmitting}>{isSubmitting ? '제안 보내는 중…' : '교환하기'}</button>
+                <GalleryCard item={selectedCard} variant="tradeReview" showAvailableQuantity sellerNickname={memberNickname} />
+                <div className={styles.reviewSummary}>
+                  <p>교환 수량 <strong>1장</strong></p>
+                  {proposalError && <p role="alert">{proposalError}</p>}
+                  <div className={styles.reviewActions}>
+                    <button type="button" className={styles.secondary} onClick={returnToPicker} disabled={isSubmitting}>취소하기</button>
+                    <button type="button" className={styles.primary} onClick={confirmProposal} disabled={isSubmitting}>{isSubmitting ? '제안 보내는 중…' : '교환하기'}</button>
+                  </div>
                 </div>
               </div>
             )}
@@ -395,7 +431,7 @@ export default function SentOffers({
 
       <dialog
         ref={cancelRef}
-        className={confirmationStyles.dialog}
+        className={`${confirmationStyles.dialog} ${confirmationStyles.buyerDialog}`}
         aria-labelledby="offer-cancel-title"
         aria-describedby="offer-cancel-description"
         onClose={resetCancel}

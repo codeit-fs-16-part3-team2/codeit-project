@@ -1,9 +1,11 @@
 @use '../../../shared/styles/tokens';
 
 .form {
+  --sale-field-height: 45px;
+
   display: grid;
-  gap: 20px;
-  font-size: 14px;
+  gap: 24px;
+  font-size: 16px;
 
   input,
   select,
@@ -21,8 +23,8 @@
   select,
   textarea {
     width: 100%;
-    min-height: 44px;
-    padding: 10px 12px;
+    min-height: 55px;
+    padding: 10px 18px;
   }
 
   select option {
@@ -31,7 +33,7 @@
   }
 
   textarea {
-    min-height: 112px;
+    min-height: 140px;
     resize: vertical;
   }
 
@@ -65,8 +67,8 @@
 
 .cardTitle {
   margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid tokens.$color-gray-200;
+  padding-bottom: 8px;
+  border-bottom: 2px solid tokens.$color-gray-200;
   font-family: tokens.$font-family-heading;
   font-size: 24px;
   overflow-wrap: anywhere;
@@ -106,7 +108,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 12px;
-  padding-bottom: 18px;
+  margin-bottom: 12px;
+  padding-bottom: 26px;
   border-bottom: 1px solid tokens.$color-gray-400;
   color: tokens.$color-gray-200;
 }
@@ -142,7 +145,14 @@
 }
 
 .field {
-  gap: 6px;
+  gap: 8px;
+  font-weight: tokens.$font-weight-bold;
+
+  select,
+  textarea {
+    font-size: 14px;
+    font-weight: tokens.$font-weight-regular;
+  }
 }
 
 .selectField {
@@ -160,7 +170,7 @@
   &::after {
     position: absolute;
     right: 16px;
-    bottom: 20px;
+    bottom: 25px;
     border-top: 4px solid tokens.$color-white;
     border-inline: 3px solid transparent;
     pointer-events: none;
@@ -170,7 +180,7 @@
 
 .saleField {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
   gap: 6px 10px;
 
@@ -199,6 +209,7 @@
   button,
   input {
     min-width: 0;
+    min-height: calc(var(--sale-field-height) - 2px);
     padding: 0;
     border: 0;
   }
@@ -225,7 +236,9 @@
   position: relative;
 
   input {
+    min-height: var(--sale-field-height);
     padding-right: 30px;
+    font-size: 14px;
   }
 
   span {
@@ -239,27 +252,34 @@
 
 .exchange {
   display: grid;
-  gap: 20px;
+  gap: 30px;
   min-width: 0;
-  margin: 36px 0 0;
+  margin: 84px 0 0;
   padding: 0;
   border: 0;
 
   legend {
     box-sizing: border-box;
     width: 100%;
-    margin-bottom: 20px;
-    padding: 0 0 12px;
-    border-bottom: 1px solid tokens.$color-gray-200;
-    font-size: 18px;
+    margin-bottom: 40px;
+    padding: 0 0 8px;
+    border-bottom: 2px solid tokens.$color-gray-200;
+    font-size: 22px;
     font-weight: tokens.$font-weight-bold;
 
     span {
-      color: tokens.$color-gray-300;
-      font-size: 14px;
-      font-weight: tokens.$font-weight-regular;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
+}
+
+.exchangeOptions {
+  gap: 30px;
 }
 
 .error {
@@ -271,11 +291,11 @@
 .actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid tokens.$color-gray-400;
+  gap: 16px;
+  margin-top: 16px;
 
   button {
+    min-height: 56px;
     font-weight: tokens.$font-weight-bold;
   }
 
@@ -283,12 +303,30 @@
     border-color: tokens.$color-main;
     background: tokens.$color-main;
     color: tokens.$color-black;
+
+    &:disabled {
+      opacity: 0.55;
+    }
   }
 }
 
 @media (min-width: tokens.$breakpoint-tablet) {
   .form {
-    gap: 28px;
+    gap: 40px;
+  }
+
+  .breadcrumb {
+    display: block;
+    margin: 0 0 36px;
+    color: tokens.$color-gray-300;
+    font-family: tokens.$font-family-heading;
+    font-size: 14px;
+    font-weight: tokens.$font-weight-bold;
+  }
+
+  .cardTitle {
+    padding-bottom: 14px;
+    font-size: 32px;
   }
 
   .cardDetails,
@@ -307,16 +345,16 @@
 }
 
 @media (min-width: tokens.$breakpoint-desktop) {
+  .form {
+    --sale-field-height: 52px;
+  }
+
   .breadcrumb {
-    display: block;
-    margin: 0 0 32px;
-    color: tokens.$color-gray-300;
-    font-size: 18px;
-    font-weight: tokens.$font-weight-bold;
+    font-size: 20px;
   }
 
   .cardTitle {
-    font-size: 36px;
+    font-size: 40px;
   }
 
   .cardDetails,
@@ -326,14 +364,22 @@
   }
 
   .cardTags {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .exchange {
-    margin-top: 48px;
-
     legend {
-      font-size: 24px;
+      padding-bottom: 16px;
+      font-size: 26px;
+    }
+  }
+
+  .actions {
+    padding-top: 28px;
+    border-top: 1px solid tokens.$color-gray-400;
+
+    button {
+      min-height: 60px;
     }
   }
 }

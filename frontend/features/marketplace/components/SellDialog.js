@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import styles from './SellCardPicker.module.scss'
 
 // 원래 회원 화면 위에 모달을 띄우고 닫을 때 사용자가 이동해 온 화면으로 돌아간다.
-export default function SellDialog({ children, onBack, isSubmitting = false }) {
+export default function SellDialog({ children, controls, onBack, isSubmitting = false }) {
   const router = useRouter()
   const dialogRef = useRef(null)
   const titleId = useId()
@@ -49,12 +49,14 @@ export default function SellDialog({ children, onBack, isSubmitting = false }) {
             <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
           </button>
         )}
+        {!onBack && <p className={styles.breadcrumb}>마이갤러리</p>}
         <h1 id={titleId} className={styles.title}>나의 포토카드 판매하기</h1>
         <button type="button" className={styles.closeButton} aria-label="판매 등록 닫기" onClick={handleClose} disabled={isSubmitting}>
-          ×
+          <img src="/marketplace/purchase-close.svg" width="28" height="28" alt="" />
         </button>
       </header>
-      <div className={styles.dialogBody}>{children}</div>
+      {controls}
+      <div key={onBack ? 'details' : 'picker'} className={styles.dialogBody}>{children}</div>
     </dialog>
   )
 }

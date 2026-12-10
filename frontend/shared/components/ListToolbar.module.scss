@@ -1,0 +1,146 @@
+@use '../styles/tokens';
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+  margin-bottom: 20px;
+
+  &::before {
+    content: '';
+    order: 1;
+    flex: 0 0 100%;
+    border-top: 1px solid tokens.$color-gray-400;
+  }
+
+  > :not(.search) {
+    order: 2;
+  }
+}
+
+.search {
+  flex-basis: 100%;
+}
+
+.sort {
+  position: relative;
+  margin-left: auto;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: 20px;
+    border: 4px solid transparent;
+    border-bottom: 0;
+    border-top-color: tokens.$color-gray-200;
+    content: '';
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  select {
+    display: block;
+    appearance: none;
+    box-sizing: border-box;
+    width: 130px;
+    height: 36px;
+    padding: 0 34px 0 14px;
+    border: 1px solid tokens.$color-gray-300;
+    border-radius: 0;
+    background: transparent;
+    color: tokens.$color-gray-200;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  option {
+    background: tokens.$color-black;
+  }
+}
+
+.toolbar {
+  margin-top: var(--list-toolbar-top, 0);
+
+  select:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 4px;
+  }
+}
+
+@media (max-width: tokens.$breakpoint-tablet - 1px) {
+  .filterFirst {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 8px;
+
+    &::before {
+      display: none;
+    }
+
+    > .search {
+      grid-area: 1 / 2;
+    }
+
+    > :not(.search, .sort) {
+      grid-area: 1 / 1;
+    }
+
+    > .sort {
+      grid-column: 2;
+    }
+  }
+}
+
+@media (min-width: tokens.$breakpoint-tablet) {
+  .toolbar {
+    flex-wrap: nowrap;
+    gap: 28px;
+    margin: 20px 0 40px;
+
+    &::before {
+      display: none;
+    }
+
+    > :not(.search) {
+      order: 0;
+    }
+  }
+
+  .search {
+    flex: 0 1 200px;
+    min-width: 120px;
+  }
+
+  .sort select {
+    height: 45px;
+    width: 140px;
+    font-size: 14px;
+  }
+}
+
+@media (min-width: tokens.$breakpoint-desktop) {
+  .toolbar {
+    gap: clamp(28px, 3.1vw, 60px);
+    margin-bottom: 60px;
+  }
+
+  .search {
+    --search-icon-right: 20px;
+
+    flex-basis: 320px;
+
+    input {
+      height: 50px;
+      padding-left: 20px;
+    }
+  }
+
+  .sort select {
+    width: 180px;
+    height: 50px;
+    padding-left: 20px;
+    font-size: 16px;
+  }
+}

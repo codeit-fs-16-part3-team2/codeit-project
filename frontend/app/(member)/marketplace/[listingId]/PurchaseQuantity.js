@@ -136,7 +136,7 @@ export default function PurchaseQuantity({
         포토카드 구매하기
       </button>
       <dialog
-        className={modalStyles.dialog}
+        className={`${modalStyles.dialog} ${modalStyles.buyerDialog}`}
         ref={dialogRef}
         aria-labelledby="purchase-confirmation-title"
         aria-describedby="purchase-confirmation-description"

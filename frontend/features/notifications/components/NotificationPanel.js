@@ -31,36 +31,21 @@ export default function NotificationPanel({
 
   useEffect(() => {
     const dialog = dialogRef.current
-    // NotificationPanel.module.scss의 $breakpoint-tablet(768px)과 맞춘다.
-    const tabletViewport = window.matchMedia('(min-width: 768px)')
-    let previousOverflow
-    let isBodyScrollLocked = false
 
     function updatePosition() {
-      // 모바일 전체 화면에서만 배경을 잠그고, 드롭다운에서는 페이지 스크롤바를 유지한다.
-      if (!tabletViewport.matches && !isBodyScrollLocked) {
-        previousOverflow = document.body.style.overflow
-        document.body.style.overflow = 'hidden'
-        isBodyScrollLocked = true
-      } else if (tabletViewport.matches && isBodyScrollLocked) {
-        document.body.style.overflow = previousOverflow
-        isBodyScrollLocked = false
-      }
-
       const rect = triggerRef.current.getBoundingClientRect()
-      dialog.style.setProperty('--notification-top', `${rect.bottom + 4}px`)
-      dialog.style.setProperty('--notification-right', `${Math.max(20, window.innerWidth - rect.right)}px`)
+      dialog.style.setProperty('--notification-top', `${Math.max(0, rect.bottom)}px`)
+      dialog.style.setProperty('--notification-right', `${document.documentElement.clientWidth - rect.right}px`)
     }
 
     updatePosition()
     dialog.showModal()
     window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, { passive: true })
 
     return () => {
       window.removeEventListener('resize', updatePosition)
-      if (isBodyScrollLocked) {
-        document.body.style.overflow = previousOverflow
-      }
+      window.removeEventListener('scroll', updatePosition)
       dialog.close()
       triggerRef.current?.focus({ preventScroll: true })
     }
