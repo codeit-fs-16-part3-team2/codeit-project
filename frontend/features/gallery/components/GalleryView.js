@@ -75,8 +75,14 @@ export default function GalleryView() {
         <ul className={styles.grades} aria-label="등급별 보유 장수">
           {inventoryGrades.map((value, index) => (
             <li key={value} className={[styles.common, styles.rare, styles.superRare, styles.legendary][index]}>
-              <span>{value}</span>
-              <span>{summary ? `${summary.gradeQuantities[value].toLocaleString('ko-KR')}장` : '—'}</span>
+              <button
+                type="button"
+                aria-pressed={grade === value}
+                onClick={() => handleFilterChange({ grade: grade === value ? '' : value, genre })}
+              >
+                <span>{value}</span>
+                <span>{summary ? `${summary.gradeQuantities[value].toLocaleString('ko-KR')}장` : '—'}</span>
+              </button>
             </li>
           ))}
         </ul>
