@@ -14,7 +14,7 @@ const gradeStyles = {
 
 const statusLabels = {
   ACTIVE: '판매 중',
-  PENDING: '교환 제시 대기 중',
+  PENDING: '교환 제안 대기 중',
   SOLD_OUT: '품절',
   CANCELED: '판매 취소',
 }

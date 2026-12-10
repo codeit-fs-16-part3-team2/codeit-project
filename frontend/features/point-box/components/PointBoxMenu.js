@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { CancelledError, onlineManager, useQueryClient } from '@tanstack/react-query'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import { queryKeys } from '@/shared/queryKeys'
@@ -86,35 +87,83 @@ function getOpenErrorMessage(error) {
   return error.message
 }
 
+function hasSeenPointBoxPrompt(key) {
+  try {
+    return sessionStorage.getItem(key) === 'seen'
+  } catch {
+    return false
+  }
+}
+
+function rememberPointBoxPrompt(key, seen) {
+  try {
+    if (seen) sessionStorage.setItem(key, 'seen')
+    else sessionStorage.removeItem(key)
+  } catch {
+    // 저장소를 사용할 수 없어도 상자 상태 조회와 수동 개봉은 계속 진행한다.
+  }
+}
+
 // 회원 헤더에서 모달을 열고, 서버가 확인한 상자 상태와 개봉 결과를 표시한다.
 export default function PointBoxMenu({ member, memberError, refetchMember }) {
   const queryClient = useQueryClient()
   const dialogRef = useRef(null)
   const openingRef = useRef(false)
+  const checkedReloadRef = useRef(false)
   const titleId = useId()
   const dialogId = useId()
   const isOnline = useSyncExternalStore(onlineManager.subscribe, getPointBoxOnlineStatus, getPointBoxOnlineStatus)
   const [isOpen, setIsOpen] = useState(false)
   const [selectedBox, setSelectedBox] = useState(null)
+  const [portalTarget, setPortalTarget] = useState(null)
   const openBox = useOpenPointBox()
   const receipt = openBox.data
-  const status = usePointBoxStatus(isOpen)
+  const status = usePointBoxStatus()
   const memberId = member.id
+  const promptKey = `point-box:seen:${memberId}`
+  const isEligible = status.data?.eligible === true && !status.isError
+  const nextEligibleAt = status.data?.eligible === false ? status.data.nextEligibleAt : null
+  const hasCheckedStatus = status.isFetchedAfterMount && status.isSuccess && status.fetchStatus === 'idle'
 
-  // 가입 직후 도착한 회원 화면에서만 자동으로 한 번 보여준다.
+  // 모바일에서 헤더가 숨겨진 화면에도 모달을 표시할 수 있게 한다.
   useEffect(() => {
-    if (!takeSignupPointBox(memberId)) return
+    setPortalTarget(document.body)
+  }, [])
 
-    dialogRef.current?.showModal()
+  const showDialog = useCallback(() => {
+    const dialog = dialogRef.current
+    if (!dialog || dialog.open) return
+
+    dialog.showModal()
     setIsOpen(true)
-  }, [memberId])
+  }, [])
 
-  // 이미 열린 모달을 다시 열지 않고, 버튼으로 상태 조회를 시작한다.
+  // 가입으로 예약된 첫 상자는 기존대로 회원 화면에 들어오면 보여준다.
+  useEffect(() => {
+    if (!portalTarget || !takeSignupPointBox(memberId)) return
+    showDialog()
+  }, [memberId, portalTarget, showDialog])
+
+  useEffect(() => {
+    if (nextEligibleAt) rememberPointBoxPrompt(promptKey, false)
+  }, [nextEligibleAt, promptKey])
+
+  // 새로고침 직후에만 자동으로 열고, 같은 기회는 탭에서 한 번만 안내한다.
+  useEffect(() => {
+    if (!portalTarget || !hasCheckedStatus || checkedReloadRef.current) return
+    checkedReloadRef.current = true
+
+    const navigation = performance.getEntriesByType('navigation')[0]
+    const isReload = navigation?.type === 'reload' && new URL(navigation.name).pathname === location.pathname
+    if (!isReload || !isEligible || dialogRef.current.open || hasSeenPointBoxPrompt(promptKey)) return
+
+    showDialog()
+    rememberPointBoxPrompt(promptKey, true)
+  }, [hasCheckedStatus, isEligible, portalTarget, promptKey, showDialog])
+
   function handleShow() {
-    if (dialogRef.current.open) return
-
-    dialogRef.current.showModal()
-    setIsOpen(true)
+    showDialog()
+    void status.refetch({ cancelRefetch: false })
   }
 
   // Esc로 들어오는 기본 닫기 요청을 막아 닫기 버튼으로만 닫히게 한다.
@@ -122,8 +171,8 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
     event.preventDefault()
   }
 
-  // 닫기 버튼으로 모달을 닫고, 화면이 닫혀 있는 동안 상자 상태 조회를 멈춘다.
   function handleClose() {
+    if (isEligible) rememberPointBoxPrompt(promptKey, true)
     dialogRef.current.close()
     setIsOpen(false)
     setSelectedBox(null)
@@ -140,9 +189,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
     void refetchMember()
   }
 
-  const canOpen = isOnline && status.data?.eligible === true &&
-    status.fetchStatus === 'idle' && !status.isError && !openBox.isPending
-  const nextEligibleAt = status.data?.eligible === false ? status.data.nextEligibleAt : null
+  const canOpen = isOnline && isEligible && status.fetchStatus === 'idle' && !openBox.isPending
   // 서버가 개봉 가능 상태를 반환하면 이전 보상 화면을 닫고 상자 선택을 보여준다.
   const showResult = receipt && nextEligibleAt === receipt.nextEligibleAt
   const openError = openBox.error?.code === 'POINT_BOX_COOLDOWN' && canOpen
@@ -174,6 +221,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
 
     try {
       await openBox.mutateAsync({ isCurrentSession })
+      if (isCurrentSession()) rememberPointBoxPrompt(promptKey, false)
       setSelectedBox(null)
     } catch {
       // 개봉 Hook의 오류 상태가 화면 메시지와 재조회 처리를 맡는다.
@@ -190,83 +238,88 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
         aria-haspopup="dialog"
         aria-controls={dialogId}
         aria-expanded={isOpen}
+        aria-label={isEligible ? '랜덤 포인트, 수령 가능' : undefined}
         onClick={handleShow}
       >
         랜덤 포인트
+        {isEligible && <span className={styles.availableBadge} aria-hidden="true">!</span>}
       </button>
-      <dialog
-        ref={dialogRef}
-        id={dialogId}
-        className={showResult ? `${styles.dialog} ${styles.resultDialog}` : styles.dialog}
-        aria-labelledby={titleId}
-        onCancel={handleCancel}
-      >
-        <button type="button" className={styles.close} aria-label="닫기" onClick={handleClose}>
-          <span aria-hidden="true">×</span>
-        </button>
-        <h2 id={titleId} className={styles.title}>랜덤<span>포인트</span></h2>
-        {showResult ? (
-          <div className={styles.result} role="status">
-            <PointBoxArtwork artwork={rewardArtwork} className={styles.rewardArtwork} />
-            <p className={styles.reward}><strong>{receipt.awardedPoints}P</strong> 획득!</p>
-            <p className={styles.balance}>개봉 직후 잔액 {receipt.pointBalance.toLocaleString('ko-KR')}P</p>
-          </div>
-        ) : (
-          <>
-            <p className={styles.description}>
-              1시간마다 돌아오는 기회!<br />
-              랜덤 상자 뽑기를 통해 포인트를 획득하세요!
-            </p>
-            {!status.data && status.isFetching && <p role="status">상자 상태를 확인하고 있어요.</p>}
-          </>
-        )}
-        {isOpen && nextEligibleAt && (
-          <PointBoxCountdown key={nextEligibleAt} nextEligibleAt={nextEligibleAt} />
-        )}
-        {isOpen && !showResult && (
-          <fieldset className={styles.boxes} disabled={!canOpen} aria-label="랜덤 상자 선택">
-            {boxOptions.map((box) => (
-              <label key={box.id} className={styles.box} data-dimmed={Boolean(selectedBox && selectedBox !== box.id)}>
-                <input
-                  type="radio"
-                  name={dialogId}
-                  value={box.id}
-                  aria-label={box.label}
-                  checked={selectedBox === box.id}
-                  onChange={handleSelectBox}
-                />
-                <PointBoxArtwork artwork={box} className={styles.boxArtwork} />
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {!isOnline && <p role="status">인터넷에 연결되면 상자를 열 수 있어요.</p>}
-        {openError && <p role="alert">{openError}</p>}
-        {openError && isMutationOutcomeUnknown(openBox.error) && !memberError && (
-          <p>현재 잔액 {member.pointBalance.toLocaleString('ko-KR')}P</p>
-        )}
-        {status.isError && status.error?.code !== 'AUTH_REQUIRED' && (
-          <div>
-            <p role="alert">상자 상태를 불러오지 못했어요.</p>
-            <button type="button" className={styles.secondary} onClick={handleRefreshStatus} disabled={status.isFetching}>
-              상태 다시 불러오기
-            </button>
-          </div>
-        )}
-        {memberError && (
-          <div>
-            <p role="alert">현재 잔액을 불러오지 못했어요.</p>
-            <button type="button" className={styles.secondary} onClick={handleRefreshMember}>
-              잔액 다시 불러오기
-            </button>
-          </div>
-        )}
-        {!showResult && selectedBox && (
-          <button type="button" className={styles.open} onClick={handleOpenBox} disabled={!canOpen}>
-            {openBox.isPending ? '상자 여는 중...' : '선택완료'}
+      {portalTarget && createPortal(
+        <dialog
+          ref={dialogRef}
+          id={dialogId}
+          className={showResult ? `${styles.dialog} ${styles.resultDialog}` : styles.dialog}
+          aria-labelledby={titleId}
+          onCancel={handleCancel}
+        >
+          <button type="button" className={styles.close} aria-label="닫기" onClick={handleClose}>
+            <span aria-hidden="true">×</span>
           </button>
-        )}
-      </dialog>
+          <h2 id={titleId} className={styles.title}>랜덤<span>포인트</span></h2>
+          {showResult ? (
+            <div className={styles.result} role="status">
+              <PointBoxArtwork artwork={rewardArtwork} className={styles.rewardArtwork} />
+              <p className={styles.reward}><strong>{receipt.awardedPoints}P</strong> 획득!</p>
+              <p className={styles.balance}>개봉 직후 잔액 {receipt.pointBalance.toLocaleString('ko-KR')}P</p>
+            </div>
+          ) : (
+            <>
+              <p className={styles.description}>
+                1시간마다 돌아오는 기회!<br />
+                랜덤 상자 뽑기를 통해 포인트를 획득하세요!
+              </p>
+              {!status.data && status.isFetching && <p role="status">상자 상태를 확인하고 있어요.</p>}
+            </>
+          )}
+          {isOpen && nextEligibleAt && (
+            <PointBoxCountdown key={nextEligibleAt} nextEligibleAt={nextEligibleAt} />
+          )}
+          {isOpen && !showResult && (
+            <fieldset className={styles.boxes} disabled={!canOpen} aria-label="랜덤 상자 선택">
+              {boxOptions.map((box) => (
+                <label key={box.id} className={styles.box} data-dimmed={Boolean(selectedBox && selectedBox !== box.id)}>
+                  <input
+                    type="radio"
+                    name={dialogId}
+                    value={box.id}
+                    aria-label={box.label}
+                    checked={selectedBox === box.id}
+                    onChange={handleSelectBox}
+                  />
+                  <PointBoxArtwork artwork={box} className={styles.boxArtwork} />
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {!isOnline && <p role="status">인터넷에 연결되면 상자를 열 수 있어요.</p>}
+          {openError && <p role="alert">{openError}</p>}
+          {openError && isMutationOutcomeUnknown(openBox.error) && !memberError && (
+            <p>현재 잔액 {member.pointBalance.toLocaleString('ko-KR')}P</p>
+          )}
+          {status.isError && status.error?.code !== 'AUTH_REQUIRED' && (
+            <div>
+              <p role="alert">상자 상태를 불러오지 못했어요.</p>
+              <button type="button" className={styles.secondary} onClick={handleRefreshStatus} disabled={status.isFetching}>
+                상태 다시 불러오기
+              </button>
+            </div>
+          )}
+          {memberError && (
+            <div>
+              <p role="alert">현재 잔액을 불러오지 못했어요.</p>
+              <button type="button" className={styles.secondary} onClick={handleRefreshMember}>
+                잔액 다시 불러오기
+              </button>
+            </div>
+          )}
+          {!showResult && selectedBox && (
+            <button type="button" className={styles.open} onClick={handleOpenBox} disabled={!canOpen}>
+              {openBox.isPending ? '상자 여는 중...' : '선택완료'}
+            </button>
+          )}
+        </dialog>,
+        portalTarget,
+      )}
     </>
   )
 }

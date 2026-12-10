@@ -9,11 +9,10 @@ import { getPointBoxStatus, openPointBox } from '../api/pointBoxApi'
 const COOLDOWN_RECHECK_MS = 15_000
 
 // 상자 상태를 조회하고, 화면을 보고 있는 동안 대기가 끝나면 서버에 다시 확인한다.
-export function usePointBoxStatus(isOpen) {
+export function usePointBoxStatus() {
   const status = useQuery({
     queryKey: queryKeys.pointBox,
     queryFn: getPointBoxStatus,
-    enabled: isOpen,
     retry: false,
   })
 
@@ -23,15 +22,15 @@ export function usePointBoxStatus(isOpen) {
 
   // 조회가 끝날 때마다 다시 예약하므로 대기 시각이 같거나 조회에 실패해도 복구할 수 있다.
   useEffect(() => {
-    if (!isOpen || !nextEligibleAt || fetchStatus !== 'idle') return
+    if (!nextEligibleAt || fetchStatus !== 'idle') return
 
     const remainingMs = Date.parse(nextEligibleAt) - Date.now()
     const delay = remainingMs > 0 ? remainingMs : COOLDOWN_RECHECK_MS
     const timer = setTimeout(() => void refetch({ cancelRefetch: false }), delay)
 
-    // 모달이 닫히거나 서버가 개봉 가능 상태를 반환하면 타이머를 정리한다.
+    // 헤더가 사라지거나 서버가 개봉 가능 상태를 반환하면 타이머를 정리한다.
     return () => clearTimeout(timer)
-  }, [isOpen, nextEligibleAt, lastCheckedAt, fetchStatus, refetch])
+  }, [nextEligibleAt, lastCheckedAt, fetchStatus, refetch])
 
   return status
 }
