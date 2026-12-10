@@ -4,7 +4,7 @@ import { useExchangeInventory, useExchangeOffers, useSentOfferActions } from '@/
 import SentOffers from './SentOffers'
 
 // 실제 API에서 받은 제안과 보유 카드를 제안자 화면에 연결한다.
-export default function ApiSentOffers({ listing, memberId, isCurrentSession, onResult }) {
+export default function ApiSentOffers({ listing, memberId, memberNickname, isCurrentSession, onResult }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const unconfirmedOffersRef = useRef(new Map())
   const offers = useExchangeOffers(listing.id)
@@ -135,6 +135,7 @@ export default function ApiSentOffers({ listing, memberId, isCurrentSession, onR
   return (
     <SentOffers
       listing={listing}
+      memberNickname={memberNickname}
       offers={offers.error?.code === 'LISTING_NOT_FOUND' ? [] : offers.data?.items ?? []}
       offersLoading={offers.isPending}
       offersFetching={offers.isFetching}

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
 import CardTags from './CardTags'
+import detailStyles from './page.module.scss'
 import confirmationStyles from './PurchaseConfirmation.module.scss'
 import styles from './ReceivedOffers.module.scss'
 
@@ -16,6 +17,7 @@ const statusLabels = {
 // 제안 카드와 제안자를 표시하고, 대기 중인 카드에만 거절·승인 버튼을 둔다.
 function ReceivedOfferCard({ offer, onChoose, canResolve, hasLoadError }) {
   const { offeredCard, proposerNickname, status } = offer
+  const [failedImage, setFailedImage] = useState(null)
 
   // 이 카드의 거절 확인창을 연다.
   function chooseReject() {
@@ -30,20 +32,25 @@ function ReceivedOfferCard({ offer, onChoose, canResolve, hasLoadError }) {
   return (
     <li className={styles.card}>
       <div className={styles.photo}>
-        <Image
-          src={offeredCard.imageUrl}
-          alt={offeredCard.name}
-          fill
-          sizes="(min-width: 768px) 330px, 50vw"
-          unoptimized
-        />
+        {failedImage === offeredCard.imageUrl ? (
+          <span className={detailStyles.imageFallback}>사진을 불러오지 못했어요.</span>
+        ) : (
+          <Image
+            src={offeredCard.imageUrl}
+            alt={offeredCard.name}
+            fill
+            sizes="(min-width: 1024px) 360px, 50vw"
+            unoptimized
+            onError={() => setFailedImage(offeredCard.imageUrl)}
+          />
+        )}
       </div>
       <h3>{offeredCard.name}</h3>
       <div className={styles.metadata}>
         <CardTags grade={offeredCard.grade} genre={offeredCard.genre} />
         <span className={styles.proposer}>{proposerNickname}</span>
       </div>
-      <p className={styles.description}>{offeredCard.description}</p>
+      {offeredCard.description && <p className={styles.description}>{offeredCard.description}</p>}
       {status === 'PENDING' && !hasLoadError ? (
         <div className={styles.actions}>
           <button type="button" aria-haspopup="dialog" onClick={chooseReject} disabled={!canResolve}>거절하기</button>
@@ -133,7 +140,7 @@ export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadEr
   }
 
   return (
-    <section className={styles.section} aria-labelledby="received-offers-title">
+    <section className={`${styles.section} ${styles.received}`} aria-labelledby="received-offers-title">
       <h2 id="received-offers-title">교환 제시 목록</h2>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {isLoading && <p className={styles.notice} role="status">받은 교환 제안을 불러오고 있어요.</p>}
@@ -161,7 +168,7 @@ export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadEr
       )}
       <dialog
         ref={dialogRef}
-        className={confirmationStyles.dialog}
+        className={`${confirmationStyles.dialog} ${confirmationStyles.sellerDialog}`}
         aria-labelledby="resolve-offer-title"
         aria-describedby="resolve-offer-description"
         onClose={clearSelection}
@@ -177,7 +184,7 @@ export default function ReceivedOffers({ offers, onResolve, isLoading, hasLoadEr
             </button>
             <h2 id="resolve-offer-title">교환 제시 {actionLabel}</h2>
             <p className={confirmationStyles.description} id="resolve-offer-description">
-              <span>[{selection.offer.offeredCard.grade}] {selection.offer.offeredCard.name}</span>{' '}
+              <span>[{selection.offer.offeredCard.grade} | {selection.offer.offeredCard.name}]</span>{' '}
               <span>교환 제안을 {actionLabel}하시겠어요?</span>
             </p>
             {error && <p className={styles.error} role="alert">{error}</p>}

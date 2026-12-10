@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import SearchBar from '../../../shared/components/SearchBar'
+import ListToolbar from '../../../shared/components/ListToolbar'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useListings } from '../hooks/useListings'
 import { listingSortOptions, readListingOptions } from '../constants/listingOptions'
@@ -80,8 +80,8 @@ export default function MarketplaceView() {
     })
   }
 
-  function handleSortChange(event) {
-    updateSearchParams({ sort: event.target.value, cursor: null })
+  function handleSortChange(nextSort) {
+    updateSearchParams({ sort: nextSort, cursor: null })
   }
 
   return (
@@ -90,21 +90,17 @@ export default function MarketplaceView() {
         <h1 className={styles.title}>마켓플레이스</h1>
         <Link href="/marketplace/sell" className={styles.primaryAction}>나의 포토카드 판매하기</Link>
       </div>
-      <div className={styles.toolbar} aria-label="판매 목록 탐색">
-        <SearchBar
-          label="포토카드 검색"
-          size="large"
-          className={styles.search}
-          {...searchInputProps}
-        />
+      <ListToolbar
+        label="판매 목록 탐색"
+        searchLabel="포토카드 검색"
+        searchInputProps={searchInputProps}
+        sortLabel="판매 목록 정렬"
+        sort={sort}
+        sortOptions={listingSortOptions}
+        onSortChange={handleSortChange}
+      >
         <MarketplaceFilters filterBy={filterBy} filterValue={filterValue} onFilterChange={handleFilterChange} />
-        <label className={styles.sort}>
-          <span className={styles.srOnly}>판매 목록 정렬</span>
-          <select value={sort} onChange={handleSortChange}>
-            {listingSortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      </div>
+      </ListToolbar>
       <section aria-label="판매 포토카드" aria-busy={isFetching || isSearchPending}>
         {isInitialLoading ? (
           <p className={styles.state} role="status">포토카드를 불러오고 있어요.</p>

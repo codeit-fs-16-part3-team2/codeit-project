@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import SearchBar from '@/shared/components/SearchBar'
+import { useMe } from '@/features/auth/hooks/useMe'
+import ListFilters from '@/shared/components/ListFilters'
+import ListToolbar from '@/shared/components/ListToolbar'
 import { useSales } from '../hooks/useSales'
+import { useSalesSummary } from '../hooks/useSalesSummary'
 import SalesCard from './SalesCard'
 import styles from './SalesView.module.scss'
 
@@ -12,9 +15,25 @@ const PAGE_SIZE = 20
 const grades = ['COMMON', 'RARE', 'SUPER RARE', 'LEGENDARY']
 const genres = ['앨범', '특전', '팬싸', '시즌그리팅', '팬미팅', '콘서트', 'MD', '콜라보', '팬클럽', '기타']
 
-// 보기 종류마다 서버에 보낼 상태 필터가 다르다.
+const filterGroups = [
+  { key: 'grade', label: '등급', options: grades.map((value) => ({ value, label: value })) },
+  { key: 'genre', label: '장르', options: genres.map((value) => ({ value, label: value })) },
+  {
+    key: 'method', label: '판매방법', options: [
+      { value: 'SALE', label: '판매 등록' },
+      { value: 'EXCHANGE', label: '교환 제안' },
+    ],
+  },
+  {
+    key: 'view', label: '매진 여부', options: [
+      { value: 'notSoldOut', label: '매진 아님' },
+      { value: 'soldOut', label: '품절' },
+      { value: 'canceled', label: '판매 취소' },
+    ],
+  },
+]
+
 const viewFilters = {
-  all: {},
   notSoldOut: { soldOut: false },
   soldOut: { soldOut: true },
   canceled: { canceled: true },
@@ -22,13 +41,18 @@ const viewFilters = {
 
 // 내 판매 등록과 내가 보낸 교환 제안을 검색·필터·페이지로 나눠 보여준다.
 export default function SalesView() {
+  const { me } = useMe()
+  const {
+    data: summary,
+    isError: isSummaryError,
+    isFetching: isSummaryFetching,
+    refetch: refetchSummary,
+  } = useSalesSummary()
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
-  const [grade, setGrade] = useState('')
-  const [genre, setGenre] = useState('')
-  const [method, setMethod] = useState('')
-  const [view, setView] = useState('all')
+  const [filters, setFilters] = useState({})
   const [page, setPage] = useState(1)
+  const { grade = '', genre = '', method = '', view } = filters
 
   const { data, isPending, isError, isFetching, refetch } = useSales({
     q: keyword,
@@ -40,10 +64,11 @@ export default function SalesView() {
     ...viewFilters[view],
   })
 
-  const hasFilter =
-    keyword !== '' || grade !== '' || genre !== '' || method !== '' || view !== 'all'
+  const hasFilter = Boolean(keyword || grade || genre || method || view)
   const totalItems = data ? data.totalItems : 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
+  const firstPageNumber = Math.min(Math.max(page - 2, 1), Math.max(totalPages - 4, 1))
+  const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPageNumber + index)
 
   // 마지막 페이지가 비면 유효한 마지막 페이지로 되돌린다.
   useEffect(() => {
@@ -51,7 +76,11 @@ export default function SalesView() {
     if (page > totalPages) setPage(totalPages)
   }, [data, page, totalPages])
 
-  // 검색 버튼이나 엔터를 누를 때만 조회한다.
+  function handleFilterChange(nextFilters) {
+    setFilters(nextFilters)
+    setPage(1)
+  }
+
   function handleSearch(event) {
     event.preventDefault()
     setKeyword(keywordInput.trim())
@@ -60,54 +89,52 @@ export default function SalesView() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>나의 판매 포토카드</h1>
+      <header className={styles.heading}>
+        <Link href="/marketplace" className={styles.backLink} aria-label="마켓플레이스로 돌아가기">
+          <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+        </Link>
+        <h1 className={styles.title}>나의 판매 포토카드</h1>
+      </header>
 
-      <form className={styles.searchForm} onSubmit={handleSearch}>
-        <SearchBar
-          label="내 판매 포토카드 검색"
-          className={styles.search}
-          value={keywordInput}
-          onChange={(event) => setKeywordInput(event.target.value)}
-        />
-        <button type="submit" className={styles.searchButton}>검색</button>
-      </form>
+      <section className={styles.summary} aria-label="판매 포토카드 현황" aria-busy={isSummaryFetching}>
+        <p>
+          {me?.nickname ? `${me.nickname}님의 판매 포토카드` : '판매 포토카드'}
+          <span className={styles.total}>
+            {summary ? ` (${summary.totalQuantity.toLocaleString('ko-KR')}장)` : isSummaryError ? ' (집계 실패)' : ' (집계 중)'}
+          </span>
+        </p>
+        <ul className={styles.grades} aria-label="등급별 판매·교환 대기 장수">
+          {grades.map((value) => (
+            <li key={value}>
+              <button
+                type="button"
+                data-grade={value}
+                aria-pressed={grade === value}
+                onClick={() => handleFilterChange({ ...filters, grade: grade === value ? '' : value })}
+              >
+                <span>{value}</span>
+                <span>{summary ? `${(summary.gradeQuantities[value] ?? 0).toLocaleString('ko-KR')}장` : '—'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {isSummaryError && (
+          <div className={styles.summaryError} role="alert">
+            <span>{summary ? '판매 장수를 새로 불러오지 못했어요.' : '판매 장수를 불러오지 못했어요.'}</span>
+            <button type="button" onClick={() => refetchSummary()} disabled={isSummaryFetching}>다시 불러오기</button>
+          </div>
+        )}
+      </section>
 
-      <div className={styles.filters}>
-        <label>
-          등급
-          <select value={grade} onChange={(event) => { setGrade(event.target.value); setPage(1) }}>
-            <option value="">전체</option>
-            {grades.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
-
-        <label>
-          장르
-          <select value={genre} onChange={(event) => { setGenre(event.target.value); setPage(1) }}>
-            <option value="">전체</option>
-            {genres.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
-
-        <label>
-          구분
-          <select value={method} onChange={(event) => { setMethod(event.target.value); setPage(1) }}>
-            <option value="">전체</option>
-            <option value="SALE">판매 등록</option>
-            <option value="EXCHANGE">교환 제안</option>
-          </select>
-        </label>
-
-        <label>
-          상태
-          <select value={view} onChange={(event) => { setView(event.target.value); setPage(1) }}>
-            <option value="all">전체</option>
-            <option value="notSoldOut">매진 아님</option>
-            <option value="soldOut">품절</option>
-            <option value="canceled">판매 취소</option>
-          </select>
-        </label>
-      </div>
+      <ListToolbar
+        label="판매 목록 탐색"
+        searchLabel="내 판매 포토카드 검색"
+        searchInputProps={{ value: keywordInput, onChange: (event) => setKeywordInput(event.target.value) }}
+        onSearchSubmit={handleSearch}
+        filterFirstOnMobile
+      >
+        <ListFilters groups={filterGroups} values={filters} onChange={handleFilterChange} />
+      </ListToolbar>
 
       <section aria-label="내 판매 목록" aria-busy={isFetching}>
         {isPending ? (
@@ -140,21 +167,28 @@ export default function SalesView() {
             ) : (
               <>
                 <ul className={styles.grid}>
-                  {data.items.map((item) => (
+                  {data.items.map((item, index) => (
                     <li key={item.offerId ?? item.listingId}>
-                      <SalesCard item={item} />
+                      <SalesCard item={item} imageLoading={index === 0 ? 'eager' : 'lazy'} />
                     </li>
                   ))}
                 </ul>
 
                 {totalPages > 1 && (
                   <nav className={styles.pagination} aria-label="페이지 이동">
-                    <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1}>이전</button>
-                    <span className={styles.pageInfo}>
-                      {page} / {totalPages} 페이지 · 총 {totalItems.toLocaleString('ko-KR')}건
-                      {isFetching && <span className={styles.fetching}> 불러오는 중…</span>}
-                    </span>
-                    <button type="button" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>다음</button>
+                    <button type="button" aria-label="이전 페이지" onClick={() => setPage(page - 1)} disabled={page <= 1}>‹</button>
+                    {pageNumbers.map((number) => (
+                      <button
+                        key={number}
+                        type="button"
+                        aria-label={`${number} 페이지`}
+                        aria-current={number === page ? 'page' : undefined}
+                        onClick={() => setPage(number)}
+                      >
+                        {number}
+                      </button>
+                    ))}
+                    <button type="button" aria-label="다음 페이지" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>›</button>
                   </nav>
                 )}
               </>

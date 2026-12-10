@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe } from '@/features/auth/hooks/useMe'
 import GalleryCard from '@/features/gallery/components/GalleryCard'
@@ -24,6 +24,8 @@ export default function SellCardPicker({ items, inventoryNotice, isInventoryUpda
     card: retryResult.card,
   })
   const [filters, setFilters] = useState({ q: '', grade: '', genre: '' })
+  const [areFiltersOpen, setAreFiltersOpen] = useState(false)
+  const filtersId = useId()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // 재시도 입력을 한 번만 복원해 이후 새 등록을 시작할 때 가져오지 않게 한다.
@@ -44,6 +46,7 @@ export default function SellCardPicker({ items, inventoryNotice, isInventoryUpda
   // 카드 선택 버튼을 누르면 선택한 카드의 판매 정보 입력 화면을 연다.
   function handleCardSelect(event) {
     setRetryResult(null)
+    setAreFiltersOpen(false)
     setSelection(sellableItems.find((item) => item.inventoryId === event.currentTarget.value))
   }
 
@@ -99,17 +102,30 @@ export default function SellCardPicker({ items, inventoryNotice, isInventoryUpda
     setFilters((previousFilters) => ({ ...previousFilters, [name]: value }))
   }
 
-  return (
-    <SellDialog>
-      {inventoryNotice}
-      <div className={styles.toolbar} role="group" aria-label="판매 가능한 포토카드 검색 및 필터">
-        <SearchBar
-          label="판매할 포토카드 이름 검색"
-          className={styles.search}
-          name="q"
-          value={filters.q}
-          onChange={handleFilterChange}
-        />
+  const controls = (
+    <div className={styles.toolbar} role="group" aria-label="판매 가능한 포토카드 검색 및 필터">
+      <button
+        type="button"
+        className={styles.filterToggle}
+        aria-label={filters.grade || filters.genre ? '판매 카드 필터, 적용 중' : '판매 카드 필터'}
+        aria-expanded={areFiltersOpen}
+        aria-controls={filtersId}
+        data-active={Boolean(filters.grade || filters.genre)}
+        onClick={() => setAreFiltersOpen((isOpen) => !isOpen)}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M3 6h5m4 0h9M3 12h12m4 0h2M3 18h5m4 0h9M8 3v6m7 0v6M8 15v6" />
+        </svg>
+      </button>
+      <SearchBar
+        label="판매할 포토카드 이름 검색"
+        className={styles.search}
+        name="q"
+        value={filters.q}
+        onChange={handleFilterChange}
+        onFocus={() => setAreFiltersOpen(false)}
+      />
+      <div id={filtersId} className={styles.filters} data-open={areFiltersOpen}>
         {/* 검색 결과가 바뀌어도 판매 가능한 전체 카드에서 필터 옵션을 가져온다. */}
         {filterFields.map(({ name, label }) => (
           <label key={name} className={styles.filter}>
@@ -124,6 +140,12 @@ export default function SellCardPicker({ items, inventoryNotice, isInventoryUpda
           </label>
         ))}
       </div>
+    </div>
+  )
+
+  return (
+    <SellDialog controls={controls}>
+      {inventoryNotice}
       {matchingItems.length === 0 ? (
         <p role="status">검색 조건에 맞는 포토카드가 없어요.</p>
       ) : (
@@ -137,7 +159,8 @@ export default function SellCardPicker({ items, inventoryNotice, isInventoryUpda
                   item={item}
                   imageLoading={index < 2 ? 'eager' : 'lazy'}
                   showAvailableQuantity
-                  showMinimumPrice={false}
+                  variant="salePicker"
+                  sellerNickname={me?.nickname}
                 />
                 <button
                   type="button"

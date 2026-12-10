@@ -65,7 +65,7 @@ export default function ListingTakeDownDialog({ onTakeDown }) {
       </button>
       <dialog
         ref={dialogRef}
-        className={confirmationStyles.dialog}
+        className={`${confirmationStyles.dialog} ${confirmationStyles.sellerDialog}`}
         aria-labelledby="take-down-title"
         aria-describedby="take-down-description"
         onCancel={handleCancel}

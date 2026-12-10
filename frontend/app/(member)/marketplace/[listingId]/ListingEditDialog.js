@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { useRef, useState } from 'react'
 import { isMutationOutcomeUnknown } from '@/shared/api/client'
+import CardTags from './CardTags'
 import detailStyles from './page.module.scss'
 import styles from './ListingEditDialog.module.scss'
 
@@ -58,6 +59,7 @@ export default function ListingEditDialog({ listing, onSave, canEditQuantity = f
   const savingRef = useRef(false)
   const [draft, setDraft] = useState(() => getDraft(listing))
   const [error, setError] = useState(null)
+  const [failedImage, setFailedImage] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
   const { card, maxSaleQuantity } = listing
 
@@ -150,28 +152,31 @@ export default function ListingEditDialog({ listing, onSave, canEditQuantity = f
     <>
       <button type="button" aria-haspopup="dialog" onClick={openEdit}>수정하기</button>
       <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="listing-edit-title" onCancel={handleCancel}>
+        <header className={styles.header}>
+          <h2 id="listing-edit-title">수정하기</h2>
+          <button className={styles.close} type="button" aria-label="수정 화면 닫기" disabled={isSaving} onClick={closeEdit}>
+            <picture>
+              <source media="(min-width: 744px)" srcSet="/marketplace/purchase-close.svg" width="28" height="28" />
+              <img src="/marketplace/detail-back.svg" width="24" height="24" alt="" />
+            </picture>
+          </button>
+        </header>
         <form className={styles.form} onSubmit={handleSubmit}>
-          <header className={styles.header}>
-            <h2 id="listing-edit-title">수정하기</h2>
-            <button className={styles.close} type="button" aria-label="수정 화면 닫기" disabled={isSaving} onClick={closeEdit}>
-              <img src="/marketplace/purchase-close.svg" alt="" />
-            </button>
-          </header>
           <h3 className={styles.cardName}>{card.name}</h3>
           <div className={styles.summary}>
             <div className={styles.photo}>
-              <Image src={card.imageUrl} alt={card.name} fill unoptimized sizes="(min-width: 768px) 420px, 100vw" />
+              {failedImage === card.imageUrl ? (
+                <span className={detailStyles.imageFallback}>사진을 불러오지 못했어요.</span>
+              ) : (
+                <Image src={card.imageUrl} alt={card.name} fill unoptimized sizes="(min-width: 1024px) 440px, (min-width: 744px) 50vw, 100vw" onError={() => setFailedImage(card.imageUrl)} />
+              )}
             </div>
             <div className={styles.sale}>
               <div className={styles.metadata}>
-                <div className={detailStyles.tags}>
-                  <span className={detailStyles.grade} data-grade={card.grade}>{card.grade}</span>
-                  <span aria-hidden="true">|</span>
-                  <span>{card.genre}</span>
-                </div>
-                <span>{listing.sellerNickname}</span>
+                <CardTags grade={card.grade} genre={card.genre} />
+                <span className={styles.seller}>{listing.sellerNickname}</span>
               </div>
-              {canEditQuantity && (
+              {canEditQuantity ? (
                 <div className={styles.row}>
                   <span id="total-sale-quantity-label">총 판매 수량</span>
                   <div className={styles.quantity} role="group" aria-labelledby="total-sale-quantity-label" aria-describedby="total-sale-quantity-limit">
@@ -189,6 +194,11 @@ export default function ListingEditDialog({ listing, onSave, canEditQuantity = f
                       <small id="total-sale-quantity-limit">최대 {maxSaleQuantity}장</small>
                     </span>
                   </div>
+                </div>
+              ) : (
+                <div className={styles.row}>
+                  <span>판매 잔여 수량</span>
+                  <strong className={styles.remaining}>{listing.remainingQuantity.toLocaleString('ko-KR')}장</strong>
                 </div>
               )}
               <label className={styles.row}>
@@ -218,7 +228,7 @@ export default function ListingEditDialog({ listing, onSave, canEditQuantity = f
             </div>
             <label className={styles.field}>
               교환 희망 설명
-              <textarea name="wantedDescription" maxLength={200} value={draft.wantedDescription} onChange={handleChange} />
+              <textarea name="wantedDescription" maxLength={200} placeholder="설명을 입력해 주세요" value={draft.wantedDescription} onChange={handleChange} />
             </label>
           </fieldset>
           {error && <p className={styles.error} role="alert">{error}</p>}

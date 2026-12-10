@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -19,37 +19,50 @@ export default function MemberHeader() {
   const queryClient = useQueryClient()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const profileId = useId()
+  const profileTitleId = useId()
   const profileRef = useRef(null)
-  const points = me ? me.pointBalance.toLocaleString() + ' P' : '- P'
+  const profileTriggerRef = useRef(null)
+  const points = me ? me.pointBalance.toLocaleString('ko-KR') + ' P' : '- P'
+
+  const positionProfile = useCallback(() => {
+    const bounds = profileTriggerRef.current.getBoundingClientRect()
+    const menu = profileRef.current
+    menu.style.setProperty('--profile-top', `${Math.max(0, bounds.bottom)}px`)
+    menu.style.setProperty('--profile-right', `${document.documentElement.clientWidth - bounds.right}px`)
+  }, [])
+
+  function openProfile() {
+    if (profileRef.current.open) return
+
+    positionProfile()
+    profileRef.current.showModal()
+    setIsProfileOpen(true)
+  }
 
   function closeProfile() {
-    if (profileRef.current) profileRef.current.open = false
+    profileRef.current?.close()
+  }
+
+  function handleProfileBackdrop(event) {
+    if (event.target !== event.currentTarget) return
+
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+    const { clientX, clientY } = event
+    if (clientX < left || clientX > right || clientY < top || clientY > bottom) closeProfile()
   }
 
   useEffect(() => {
-    function handleOutsideClick(event) {
-      const profile = profileRef.current
-      if (!profile?.open) return
+    if (!isProfileOpen) return
 
-      // 모바일 배경은 details의 가상 요소이므로 이벤트 대상은 details다.
-      if (event.target === profile || !profile.contains(event.target)) closeProfile()
-    }
-
-    function handleEscape(event) {
-      const profile = profileRef.current
-      if (event.key !== 'Escape' || event.defaultPrevented || !profile?.open) return
-
-      closeProfile()
-      if (profile.contains(document.activeElement)) profile.querySelector('summary')?.focus()
-    }
-
-    document.addEventListener('click', handleOutsideClick, true)
-    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('resize', positionProfile)
+    window.addEventListener('scroll', positionProfile, { passive: true })
     return () => {
-      document.removeEventListener('click', handleOutsideClick, true)
-      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('resize', positionProfile)
+      window.removeEventListener('scroll', positionProfile)
     }
-  }, [])
+  }, [isProfileOpen, positionProfile])
 
   // 로그아웃한 뒤 이전 회원의 캐시를 정리하고 로그인 화면으로 이동한다.
   async function handleLogout() {
@@ -60,6 +73,7 @@ export default function MemberHeader() {
       await logout()
       await queryClient.cancelQueries({ queryKey: queryKeys.member })
       queryClient.removeQueries({ queryKey: queryKeys.member })
+      closeProfile()
       router.replace('/login')
     } catch (error) {
       setLogoutError(error.message)
@@ -73,46 +87,72 @@ export default function MemberHeader() {
       <div className={styles.account}>
         <span className={styles.points}>{points}</span>
         {me && (
-          <PointBoxMenu
-            key={`point-box-${me.id}`}
-            member={me}
-            memberError={memberError}
-            refetchMember={refetchMember}
-          />
+          <div className={styles.pointBox}>
+            <PointBoxMenu
+              key={`point-box-${me.id}`}
+              member={me}
+              memberError={memberError}
+              refetchMember={refetchMember}
+            />
+          </div>
         )}
         <NotificationMenu
           key={`notifications-${me?.id}`}
           userId={me?.id}
         />
-        <details className={styles.profile} ref={profileRef}>
-          <summary className={styles.nickname}>{me ? me.nickname : '-'}</summary>
-          <div className={styles.menu}>
-            <div className={styles.profileInfo}>
-              <p className={styles.greeting}>{me ? '안녕하세요, ' + me.nickname + '님!' : '안녕하세요!'}</p>
-              <dl className={styles.balance}>
-                <dt>보유 포인트</dt>
-                <dd>{points}</dd>
-              </dl>
-            </div>
-            <nav aria-label="회원 메뉴">
-              <ul>
-                <li><Link href="/marketplace" onClick={closeProfile}>마켓플레이스</Link></li>
-                <li><Link href="/my-gallery" onClick={closeProfile}>마이갤러리</Link></li>
-                <li><Link href="/my-sales" onClick={closeProfile}>판매 중인 포토카드</Link></li>
-              </ul>
-            </nav>
+        <button
+          ref={profileTriggerRef}
+          type="button"
+          className={styles.profileTrigger}
+          aria-label={me ? `${me.nickname} 프로필 메뉴` : '프로필 메뉴'}
+          aria-haspopup="dialog"
+          aria-expanded={isProfileOpen}
+          aria-controls={profileId}
+          onClick={openProfile}
+        >
+          <span className={styles.nickname}>{me?.nickname ?? '-'}</span>
+          <span className={styles.menuIcon} aria-hidden="true" />
+        </button>
+        <dialog
+          id={profileId}
+          ref={profileRef}
+          className={styles.menu}
+          aria-labelledby={profileTitleId}
+          onClose={() => setIsProfileOpen(false)}
+          onClick={handleProfileBackdrop}
+        >
+          <button type="button" className={styles.closeProfile} aria-label="프로필 메뉴 닫기" onClick={closeProfile}>×</button>
+          <div className={styles.profileInfo}>
+            <h2 className={styles.greeting} id={profileTitleId}>{me ? `안녕하세요, ${me.nickname}님!` : '안녕하세요!'}</h2>
+            <dl className={styles.balance}>
+              <dt>보유 포인트</dt>
+              <dd>{points}</dd>
+            </dl>
           </div>
-        </details>
+          <nav aria-label="회원 메뉴">
+            <ul>
+              <li><Link href="/marketplace" onNavigate={closeProfile}>마켓플레이스</Link></li>
+              <li><Link href="/my-gallery" onNavigate={closeProfile}>마이갤러리</Link></li>
+              <li><Link href="/my-sales" onNavigate={closeProfile}>판매 중인 포토카드</Link></li>
+            </ul>
+          </nav>
+          <div className={styles.drawerFooter}>
+            {logoutError && <p className={styles.drawerError} role="alert">{logoutError}</p>}
+            <button type="button" className={styles.logout} onClick={handleLogout} disabled={isLoggingOut}>
+              {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
+            </button>
+          </div>
+        </dialog>
         <span className={styles.divider} aria-hidden="true" />
         <button
           type="button"
-          className={styles.logout}
+          className={`${styles.logout} ${styles.desktopLogout}`}
           onClick={handleLogout}
           disabled={isLoggingOut}
         >
           {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
         </button>
-        {logoutError && <p role="alert">{logoutError}</p>}
+        {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
       </div>
     </SharedHeader>
   )

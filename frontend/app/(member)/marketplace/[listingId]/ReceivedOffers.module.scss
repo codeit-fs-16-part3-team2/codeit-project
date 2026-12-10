@@ -148,3 +148,112 @@
 .error {
   color: tokens.$color-red;
 }
+
+.received {
+  margin-top: 72px;
+
+  > h2 {
+    border-bottom-width: 2px;
+  }
+
+  .grid {
+    gap: tokens.$list-gap-mobile;
+    margin-top: 28px;
+  }
+
+  .card {
+    border: 1px solid rgba(tokens.$color-gray-400, 0.35);
+    padding: 10px;
+  }
+
+  .photo {
+    overflow: hidden;
+  }
+
+  .description {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .actions,
+  .status {
+    margin-top: auto;
+  }
+
+  .actions button {
+    border-color: tokens.$color-gray-300;
+
+    &:focus-visible {
+      outline: 2px solid tokens.$color-white;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .actions .approve {
+    border-color: tokens.$color-main;
+  }
+
+  @media (min-width: 744px) {
+    margin-top: 112px;
+
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: tokens.$list-gap-tablet;
+      margin-top: 46px;
+    }
+
+    .card {
+      padding: 20px;
+    }
+
+    .description {
+      font-size: 14px;
+    }
+
+    .actions {
+      gap: 16px;
+      padding-top: 12px;
+
+      button {
+        min-height: 55px;
+      }
+    }
+  }
+
+  @media (min-width: tokens.$breakpoint-desktop) {
+    margin-top: 116px;
+
+    > h2 {
+      font-size: 36px;
+    }
+
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(32px, 5.4vw, tokens.$list-gap-desktop);
+      margin-top: 64px;
+    }
+
+    .card {
+      gap: 14px;
+      padding: clamp(20px, 2.6vw, 40px);
+
+      h3 {
+        font-size: 22px;
+      }
+    }
+
+    .metadata {
+      font-size: 14px;
+    }
+
+    .actions button {
+      min-height: 60px;
+    }
+  }
+}

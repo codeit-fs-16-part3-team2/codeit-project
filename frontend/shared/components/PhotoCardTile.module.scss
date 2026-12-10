@@ -1,12 +1,14 @@
-@use '../../../shared/styles/tokens';
+@use '../styles/tokens';
 
 .card {
-  display: block;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   height: 100%;
   min-width: 0;
   padding: 10px;
   border: 1px solid rgba(tokens.$color-gray-400, 0.35);
+  border-radius: 2px;
   background-color: tokens.$color-gray-500;
   color: tokens.$color-white;
   text-decoration: none;
@@ -19,6 +21,7 @@
 
 .imageContainer {
   position: relative;
+  container-type: inline-size;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background-color: tokens.$color-black;
@@ -54,12 +57,13 @@
   display: grid;
   place-content: center;
   box-sizing: border-box;
-  width: 60%;
+  width: 55%;
+  max-width: 80px;
   aspect-ratio: 1;
   border: 2px solid tokens.$color-red;
   border-radius: 50%;
   color: tokens.$color-red;
-  font-size: clamp(14px, 4vw, 28px);
+  font-size: clamp(14px, 14cqi, 22px);
   line-height: 1.1;
   font-weight: tokens.$font-weight-bold;
   text-align: center;
@@ -67,9 +71,10 @@
 }
 
 .name {
-  margin: 10px 0 5px;
+  margin: 10px 0 4px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.4;
   font-weight: tokens.$font-weight-bold;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -86,22 +91,28 @@
 }
 
 .metadata {
-  flex-wrap: wrap;
   justify-content: space-between;
 }
 
 .attributes {
-  flex-wrap: wrap;
+  > :first-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 .genre {
+  overflow: hidden;
   padding-left: 4px;
   border-left: 1px solid tokens.$color-gray-400;
   color: tokens.$color-gray-300;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .seller {
-  max-width: 100%;
+  flex: 0 1 auto;
+  max-width: 40%;
   overflow: hidden;
   color: tokens.$color-gray-200;
   text-decoration: underline;
@@ -127,7 +138,7 @@
 
 .details {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 10px 0 0;
   padding-top: 10px;
   border-top: 1px solid tokens.$color-gray-400;
@@ -145,13 +156,18 @@
 
   dd {
     margin: 0;
-    color: tokens.$color-gray-200;
+    color: tokens.$color-white;
     white-space: nowrap;
   }
 }
 
+.issuedQuantity {
+  color: tokens.$color-gray-300;
+}
+
 .brand {
-  margin: 24px 0 4px;
+  display: none;
+  margin: auto 0 0;
   font-family: tokens.$font-family-heading;
   font-size: 12px;
   font-weight: tokens.$font-weight-bold;
@@ -169,14 +185,14 @@
   }
 
   .name {
-    margin-top: 16px;
-    font-size: 18px;
+    margin-top: 24px;
+    font-size: 22px;
   }
 
   .metadata,
   .attributes {
-    gap: 6px;
-    font-size: 12px;
+    gap: 8px;
+    font-size: 14px;
   }
 
   .genre {
@@ -184,19 +200,23 @@
   }
 
   .details {
-    margin-top: 15px;
-    padding-top: 15px;
-    font-size: 14px;
-  }
-
-  .brand {
-    margin-top: 40px;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 18px;
     font-size: 16px;
   }
 
+  .brand {
+    display: block;
+    padding-top: 40px;
+    font-size: 20px;
+  }
+
   .soldOutStamp {
+    width: 49%;
+    max-width: 150px;
     border-width: 3px;
-    font-size: 36px;
+    font-size: clamp(24px, 14cqi, 40px);
   }
 
   .imageFallback {
@@ -206,17 +226,16 @@
 
 @media (min-width: tokens.$breakpoint-desktop) {
   .card {
-    padding: clamp(20px, 2.7vw, 40px);
+    padding: clamp(20px, 2.4vw, 40px);
   }
 
   .name {
-    margin-top: 20px;
-    font-size: 22px;
+    margin-top: 26px;
   }
 
   .metadata,
   .attributes {
-    font-size: clamp(10px, 0.95vw, 14px);
+    font-size: clamp(12px, 1vw, 16px);
   }
 
   .details {
@@ -224,10 +243,13 @@
   }
 
   .brand {
-    margin-top: 50px;
+    padding-top: 44px;
   }
 
   .soldOutStamp {
-    font-size: clamp(24px, 3vw, 48px);
+    width: 47%;
+    max-width: 170px;
+    border-width: 4px;
+    font-size: clamp(24px, 14cqi, 44px);
   }
 }

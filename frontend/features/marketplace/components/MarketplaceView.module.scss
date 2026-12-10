@@ -11,8 +11,7 @@
   border-bottom: 0;
 }
 
-.title,
-.srOnly {
+.title {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -38,40 +37,6 @@
   font-size: 14px;
   font-weight: tokens.$font-weight-bold;
   text-decoration: none;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.search {
-  flex-basis: 100%;
-}
-
-.sort {
-  margin-left: auto;
-
-  select {
-    box-sizing: border-box;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid tokens.$color-gray-300;
-    border-radius: 0;
-    background: transparent;
-    color: tokens.$color-gray-200;
-    font: inherit;
-    font-size: 12px;
-    opacity: 1;
-    cursor: pointer;
-  }
-
-  option {
-    background: tokens.$color-black;
-  }
 }
 
 .grid {
@@ -133,11 +98,6 @@
   outline-offset: 4px;
 }
 
-.sort select:focus-visible {
-  outline: 2px solid tokens.$color-white;
-  outline-offset: 4px;
-}
-
 .page button:disabled,
 .page select:disabled {
   cursor: not-allowed;
@@ -180,21 +140,6 @@
     font-size: 16px;
   }
 
-  .toolbar {
-    flex-wrap: wrap;
-    gap: 20px;
-    margin: 20px 0 40px;
-  }
-
-  .search {
-    flex: 0 1 220px;
-  }
-
-  .sort select {
-    height: 45px;
-    min-width: 130px;
-  }
-
   .grid {
     gap: tokens.$list-gap-tablet;
   }
@@ -212,15 +157,6 @@
 
   .primaryAction {
     flex-basis: 440px;
-  }
-
-  .toolbar {
-    gap: 24px;
-    margin-bottom: 60px;
-  }
-
-  .search {
-    flex-basis: 320px;
   }
 
   .grid {
