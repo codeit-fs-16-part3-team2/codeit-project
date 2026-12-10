@@ -1,14 +1,14 @@
+import LandingImage from './LandingPreviews'
 import styles from './page.module.scss'
 
-export default function FeatureSection({ title, accent, children }) {
+export default function FeatureSection({ name, title, children }) {
   return (
-    <section className={styles.feature}>
-      <h2 className={styles.featureTitle}>
-        {title}
-        <span className={styles.accent}>{accent}</span>
-      </h2>
-
-      <p className={styles.featureText}>{children}</p>
+    <section>
+      <div className={styles.screenReaderText}>
+        <h2>{title}</h2>
+        <p>{children}</p>
+      </div>
+      <LandingImage name={name} />
     </section>
   )
 }

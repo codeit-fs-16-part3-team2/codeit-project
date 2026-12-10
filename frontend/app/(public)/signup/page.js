@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signup } from '@/features/auth/api/authApi'
 import { requestSignupPointBox } from '@/features/point-box/utils/signupPrompt'
-import Link from 'next/link'
+import AuthField from '@/features/auth/components/AuthField'
+import AuthForm from '@/features/auth/components/AuthForm'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'
 
@@ -51,55 +52,43 @@ export default function SignupPage() {
   }
 
   return (
-    <main>
-      <h1>회원가입</h1>
-
-      <form onSubmit={handleSubmit} noValidate>
-        <label>
-          이메일
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-
-        <label>
-          닉네임
-          <input
-            type="text"
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-          />
-        </label>
-
-        <label>
-          비밀번호
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-
-        <label>
-          비밀번호 확인
-          <input
-            type="password"
-            value={passwordConfirmation}
-            onChange={(event) => setPasswordConfirmation(event.target.value)}
-          />
-        </label>
-
-        {errorMessage && <p>{errorMessage}</p>}
-
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? '가입 중...' : '가입하기'}
-        </button>
-      </form>
-      <p>
-        이미 계정이 있으세요? <Link href="/login">로그인</Link>
-      </p>
-    </main>
+    <AuthForm mode="signup" onSubmit={handleSubmit} isLoading={isLoading} errorMessage={errorMessage}>
+      <AuthField
+        name="email"
+        label="이메일"
+        type="email"
+        autoComplete="email"
+        placeholder="이메일을 입력해 주세요"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <AuthField
+        name="nickname"
+        label="닉네임"
+        type="text"
+        autoComplete="nickname"
+        placeholder="닉네임을 입력해 주세요"
+        value={nickname}
+        onChange={(event) => setNickname(event.target.value)}
+      />
+      <AuthField
+        name="password"
+        label="비밀번호"
+        type="password"
+        autoComplete="new-password"
+        placeholder="8자 이상 입력해 주세요"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <AuthField
+        name="passwordConfirmation"
+        label="비밀번호 확인"
+        type="password"
+        autoComplete="new-password"
+        placeholder="비밀번호를 한 번 더 입력해 주세요"
+        value={passwordConfirmation}
+        onChange={(event) => setPasswordConfirmation(event.target.value)}
+      />
+    </AuthForm>
   )
 }
