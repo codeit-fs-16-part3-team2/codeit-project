@@ -27,14 +27,24 @@ async function markNotificationRead(userId, notificationId) {
     return null;
   }
 
-  await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      recipientId: userId,
-      readAt: null,
-    },
-    data: { readAt: new Date() },
-  });
+  const updatedRows = await prisma.$queryRaw`
+    UPDATE notifications
+    SET read_at = ${new Date()}
+    WHERE id = ${notificationId}::uuid
+      AND recipient_id = ${userId}::uuid
+      AND read_at IS NULL
+    RETURNING
+      id::text AS id,
+      listing_id::text AS "listingId",
+      kind::text AS kind,
+      message,
+      created_at AS "createdAt",
+      read_at AS "readAt"
+  `;
+
+  if (updatedRows.length > 0) {
+    return updatedRows[0];
+  }
 
   return prisma.notification.findFirst({
     where: {

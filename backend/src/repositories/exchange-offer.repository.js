@@ -12,21 +12,21 @@ const exchangeOfferDetailInclude = {
       },
     },
   },
-  listing: {
-    include: {
-      inventory: {
-        include: {
-          user: {
-            select: {
-              id: true,
-              nickname: true,
-            },
-          },
-        },
-      },
-    },
-  },
 };
+
+async function closePendingOffersForListing(tx, { listingId, status, resolvedAt }) {
+  const closedProposers = await tx.$queryRaw`
+    UPDATE exchange_offers AS offer
+    SET status = ${status}::exchange_offer_status, resolved_at = ${resolvedAt}
+    FROM inventories AS offered_inventory
+    WHERE offer.listing_id = ${listingId}::uuid
+      AND offer.status = 'PENDING'
+      AND offered_inventory.id = offer.offered_inventory_id
+    RETURNING offered_inventory.user_id::text AS "userId"
+  `;
+
+  return [...new Set(closedProposers.map((row) => row.userId))];
+}
 
 async function findListingForOffers(listingId) {
   return prisma.listing.findUnique({
@@ -69,71 +69,66 @@ async function createExchangeOfferWithLocks({
 }) {
   return prisma.$transaction(async (tx) => {
     const lockedListings = await tx.$queryRaw`
-      SELECT id
-      FROM listings
-      WHERE id = ${listingId}::uuid
-      FOR UPDATE
+      SELECT
+        listing.id::text AS id,
+        listing.canceled_at AS "canceledAt",
+        listing.remaining_quantity AS "remainingQuantity",
+        inventory.user_id::text AS "sellerId",
+        inventory.photo_card_id::text AS "photoCardId"
+      FROM listings AS listing
+      JOIN inventories AS inventory ON inventory.id = listing.inventory_id
+      WHERE listing.id = ${listingId}::uuid
+      FOR UPDATE OF listing
     `;
 
     if (lockedListings.length === 0) {
       return { status: 'LISTING_NOT_FOUND' };
     }
 
-    const listing = await tx.listing.findUnique({
-      where: { id: listingId },
-      include: {
-        inventory: {
-          select: {
-            userId: true,
-            photoCardId: true,
-          },
-        },
+    const listingRow = lockedListings[0];
+    const listing = {
+      id: listingRow.id,
+      canceledAt: listingRow.canceledAt,
+      remainingQuantity: listingRow.remainingQuantity,
+      inventory: {
+        userId: listingRow.sellerId,
+        photoCardId: listingRow.photoCardId,
       },
-    });
-
-    if (!listing) {
-      return { status: 'LISTING_NOT_FOUND' };
-    }
+    };
 
     validateListing(listing);
 
     const lockedInventories = await tx.$queryRaw`
-      SELECT id
-      FROM inventories
-      WHERE id = ${offeredInventoryId}::uuid AND user_id = ${proposerId}::uuid
-      FOR UPDATE
+      SELECT
+        inventory.id::text AS id,
+        inventory.photo_card_id::text AS "photoCardId",
+        inventory.owned_quantity AS "ownedQuantity",
+        COALESCE(active_listings.quantity, 0)::int AS "activeListingQuantity",
+        COALESCE(pending_exchanges.count, 0)::int AS "pendingExchangeQuantity"
+      FROM inventories AS inventory
+      LEFT JOIN LATERAL (
+        SELECT SUM(l.remaining_quantity) AS quantity
+        FROM listings AS l
+        WHERE l.inventory_id = inventory.id
+          AND l.canceled_at IS NULL
+          AND l.remaining_quantity > 0
+      ) AS active_listings ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS count
+        FROM exchange_offers AS eo
+        WHERE eo.offered_inventory_id = inventory.id
+          AND eo.status = 'PENDING'
+      ) AS pending_exchanges ON TRUE
+      WHERE inventory.id = ${offeredInventoryId}::uuid
+        AND inventory.user_id = ${proposerId}::uuid
+      FOR UPDATE OF inventory
     `;
 
     if (lockedInventories.length === 0) {
       return { status: 'INVENTORY_NOT_FOUND' };
     }
 
-    const offeredInventory = await tx.inventory.findUnique({
-      where: { id: offeredInventoryId },
-      include: {
-        listings: {
-          where: {
-            canceledAt: null,
-            remainingQuantity: { gt: 0 },
-          },
-          select: {
-            remainingQuantity: true,
-          },
-        },
-        exchangeOffers: {
-          where: {
-            status: 'PENDING',
-          },
-          select: {
-            id: true,
-          },
-        },
-      },
-    });
-
-    if (!offeredInventory) {
-      return { status: 'INVENTORY_NOT_FOUND' };
-    }
+    const offeredInventory = lockedInventories[0];
 
     validateProposal(listing, offeredInventory);
 
@@ -169,28 +164,68 @@ async function lockOfferWithListing(tx, offerId) {
     return null;
   }
 
-  await tx.$queryRaw`
-    SELECT id
-    FROM listings
-    WHERE id = ${offerRef.listingId}::uuid
-    FOR UPDATE
+  const lockedListings = await tx.$queryRaw`
+    SELECT
+      listing.id::text AS id,
+      listing.inventory_id::text AS "inventoryId",
+      listing.canceled_at AS "canceledAt",
+      listing.remaining_quantity AS "remainingQuantity",
+      inventory.user_id::text AS "sellerId",
+      inventory.photo_card_id::text AS "photoCardId"
+    FROM listings AS listing
+    JOIN inventories AS inventory ON inventory.id = listing.inventory_id
+    WHERE listing.id = ${offerRef.listingId}::uuid
+    FOR UPDATE OF listing
   `;
 
+  if (lockedListings.length === 0) {
+    return null;
+  }
+
   const lockedOffers = await tx.$queryRaw`
-    SELECT id
-    FROM exchange_offers
-    WHERE id = ${offerId}::uuid
-    FOR UPDATE
+    SELECT
+      offer.id::text AS id,
+      offer.listing_id::text AS "listingId",
+      offer.offered_inventory_id::text AS "offeredInventoryId",
+      offer.status::text AS status,
+      offered_inventory.user_id::text AS "proposerId",
+      offered_inventory.photo_card_id::text AS "offeredPhotoCardId"
+    FROM exchange_offers AS offer
+    JOIN inventories AS offered_inventory
+      ON offered_inventory.id = offer.offered_inventory_id
+    WHERE offer.id = ${offerId}::uuid
+    FOR UPDATE OF offer
   `;
 
   if (lockedOffers.length === 0) {
     return null;
   }
 
-  return tx.exchangeOffer.findUnique({
-    where: { id: offerId },
-    include: exchangeOfferDetailInclude,
-  });
+  const listingRow = lockedListings[0];
+  const offerRow = lockedOffers[0];
+
+  return {
+    id: offerRow.id,
+    listingId: offerRow.listingId,
+    offeredInventoryId: offerRow.offeredInventoryId,
+    status: offerRow.status,
+    offeredInventory: {
+      id: offerRow.offeredInventoryId,
+      userId: offerRow.proposerId,
+      photoCardId: offerRow.offeredPhotoCardId,
+    },
+    listing: {
+      id: listingRow.id,
+      inventoryId: listingRow.inventoryId,
+      canceledAt: listingRow.canceledAt,
+      remainingQuantity: listingRow.remainingQuantity,
+      inventory: {
+        id: listingRow.inventoryId,
+        userId: listingRow.sellerId,
+        photoCardId: listingRow.photoCardId,
+      },
+    },
+  };
 }
 
 async function approveExchangeOfferWithLocks({ offerId, validateApprove }) {
@@ -293,23 +328,10 @@ async function approveExchangeOfferWithLocks({ offerId, validateApprove }) {
     ];
 
     if (updatedListing.remainingQuantity === 0) {
-      const pendingOffers = await tx.exchangeOffer.findMany({
-        where: { listingId: offer.listingId, status: 'PENDING' },
-        select: {
-          id: true,
-          offeredInventory: {
-            select: {
-              userId: true,
-            },
-          },
-        },
-      });
-      await tx.exchangeOffer.updateMany({
-        where: { listingId: offer.listingId, status: 'PENDING' },
-        data: {
-          status: 'CLOSED_SOLD_OUT',
-          resolvedAt: now,
-        },
+      const proposerIds = await closePendingOffersForListing(tx, {
+        listingId: offer.listingId,
+        status: 'CLOSED_SOLD_OUT',
+        resolvedAt: now,
       });
 
       notifications.push({
@@ -318,13 +340,6 @@ async function approveExchangeOfferWithLocks({ offerId, validateApprove }) {
         kind: 'SOLD_OUT',
         message: '판매 중인 포토카드가 품절되었습니다.',
       });
-      const proposerIds = [
-        ...new Set(
-          pendingOffers
-            .filter((pendingOffer) => pendingOffer.id !== offerId)
-            .map((pendingOffer) => pendingOffer.offeredInventory.userId),
-        ),
-      ];
       notifications.push(
         ...proposerIds.map((recipientId) => ({
           recipientId,
@@ -381,6 +396,7 @@ async function resolveExchangeOfferWithLock({
 }
 
 module.exports = {
+  closePendingOffersForListing,
   findListingForOffers,
   findExchangeOffersByListing,
   createExchangeOfferWithLocks,

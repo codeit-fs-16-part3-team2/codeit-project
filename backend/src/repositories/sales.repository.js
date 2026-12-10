@@ -38,19 +38,17 @@ async function findMySales(userId, {
     saleConditions.push(Prisma.sql`listing.canceled_at IS NOT NULL`);
   } else {
     saleConditions.push(Prisma.sql`listing.canceled_at IS NULL`);
-  }
-
-  if (soldOut !== undefined) {
-    saleConditions.push(Prisma.sql`listing.canceled_at IS NULL`);
-    saleConditions.push(
-      soldOut
-        ? Prisma.sql`listing.remaining_quantity = 0`
-        : Prisma.sql`listing.remaining_quantity > 0`,
-    );
+    if (soldOut !== undefined) {
+      saleConditions.push(
+        soldOut
+          ? Prisma.sql`listing.remaining_quantity = 0`
+          : Prisma.sql`listing.remaining_quantity > 0`,
+      );
+    }
   }
 
   const excludeSaleRecords =
-    method === 'EXCHANGE' || (canceled && method !== 'SALE');
+    method === 'EXCHANGE' || (canceled && (method !== 'SALE' || soldOut !== undefined));
   if (excludeSaleRecords) {
     saleConditions.push(Prisma.sql`FALSE`);
   }
@@ -95,7 +93,7 @@ async function findMySales(userId, {
       SELECT
         'EXCHANGE'::text AS method,
         'PENDING'::text AS status,
-        listing.id::text AS listing_id,
+        exchange_offer.listing_id::text AS listing_id,
         exchange_offer.id::text AS offer_id,
         photo_card.id::text AS card_id,
         photo_card.name AS card_name,
@@ -110,7 +108,6 @@ async function findMySales(userId, {
         exchange_offer.created_at AS created_at,
         exchange_offer.id::text AS entry_id
       FROM exchange_offers AS exchange_offer
-      JOIN listings AS listing ON listing.id = exchange_offer.listing_id
       JOIN inventories AS offered_inventory
         ON offered_inventory.id = exchange_offer.offered_inventory_id
       JOIN photo_cards AS photo_card ON photo_card.id = offered_inventory.photo_card_id

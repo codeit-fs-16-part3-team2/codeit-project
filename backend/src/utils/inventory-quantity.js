@@ -6,8 +6,14 @@ function sumRemainingListingQuantity(listings) {
 }
 
 function calculateAvailableQuantity(inventory) {
-  const activeListingQuantity = sumRemainingListingQuantity(inventory.listings);
-  const pendingExchangeQuantity = inventory.exchangeOffers.length;
+  const activeListingQuantity =
+    typeof inventory.activeListingQuantity === 'number'
+      ? inventory.activeListingQuantity
+      : sumRemainingListingQuantity(inventory.listings);
+  const pendingExchangeQuantity =
+    typeof inventory.pendingExchangeQuantity === 'number'
+      ? inventory.pendingExchangeQuantity
+      : inventory.exchangeOffers.length;
 
   return (
     inventory.ownedQuantity -

@@ -166,11 +166,7 @@ async function purchaseListing(listingId, buyerId, input) {
     listingId,
     buyerId,
     quantity: input.quantity,
-    preparePurchase: (listing, buyerPointBalance) => {
-      if (!listing) {
-        throw new NotFoundError('판매글을 찾을 수 없습니다.', 'LISTING_NOT_FOUND');
-      }
-
+    validateListing: (listing) => {
       if (listing.inventory.userId === buyerId) {
         throw new ForbiddenError('자신의 판매글은 구매할 수 없습니다.');
       }
@@ -193,15 +189,15 @@ async function purchaseListing(listingId, buyerId, input) {
         );
       }
 
-      const totalPrice = listing.unitPrice * input.quantity;
+      return listing.unitPrice * input.quantity;
+    },
+    validateBuyerBalance: (totalPrice, buyerPointBalance) => {
       if (buyerPointBalance < totalPrice) {
         throw new ConflictError(
           '구매에 필요한 포인트가 부족합니다.',
           'INSUFFICIENT_POINTS',
         );
       }
-
-      return totalPrice;
     },
   });
 

@@ -15,7 +15,16 @@ async function findValidSessionByTokenHash(tokenHash) {
       tokenHash,
       expiresAt: { gt: new Date() },
     },
-    include: { user: true },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          nickname: true,
+          pointBalance: true,
+        },
+      },
+    },
   });
 }
 
@@ -52,14 +61,12 @@ async function signup({ email, nickname, passwordHash, tokenHash, expiresAt }) {
               amount: 10,
             },
           },
-        },
-      });
-
-      await tx.session.create({
-        data: {
-          userId: user.id,
-          tokenHash,
-          expiresAt,
+          sessions: {
+            create: {
+              tokenHash,
+              expiresAt,
+            },
+          },
         },
       });
 
