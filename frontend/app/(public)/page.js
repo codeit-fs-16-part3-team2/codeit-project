@@ -14,6 +14,15 @@ export const metadata = {
     type: 'website',
     locale: 'ko_KR',
     siteName: '최애의포토',
+    url: '/',
+    images: [
+      {
+        url: '/landing/hero-lg.png',
+        width: 1917,
+        height: 765,
+        alt: '최애의포토 - 구하기 어려웠던 나의 최애가 여기에!',
+      },
+    ],
   },
 }
 
