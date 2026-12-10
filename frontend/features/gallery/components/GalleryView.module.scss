@@ -74,9 +74,13 @@
   list-style: none;
 
   li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     padding: 4px 8px;
     border: 1px solid currentColor;
     font-size: 10px;
+    white-space: nowrap;
   }
 }
 
@@ -269,6 +273,7 @@
 }
 
 .state button,
+.summaryError button,
 .refreshError button {
   min-height: 40px;
   padding: 8px 16px;
@@ -284,6 +289,7 @@
   }
 }
 
+.summaryError,
 .refreshError {
   display: flex;
   flex-wrap: wrap;
@@ -291,6 +297,11 @@
   gap: 12px;
   margin-bottom: 20px;
   color: tokens.$color-red;
+}
+
+.summaryError {
+  margin: 12px 0 0;
+  font-size: 12px;
 }
 
 .primaryAction:focus-visible,
