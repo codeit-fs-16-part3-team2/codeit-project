@@ -3,6 +3,20 @@ import FeatureSection from './FeatureSection'
 import LandingImage from './LandingPreviews'
 import styles from './page.module.scss'
 
+//검색 결과와 공유 미리보기에 보이는 정보다.
+export const metadata = {
+  title: '최애 포토카드 거래, 교환',
+  description:
+    '구하기 어려웠던 나의 최애 포토카드를 포인트로 사고팔고 교환하세요. 알림과 랜덤 상자로 더 빠르고 재미있게 거래할 수 있어요',
+  openGraph: {
+    title: '최애의포토 | 최애 포토카드 거래,교환',
+    description: '포인트로 안전하게 거래하고, 랜덤 상자로 포인트까지 받아 보세요',
+    type: 'website',
+    locale: 'ko_KR',
+    siteName: '최애의포토',
+  },
+}
+
 export default function HomePage() {
   return (
     <main className={styles.page}>
