@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useMe } from '@/features/auth/hooks/useMe'
 import ListToolbar from '../../../shared/components/ListToolbar'
 import ListFilters from '../../../shared/components/ListFilters'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
+import { useMe } from '../../auth/hooks/useMe'
 import { useInventory } from '../hooks/useInventory'
+import { useInventorySummary } from '../hooks/useInventorySummary'
 import { inventoryGrades, inventoryGenres, inventorySortOptions, readInventoryOptions } from '../constants/inventoryOptions'
 import GalleryCard from './GalleryCard'
 import styles from './GalleryView.module.scss'
@@ -20,6 +21,12 @@ export default function GalleryView() {
   const { me } = useMe()
   const { searchInputProps, searchQuery, searchParams, updateSearchParams, isSearchPending } = useUrlSearch({ resetPageOnSearch: true })
   const { grade, genre, sort } = readInventoryOptions(searchParams)
+  const {
+    data: summary,
+    isError: isSummaryError,
+    isFetching: isSummaryFetching,
+    refetch: refetchSummary,
+  } = useInventorySummary()
   const pageValue = searchParams.get('page')
   const parsedPage = Number(pageValue)
   const page = /^\d+$/.test(pageValue ?? '') && Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1
@@ -58,14 +65,27 @@ export default function GalleryView() {
         <Link href="/marketplace/sell" className={styles.sellAction}>나의 포토카드 판매하기</Link>
         <Link href="/my-gallery/create" className={styles.primaryAction}>포토카드 생성하기</Link>
       </div>
-      <section className={styles.summary} aria-label="보유 포토카드 현황">
-        <p>{me?.nickname ? `${me.nickname}님이 보유한 포토카드` : '보유한 포토카드'}{data && <span className={styles.total}> ({data.totalItems.toLocaleString('ko-KR')}종)</span>}</p>
-        <ul className={styles.grades} aria-label="포토카드 등급 안내">
-          <li className={styles.common}>COMMON</li>
-          <li className={styles.rare}>RARE</li>
-          <li className={styles.superRare}>SUPER RARE</li>
-          <li className={styles.legendary}>LEGENDARY</li>
+      <section className={styles.summary} aria-label="보유 포토카드 현황" aria-busy={isSummaryFetching}>
+        <p>
+          {me ? `${me.nickname}님이 보유한 포토카드` : '보유한 포토카드'}
+          <span className={styles.total}>
+            {summary ? ` (${summary.totalQuantity.toLocaleString('ko-KR')}장)` : isSummaryError ? ' (집계 실패)' : ' (집계 중)'}
+          </span>
+        </p>
+        <ul className={styles.grades} aria-label="등급별 보유 장수">
+          {inventoryGrades.map((value, index) => (
+            <li key={value} className={[styles.common, styles.rare, styles.superRare, styles.legendary][index]}>
+              <span>{value}</span>
+              <span>{summary ? `${summary.gradeQuantities[value].toLocaleString('ko-KR')}장` : '—'}</span>
+            </li>
+          ))}
         </ul>
+        {isSummaryError && (
+          <div className={styles.summaryError} role="alert">
+            <span>{summary ? '보유 장수를 새로 불러오지 못했어요.' : '보유 장수를 불러오지 못했어요.'}</span>
+            <button type="button" onClick={() => refetchSummary()} disabled={isSummaryFetching}>다시 불러오기</button>
+          </div>
+        )}
       </section>
       <ListToolbar
         label="보유 목록 탐색"

@@ -22,13 +22,21 @@ async function findValidSessionByTokenHash(tokenHash) {
 async function signup({ email, nickname, passwordHash, tokenHash, expiresAt }) {
   try {
     return await prisma.$transaction(async (tx) => {
-      const existingEmail = await tx.user.findUnique({ where: { email } });
-      if (existingEmail) {
+      const existingUsers = await tx.user.findMany({
+        where: {
+          OR: [{ email }, { nickname }],
+        },
+        select: {
+          email: true,
+          nickname: true,
+        },
+      });
+
+      if (existingUsers.some((existingUser) => existingUser.email === email)) {
         throw new ConflictError('이미 사용 중인 이메일입니다.', 'EMAIL_IN_USE');
       }
 
-      const existingNickname = await tx.user.findUnique({ where: { nickname } });
-      if (existingNickname) {
+      if (existingUsers.some((existingUser) => existingUser.nickname === nickname)) {
         throw new ConflictError('이미 사용 중인 닉네임입니다.', 'NICKNAME_IN_USE');
       }
 

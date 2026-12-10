@@ -27,35 +27,20 @@ async function markNotificationRead(userId, notificationId) {
     return null;
   }
 
-  return prisma.$transaction(async (tx) => {
-    const notification = await tx.notification.findFirst({
-      where: {
-        id: notificationId,
-        recipientId: userId,
-      },
-    });
+  await prisma.notification.updateMany({
+    where: {
+      id: notificationId,
+      recipientId: userId,
+      readAt: null,
+    },
+    data: { readAt: new Date() },
+  });
 
-    if (!notification) {
-      return null;
-    }
-
-    if (!notification.readAt) {
-      await tx.notification.updateMany({
-        where: {
-          id: notificationId,
-          recipientId: userId,
-          readAt: null,
-        },
-        data: { readAt: new Date() },
-      });
-    }
-
-    return tx.notification.findFirst({
-      where: {
-        id: notificationId,
-        recipientId: userId,
-      },
-    });
+  return prisma.notification.findFirst({
+    where: {
+      id: notificationId,
+      recipientId: userId,
+    },
   });
 }
 
