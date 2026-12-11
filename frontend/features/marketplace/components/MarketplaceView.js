@@ -38,9 +38,9 @@ export default function MarketplaceView() {
   const listings = displayedData?.pages.flatMap((page) => page.items) ?? []
   const isInitialLoading = !displayedData && !isError && (isPending || isKeepingResults)
   const canFetchNextPage = !isKeepingResults && !isError && Boolean(data) && displayedData === data
-  // 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
+  // 오류가 없으면 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
   const canShowEmpty = isKeepingResults
-    ? Boolean(displayedData)
+    ? !isError && Boolean(displayedData)
     : isSuccess && !isFetching && displayedData === data
 
   // 화면을 그리기 전에 보관해 다음 입력에서도 같은 목록을 유지한다.
@@ -121,7 +121,7 @@ export default function MarketplaceView() {
           </div>
         ) : (
           <>
-            {isError && !isFetchNextPageError && !isKeepingResults && (
+            {isError && !isFetchNextPageError && (
               <div className={styles.refreshError} role="alert">
                 <span>{data ? '목록을 새로 불러오지 못했어요.' : '검색 결과를 불러오지 못했어요. 이전 목록을 표시하고 있어요.'}</span>
                 <button type="button" onClick={() => refetch()} disabled={isFetching}>다시 불러오기</button>

@@ -47,9 +47,9 @@ export default function GalleryView() {
     { length: Math.max(0, Math.min(5, totalPages - pageGroupStart + 1)) },
     (_, index) => pageGroupStart + index,
   )
-  // 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
+  // 오류가 없으면 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
   const canShowEmpty = isKeepingResults
-    ? Boolean(displayedData)
+    ? !isError && Boolean(displayedData)
     : isSuccess && !isFetching && !isPlaceholderData && displayedData === data
   const isPageOutOfRange = canShowEmpty && displayedPage > Math.max(totalPages, 1)
   const isInitialLoading = !displayedData && !isError && (isPending || isKeepingResults || isPlaceholderData)
@@ -138,7 +138,7 @@ export default function GalleryView() {
           </div>
         ) : (
           <>
-            {isError && !isKeepingResults && (
+            {isError && (
               <div className={styles.refreshError} role="alert">
                 <span>{data ? '보유 목록을 새로 불러오지 못했어요.' : '검색 결과를 불러오지 못했어요. 이전 목록을 표시하고 있어요.'}</span>
                 <button type="button" onClick={() => refetch()} disabled={isFetching}>다시 불러오기</button>
