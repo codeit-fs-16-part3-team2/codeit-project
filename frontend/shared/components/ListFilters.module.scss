@@ -309,6 +309,18 @@
     background: tokens.$color-gray-500;
     color: tokens.$color-gray-200;
     font-weight: tokens.$font-weight-regular;
+
+    .descriptionActions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .descriptionClear {
+      border: 1px solid tokens.$color-gray-300;
+      background: transparent;
+      color: tokens.$color-white;
+    }
   }
 }
 

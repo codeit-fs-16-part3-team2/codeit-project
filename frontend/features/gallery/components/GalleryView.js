@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import ListToolbar from '../../../shared/components/ListToolbar'
 import ListFilters from '../../../shared/components/ListFilters'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
@@ -37,7 +37,8 @@ export default function GalleryView() {
   const parsedPage = Number(pageValue)
   const page = /^\d+$/.test(pageValue ?? '') && Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1
   const { data, isPending, isSuccess, isError, isFetching, isPlaceholderData, refetch } = useInventory({ q: searchQuery, grade, genre, sort, page })
-  const displayedData = isKeepingResults ? settledData : data ?? settledData
+  // 페이지 대기 중에도 숨겨진 응답 대신 마지막으로 표시한 목록을 유지한다.
+  const displayedData = isKeepingResults || isPlaceholderData ? settledData : data ?? settledData
   const items = displayedData?.items ?? []
   const totalPages = displayedData ? Math.ceil(displayedData.totalItems / displayedData.pageSize) : 0
   const displayedPage = displayedData?.page ?? page
@@ -48,14 +49,15 @@ export default function GalleryView() {
   )
   const canShowEmpty = isSuccess && !isFetching && !isPlaceholderData && !isKeepingResults && displayedData === data
   const isPageOutOfRange = canShowEmpty && page > Math.max(totalPages, 1)
-  const isInitialLoading = !displayedData && (isPending || isKeepingResults)
+  const isInitialLoading = !displayedData && (isPending || isKeepingResults || isPlaceholderData)
   const isPageChangeBlocked = isFetching || isPlaceholderData || isKeepingResults || isError || displayedData !== data
 
-  useEffect(() => {
-    if (isSuccess && !isFetching && !isPlaceholderData && !isKeepingResults) {
+  // 화면을 그리기 전에 실제 데이터를 보관하고 임시 페이지 데이터는 제외한다.
+  useLayoutEffect(() => {
+    if (!isKeepingResults && !isPlaceholderData && data != null) {
       setSettledData(data)
     }
-  }, [data, isSuccess, isFetching, isPlaceholderData, isKeepingResults])
+  }, [data, isPlaceholderData, isKeepingResults])
 
   function handlePageChange(nextPage) {
     if (isPageChangeBlocked || nextPage === page || nextPage < 1 || nextPage > Math.max(totalPages, 1)) return

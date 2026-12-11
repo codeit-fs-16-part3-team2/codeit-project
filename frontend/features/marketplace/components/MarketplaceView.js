@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ListToolbar from '../../../shared/components/ListToolbar'
 import { useUrlSearch } from '../../../shared/hooks/useUrlSearch'
 import { useListings, useListingSuggestions } from '../hooks/useListings'
@@ -32,7 +32,7 @@ export default function MarketplaceView() {
     fetchNextPage,
     refetch,
   } = useListings({ q: searchQuery, filterBy, filterValue, sort })
-  // 캐시는 검색 조건별로 유지하고, 화면에는 마지막으로 확정된 목록을 남긴다.
+  // 캐시는 검색 조건별로 유지하고, 입력 중에는 마지막으로 표시한 목록을 남긴다.
   // 새 글자를 입력하는 중에 이전 검색어의 응답이 도착해도 화면을 바꾸지 않는다.
   const displayedData = isKeepingResults ? settledData : data ?? settledData
   const listings = displayedData?.pages.flatMap((page) => page.items) ?? []
@@ -40,11 +40,12 @@ export default function MarketplaceView() {
   const canFetchNextPage = !isKeepingResults && !isError && Boolean(data) && displayedData === data
   const canShowEmpty = isSuccess && !isKeepingResults && !isFetching && displayedData === data
 
-  useEffect(() => {
-    if (isSuccess && !isFetching && !isKeepingResults) {
+  // 화면을 그리기 전에 보관해 다음 입력에서도 같은 목록을 유지한다.
+  useLayoutEffect(() => {
+    if (!isKeepingResults && data != null) {
       setSettledData(data)
     }
-  }, [data, isSuccess, isFetching, isKeepingResults])
+  }, [data, isKeepingResults])
 
   useEffect(() => {
     if (previousSearchQuery.current === searchQuery) return
