@@ -19,10 +19,16 @@ const filterGroups = [
   { key: 'grade', label: '등급', options: grades.map((value) => ({ value, label: value })) },
   { key: 'genre', label: '장르', options: genres.map((value) => ({ value, label: value })) },
   {
-    key: 'status', label: '판매 상태', options: [
+    key: 'status', label: '판매 상태', exclusiveWith: 'soldOut', options: [
       { value: 'ACTIVE', label: '판매 중' },
       { value: 'PENDING', label: '교환 제안 대기 중' },
       { value: 'SOLD_OUT', label: '품절' },
+    ],
+  },
+  {
+    key: 'soldOut', label: '매진 여부', exclusiveWith: 'status', options: [
+      { value: 'false', label: '판매중' },
+      { value: 'true', label: '판매완료' },
     ],
   },
 ]
@@ -47,8 +53,8 @@ export default function SalesView() {
   const [filters, setFilters] = useState({})
   const [showCanceled, setShowCanceled] = useState(false)
   const [page, setPage] = useState(1)
-  const { grade = '', genre = '', status } = filters
-  const salesFilters = showCanceled ? { method: 'SALE', canceled: true } : statusFilters[status]
+  const { grade = '', genre = '', status, soldOut } = filters
+  const salesFilters = soldOut ? { soldOut: soldOut === 'true' } : statusFilters[status]
 
   const { data, isPending, isError, isFetching, refetch } = useSales({
     q: keyword,
@@ -56,10 +62,10 @@ export default function SalesView() {
     genre,
     page,
     pageSize: PAGE_SIZE,
-    ...salesFilters,
+    ...(showCanceled ? { method: 'SALE', canceled: true } : salesFilters),
   })
 
-  const hasFilter = Boolean(keyword || grade || genre || status || showCanceled)
+  const hasFilter = Boolean(keyword || grade || genre || status || soldOut || showCanceled)
   const totalItems = data ? data.totalItems : 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
   const firstPageNumber = Math.min(Math.max(page - 2, 1), Math.max(totalPages - 4, 1))
@@ -73,13 +79,13 @@ export default function SalesView() {
 
   function handleFilterChange(nextFilters) {
     setFilters(nextFilters)
-    if (nextFilters.status) setShowCanceled(false)
+    if (nextFilters.status || nextFilters.soldOut) setShowCanceled(false)
     setPage(1)
   }
 
   function toggleCanceled() {
     setShowCanceled(!showCanceled)
-    setFilters({ ...filters, status: '' })
+    setFilters({ ...filters, status: '', soldOut: '' })
     setPage(1)
   }
 

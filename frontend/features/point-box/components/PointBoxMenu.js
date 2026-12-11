@@ -9,6 +9,8 @@ import { useOpenPointBox, usePointBoxStatus } from '../hooks/usePointBox'
 import { takeSignupPointBox } from '../utils/signupPrompt'
 import styles from './PointBoxMenu.module.scss'
 
+const PROMPT_DISMISSAL_MS = 60 * 60 * 1000
+
 const boxOptions = [
   { id: 'blue', label: '파란 상자', small: [98, 76], medium: [165, 128], large: [246, 191] },
   { id: 'purple', label: '보라 상자', small: [90, 79], medium: [150, 133], large: [224, 199] },
@@ -89,7 +91,8 @@ function getOpenErrorMessage(error) {
 
 function hasSeenPointBoxPrompt(key) {
   try {
-    return sessionStorage.getItem(key) === 'seen'
+    const expiresAt = Number(sessionStorage.getItem(key))
+    return Number.isFinite(expiresAt) && expiresAt > Date.now()
   } catch {
     return false
   }
@@ -97,8 +100,11 @@ function hasSeenPointBoxPrompt(key) {
 
 function rememberPointBoxPrompt(key, seen) {
   try {
-    if (seen) sessionStorage.setItem(key, 'seen')
-    else sessionStorage.removeItem(key)
+    if (!seen) {
+      sessionStorage.removeItem(key)
+    } else if (!hasSeenPointBoxPrompt(key)) {
+      sessionStorage.setItem(key, String(Date.now() + PROMPT_DISMISSAL_MS))
+    }
   } catch {
     // 저장소를 사용할 수 없어도 상자 상태 조회와 수동 개봉은 계속 진행한다.
   }
@@ -148,7 +154,7 @@ export default function PointBoxMenu({ member, memberError, refetchMember }) {
     if (nextEligibleAt) rememberPointBoxPrompt(promptKey, false)
   }, [nextEligibleAt, promptKey])
 
-  // 새로고침 직후에만 자동으로 열고, 같은 기회는 탭에서 한 번만 안내한다.
+  // 새로고침 직후에만 자동으로 열고, 최근 한 시간 안에 안내했다면 생략한다.
   useEffect(() => {
     if (!portalTarget || !hasCheckedStatus || checkedReloadRef.current) return
     checkedReloadRef.current = true
