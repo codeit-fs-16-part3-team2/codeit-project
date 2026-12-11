@@ -45,7 +45,9 @@ function DescriptionFilter({ label, value, onApply }) {
         />
       </label>
       <div className={styles.descriptionActions}>
-        <button type="button" className={styles.descriptionClear} aria-label="설명 필터 해제" onClick={handleClear}>해제</button>
+        {value && (
+          <button type="button" className={styles.descriptionClear} aria-label="설명 필터 해제" onClick={handleClear}>해제</button>
+        )}
         <button type="submit">적용</button>
       </div>
     </form>

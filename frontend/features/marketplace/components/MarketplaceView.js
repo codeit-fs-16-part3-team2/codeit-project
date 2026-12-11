@@ -36,9 +36,12 @@ export default function MarketplaceView() {
   // 새 글자를 입력하는 중에 이전 검색어의 응답이 도착해도 화면을 바꾸지 않는다.
   const displayedData = isKeepingResults ? settledData : data ?? settledData
   const listings = displayedData?.pages.flatMap((page) => page.items) ?? []
-  const isInitialLoading = !displayedData && (isPending || isKeepingResults)
+  const isInitialLoading = !displayedData && !isError && (isPending || isKeepingResults)
   const canFetchNextPage = !isKeepingResults && !isError && Boolean(data) && displayedData === data
-  const canShowEmpty = isSuccess && !isKeepingResults && !isFetching && displayedData === data
+  // 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
+  const canShowEmpty = isKeepingResults
+    ? Boolean(displayedData)
+    : isSuccess && !isFetching && displayedData === data
 
   // 화면을 그리기 전에 보관해 다음 입력에서도 같은 목록을 유지한다.
   useLayoutEffect(() => {
@@ -126,14 +129,16 @@ export default function MarketplaceView() {
             )}
             {listings.length === 0 ? (
               <div className={styles.state}>
-                {canShowEmpty && (searchQuery || filterBy ? (
+                {canShowEmpty ? (searchQuery || filterBy ? (
                   <p>검색 결과가 없습니다.</p>
                 ) : (
                   <>
                     <p>아직 등록된 포토카드가 없어요.</p>
                     <p>보유한 포토카드를 판매해 보세요.</p>
                   </>
-                ))}
+                )) : (isPending || isFetching) && (
+                  <p role="status">검색 결과를 불러오고 있어요.</p>
+                )}
               </div>
             ) : (
               <ul className={styles.grid}>

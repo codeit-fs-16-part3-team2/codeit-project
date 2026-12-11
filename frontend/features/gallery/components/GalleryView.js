@@ -47,9 +47,12 @@ export default function GalleryView() {
     { length: Math.max(0, Math.min(5, totalPages - pageGroupStart + 1)) },
     (_, index) => pageGroupStart + index,
   )
-  const canShowEmpty = isSuccess && !isFetching && !isPlaceholderData && !isKeepingResults && displayedData === data
-  const isPageOutOfRange = canShowEmpty && page > Math.max(totalPages, 1)
-  const isInitialLoading = !displayedData && (isPending || isKeepingResults || isPlaceholderData)
+  // 입력 중에는 보관한 빈 결과도 유지하고, 새 결과는 조회 성공 후 확정한다.
+  const canShowEmpty = isKeepingResults
+    ? Boolean(displayedData)
+    : isSuccess && !isFetching && !isPlaceholderData && displayedData === data
+  const isPageOutOfRange = canShowEmpty && displayedPage > Math.max(totalPages, 1)
+  const isInitialLoading = !displayedData && !isError && (isPending || isKeepingResults || isPlaceholderData)
   const isPageChangeBlocked = isFetching || isPlaceholderData || isKeepingResults || isError || displayedData !== data
 
   // 화면을 그리기 전에 실제 데이터를 보관하고 임시 페이지 데이터는 제외한다.
@@ -143,7 +146,7 @@ export default function GalleryView() {
             )}
             {items.length === 0 ? (
               <div className={styles.state}>
-                {canShowEmpty && (isPageOutOfRange ? (
+                {canShowEmpty ? (isPageOutOfRange ? (
                   <>
                     <p>요청한 페이지에 보유 카드가 없어요.</p>
                     <button type="button" onClick={() => handlePageChange(1)} disabled={isPageChangeBlocked}>첫 페이지로 이동</button>
@@ -155,7 +158,9 @@ export default function GalleryView() {
                     <p>아직 보유한 포토카드가 없어요.</p>
                     <Link href="/marketplace">마켓플레이스 둘러보기</Link>
                   </>
-                ))}
+                )) : (isPending || isFetching || isPlaceholderData) && (
+                  <p role="status">검색 결과를 불러오고 있어요.</p>
+                )}
               </div>
             ) : (
               <ul className={styles.grid}>
