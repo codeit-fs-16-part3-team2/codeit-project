@@ -16,11 +16,13 @@ export const queryKeys = {
       ...listingLists,
       { q, filterBy, filterValue, sort, limit },
     ],
+    suggestions: (params) => [...listingLists, 'suggestions', params],
     detail: (listingId) => [...listings, 'detail', listingId],
   },
   inventory: {
     all: inventory,
     list: (params = {}) => [...inventory, params],
+    suggestions: (params) => [...inventory, 'suggestions', params],
     summary: [...inventory, 'summary'],
     sell: [...inventory, 'sell'],
     exchange: [...inventory, 'exchange'],

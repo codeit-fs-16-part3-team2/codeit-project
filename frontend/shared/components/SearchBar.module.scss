@@ -90,3 +90,45 @@
 .search:has(.submit) input {
   padding-right: calc(32px + var(--search-icon-right, 12px));
 }
+
+.suggestions,
+.suggestionsLoading {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin: 4px 0 0;
+  border: 1px solid tokens.$color-gray-400;
+  background: tokens.$color-gray-500;
+  color: tokens.$color-gray-100;
+  font-size: 14px;
+}
+
+.suggestions {
+  padding: 4px 0;
+  list-style: none;
+
+  button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-selected='true'] {
+      background: tokens.$color-gray-400;
+      color: tokens.$color-main;
+    }
+  }
+}
+
+.suggestionsLoading {
+  padding: 12px;
+}

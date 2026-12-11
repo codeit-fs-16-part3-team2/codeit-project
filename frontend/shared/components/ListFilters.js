@@ -4,6 +4,15 @@ import { useEffect, useId, useRef, useState } from 'react'
 import styles from './ListFilters.module.scss'
 
 function DescriptionFilter({ label, value, onApply }) {
+  function handleClear(event) {
+    const form = event.currentTarget.form
+    const input = form.elements.namedItem('description')
+    input.value = ''
+    input.setCustomValidity('')
+    form.closest('details').open = false
+    onApply('')
+  }
+
   function handleSubmit(event) {
     event.preventDefault()
     const input = event.currentTarget.elements.namedItem('description')
@@ -35,7 +44,12 @@ function DescriptionFilter({ label, value, onApply }) {
           }}
         />
       </label>
-      <button type="submit">적용</button>
+      <div className={styles.descriptionActions}>
+        {value && (
+          <button type="button" className={styles.descriptionClear} aria-label="설명 필터 해제" onClick={handleClear}>해제</button>
+        )}
+        <button type="submit">적용</button>
+      </div>
     </form>
   )
 }
@@ -132,11 +146,6 @@ export default function ListFilters({ groups, values, onChange, single = false }
             />
           </details>
         ))}
-        {firstSelectedGroup && (
-          <button type="button" className={styles.clear} aria-label="필터 해제" onClick={() => onChange({})}>
-            ×
-          </button>
-        )}
       </div>
       <dialog
         ref={dialogRef}

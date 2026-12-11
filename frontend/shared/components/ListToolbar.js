@@ -1,10 +1,10 @@
 import SearchBar from './SearchBar'
 import styles from './ListToolbar.module.scss'
 
-export default function ListToolbar({ label, searchLabel, searchInputProps, onSearchSubmit, sortLabel, sort, sortOptions, onSortChange, filterFirstOnMobile = false, children }) {
+export default function ListToolbar({ label, searchLabel, searchInputProps, searchSuggestionsProps, onSearchSubmit, sortLabel, sort, sortOptions, onSortChange, filterFirstOnMobile = false, children }) {
   return (
     <div className={filterFirstOnMobile ? `${styles.toolbar} ${styles.filterFirst}` : styles.toolbar} role="group" aria-label={label}>
-      <SearchBar label={searchLabel} size="large" className={styles.search} onSearchSubmit={onSearchSubmit} {...searchInputProps} />
+      <SearchBar label={searchLabel} size="large" className={styles.search} onSearchSubmit={onSearchSubmit} {...searchInputProps} {...searchSuggestionsProps} />
       {children}
       {sortOptions?.length > 0 && (
         <label className={styles.sort}>

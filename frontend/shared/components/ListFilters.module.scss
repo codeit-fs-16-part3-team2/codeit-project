@@ -231,7 +231,6 @@
   }
 
   .desktopFilters {
-    position: relative;
     display: flex;
     align-items: center;
     gap: clamp(14px, 1.9vw, 36px);
@@ -310,20 +309,19 @@
     background: tokens.$color-gray-500;
     color: tokens.$color-gray-200;
     font-weight: tokens.$font-weight-regular;
-  }
 
-  .clear {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    min-width: 28px;
-    min-height: 24px;
-    padding: 0;
-    border: 0;
-    background: tokens.$color-black;
-    color: tokens.$color-gray-200;
-    font: inherit;
-    cursor: pointer;
+    .descriptionActions {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .descriptionClear {
+      border: 1px solid tokens.$color-gray-300;
+      background: transparent;
+      color: tokens.$color-white;
+    }
   }
 }
 
