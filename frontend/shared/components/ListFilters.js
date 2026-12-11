@@ -52,7 +52,12 @@ export default function ListFilters({ groups, values, onChange, single = false }
   const hasDraft = Object.values(draft).some(Boolean)
 
   function withSelection(current, key, value) {
-    return single ? { [key]: value } : { ...current, [key]: value }
+    if (single) return { [key]: value }
+
+    const next = { ...current, [key]: value }
+    const exclusiveWith = groups.find((group) => group.key === key)?.exclusiveWith
+    if (value && exclusiveWith) delete next[exclusiveWith]
+    return next
   }
 
   function selectOnDesktop(key, value) {

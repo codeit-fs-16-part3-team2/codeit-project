@@ -19,24 +19,24 @@ const filterGroups = [
   { key: 'grade', label: '등급', options: grades.map((value) => ({ value, label: value })) },
   { key: 'genre', label: '장르', options: genres.map((value) => ({ value, label: value })) },
   {
-    key: 'method', label: '판매방법', options: [
-      { value: 'SALE', label: '판매 등록' },
-      { value: 'EXCHANGE', label: '교환 제안' },
+    key: 'status', label: '판매 상태', exclusiveWith: 'soldOut', options: [
+      { value: 'ACTIVE', label: '판매 중' },
+      { value: 'PENDING', label: '교환 제안 대기 중' },
+      { value: 'SOLD_OUT', label: '품절' },
     ],
   },
   {
-    key: 'view', label: '매진 여부', options: [
-      { value: 'notSoldOut', label: '매진 아님' },
-      { value: 'soldOut', label: '품절' },
-      { value: 'canceled', label: '판매 취소' },
+    key: 'soldOut', label: '매진 여부', exclusiveWith: 'status', options: [
+      { value: 'false', label: '판매중' },
+      { value: 'true', label: '판매완료' },
     ],
   },
 ]
 
-const viewFilters = {
-  notSoldOut: { soldOut: false },
-  soldOut: { soldOut: true },
-  canceled: { canceled: true },
+const statusFilters = {
+  ACTIVE: { method: 'SALE', soldOut: false },
+  PENDING: { method: 'EXCHANGE', soldOut: false },
+  SOLD_OUT: { soldOut: true },
 }
 
 // 내 판매 등록과 내가 보낸 교환 제안을 검색·필터·페이지로 나눠 보여준다.
@@ -51,20 +51,21 @@ export default function SalesView() {
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const [filters, setFilters] = useState({})
+  const [showCanceled, setShowCanceled] = useState(false)
   const [page, setPage] = useState(1)
-  const { grade = '', genre = '', method = '', view } = filters
+  const { grade = '', genre = '', status, soldOut } = filters
+  const salesFilters = soldOut ? { soldOut: soldOut === 'true' } : statusFilters[status]
 
   const { data, isPending, isError, isFetching, refetch } = useSales({
     q: keyword,
     grade,
     genre,
-    method,
     page,
     pageSize: PAGE_SIZE,
-    ...viewFilters[view],
+    ...(showCanceled ? { method: 'SALE', canceled: true } : salesFilters),
   })
 
-  const hasFilter = Boolean(keyword || grade || genre || method || view)
+  const hasFilter = Boolean(keyword || grade || genre || status || soldOut || showCanceled)
   const totalItems = data ? data.totalItems : 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
   const firstPageNumber = Math.min(Math.max(page - 2, 1), Math.max(totalPages - 4, 1))
@@ -78,6 +79,13 @@ export default function SalesView() {
 
   function handleFilterChange(nextFilters) {
     setFilters(nextFilters)
+    if (nextFilters.status || nextFilters.soldOut) setShowCanceled(false)
+    setPage(1)
+  }
+
+  function toggleCanceled() {
+    setShowCanceled(!showCanceled)
+    setFilters({ ...filters, status: '', soldOut: '' })
     setPage(1)
   }
 
@@ -135,6 +143,10 @@ export default function SalesView() {
       >
         <ListFilters groups={filterGroups} values={filters} onChange={handleFilterChange} />
       </ListToolbar>
+
+      <button type="button" className={styles.canceledFilter} aria-pressed={showCanceled} onClick={toggleCanceled}>
+        판매 취소 내역
+      </button>
 
       <section aria-label="내 판매 목록" aria-busy={isFetching}>
         {isPending ? (

@@ -17,6 +17,26 @@
   font-size: 14px;
 }
 
+.trigger {
+  position: relative;
+}
+
+.availableBadge {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  display: grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border-radius: 50%;
+  background: tokens.$color-red;
+  color: tokens.$color-black;
+  font-size: 11px;
+  font-weight: tokens.$font-weight-bold;
+  line-height: 1;
+}
+
 .dialog {
   position: fixed;
   inset: 0;
