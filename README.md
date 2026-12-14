@@ -32,7 +32,6 @@ https://codeit-project-psi.vercel.app/
 ![React 19](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![Sass (SCSS)](<https://img.shields.io/badge/Sass_(SCSS)-CC6699?style=for-the-badge&logo=sass&logoColor=white>)
 ![TanStack Query 5](https://img.shields.io/badge/TanStack_Query_5-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
-![Zustand 5](https://img.shields.io/badge/Zustand_5-443E38?style=for-the-badge&logo=react&logoColor=white)
 ![MSW 2](https://img.shields.io/badge/MSW_2-FF6A33?style=for-the-badge&logo=mockserviceworker&logoColor=white)
 ![timeago.js](https://img.shields.io/badge/timeago.js-3178C6?style=for-the-badge&logo=javascript&logoColor=white)
 
